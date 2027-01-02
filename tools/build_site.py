@@ -38,7 +38,7 @@ from urllib.parse import unquote, urlsplit
 from statseye.gui.desk import key_of
 from statseye.gui.samples import SAMPLES
 from statseye.gui.server import page_files
-from tools import build_app, leagues, record_demo, round_story, season_story
+from tools import build_app, leagues, record_demo, round_story, season_story, track
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "site"
@@ -313,7 +313,7 @@ def faults(
 
 def build(
     folder: Path, address: str = "", source: str = "", app: bool = False,
-    real: Path | None = None,
+    real: Path | None = None, record: Path = track.FOLDER,
 ) -> dict[str, int]:
     """Write the site. Gives each file with its size."""
     folder = Path(folder)
@@ -331,7 +331,7 @@ def build(
     demo = folder / "demo/index.html"
     demo.write_text(demo.read_text("utf-8").replace("</main>", "</main>\n" + BACK, 1), "utf-8")
     if app:
-        build_app.write(folder / "app", leagues=real)
+        build_app.write(folder / "app", leagues=real, record=record)
         page = folder / "app/index.html"
         page.write_text(page.read_text("utf-8").replace("</main>", "</main>\n" + BACK, 1), "utf-8")
         page = folder / "index.html"

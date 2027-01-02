@@ -9,7 +9,7 @@ from statseye.doubt import Wider
 from statseye.gui import answer, samples
 from statseye.gui.desk import Desk
 from statseye.gui.read import read
-from statseye.midgame import from_here
+from statseye.midgame import chances, from_here
 from statseye.skill import Forecast
 from statseye.table import knock_out, play_out, seeded
 
@@ -49,6 +49,23 @@ def test_live_begins_as_the_forecast_and_ends_as_the_score():
     for lead, played in ((float("nan"), 0.5), (0, -0.1), (0, 1.1)):
         with pytest.raises(ValueError):
             from_here(f, lead, played)
+
+
+def test_goals_to_come_are_counted_one_by_one():
+    f = told()
+    assert chances(f, 0, 0) == pytest.approx((f.home, f.draw, f.away))
+    for lead, came in ((1, 0), (0, 1), (-2, 2)):
+        assert chances(f, lead, 1)[came] == pytest.approx(1)
+    for lead in range(-3, 4):
+        some = [chances(f, lead, x / 60) for x in range(61)]
+        assert all(sum(p) == pytest.approx(1) and min(p) >= 0 for p in some)
+        assert max(abs(a - b) for p, q in zip(some[:-1], some[1:], strict=True) for a, b in zip(p, q, strict=True)) < 0.15
+    # With little left the likeliest is that nothing more happens, as with real goals.
+    draw = told(mean=0, parts={})
+    seen = np.random.default_rng(1).poisson(draw.close**2 * 0.1**0.9 / 2, (2, 200_000))
+    assert chances(draw, 0, 0.9)[1] == pytest.approx(float((seen[0] == seen[1]).mean()), abs=0.005)
+    wide = told(mean=3, spread=13.0, close=11.0, level=0, parts={})
+    assert chances(wide, 7, 0.75)[0] < from_here(wide, 7, 0.75).home  # More room for a comeback.
 
 
 def test_the_page_gets_live_chances_for_every_share_and_the_next_score(who):

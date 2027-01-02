@@ -1,5 +1,6 @@
 """StatsEye inside a browser page: the same answers, and nothing leaves the browser."""
 
+import base64
 import csv
 import io
 import json
@@ -8,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import zipfile
+import zlib
 from datetime import date
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -157,13 +159,27 @@ def invented():
             for n, r in enumerate(rows)]  # fmt: skip
 
 
+def kept(folder):
+    """A track record in which one game is over and the rest wait, with the year 2099 for its dates."""
+    chances = [0.5, 0.3, 0.2]
+    games = [dict(id=f"g{n}", start=f"2099-01-0{n + 1}T15:00:00Z", date=f"2099-01-0{n + 1}", home=f"Home {n}", away=f"Away {n}",
+                  chances=chances, mean=0.3, spread=1.7, close=1.6, doubt=0.4, level=0.5) for n in range(4)]  # fmt: skip
+    (folder / "locks").mkdir(parents=True)
+    plain = dict(through="2026-12-14", sport="Soccer", plain=[0.4, 0.3, 0.3])
+    held = {"locked": "2026-12-14T04:00:00Z", "leagues": {"pl": plain | {"games": games[:3]}, "nfl": plain | {"games": [
+        games[3] | {"id": "n", "home": "Lions", "away": "Bears", "chances": [0.6, 0.001, 0.399]}]}}}  # fmt: skip
+    (folder / "locks/one.json").write_text(json.dumps(held))
+    (folder / "results.json").write_text(json.dumps({"pl": {"g0": dict(start=games[0]["start"], date=games[0]["date"], score=[2, 1], stages=[[1, 0]])}}))
+    return folder
+
+
 @pytest.fixture(scope="module")
 def site(tmp_path_factory):
     """With invented scores in the place of the real leagues, so that nothing is fetched."""
     real = tmp_path_factory.mktemp("leagues")
     leagues.save(real, {name: (invented(), 0) for name in ("bl1", "pl", "nfl")}, date(2026, 12, 14))
     folder = tmp_path_factory.mktemp("site") / "site"
-    build_site.build(folder, app=True, real=real)
+    build_site.build(folder, app=True, real=real, record=kept(tmp_path_factory.mktemp("track") / "track"))
     return folder
 
 
@@ -307,7 +323,7 @@ def test_a_real_league_is_one_tap_away_and_needs_no_learning(served, browser):
     (here, _), _ = served
     page = browser.new_page()
     page.goto(here + "app/index.html")
-    page.get_by_role("list", name="Real leagues").get_by_role("button", name="NFL").click()
+    page.get_by_role("list", name="American football leagues").get_by_role("button", name="NFL").click()
     page.get_by_role("tab", name="Games to come", selected=True).wait_for()
     page.get_by_text("Home wins").first.wait_for()
     jobs = page.evaluate("""async () => {
@@ -420,6 +436,54 @@ def test_a_league_is_shared_by_a_link(served, browser, width):
         other.goto("about:blank")
         other.goto(bad)
         other.get_by_text("This link is broken").first.wait_for()
+    assert not errors
+
+
+@BROWSER
+@pytest.mark.parametrize("width", [320, 1280])
+def test_the_record_is_shown_and_somebody_plays_against_it(served, browser, width):
+    (here, _), _ = served
+    context = browser.new_context(viewport=dict(width=width, height=900))
+    page, errors = context.new_page(), []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    fits = lambda: page.evaluate("document.documentElement.scrollWidth") <= width  # noqa: E731
+    page.goto(here + "app/index.html")
+    page.get_by_role("button", name="Track record").click()
+    page.get_by_text("1 of 1").wait_for()
+    page.get_by_text("Home 0 2 : 1 Away 0").wait_for()
+    page.get_by_text("This is too few games").wait_for()
+    page.get_by_text("3 games to come").wait_for()
+    assert page.evaluate("location.hash") == "#record" and fits()
+
+    page.get_by_role("button", name="All leagues").click()
+    page.get_by_role("button", name="You against StatsEye").click()
+    game = page.get_by_role("group", name="Home 1 against Away 1")
+    game.wait_for()
+    assert page.get_by_text("StatsEye: Home 1").count() == 0  # Not before somebody has chosen.
+    assert page.get_by_role("group", name="Lions against Bears").get_by_role("button").count() == 2
+    game.get_by_role("button", name="Draw").click()
+    page.get_by_text("StatsEye: Home 1 50%, draw 30%, Away 1 20%").wait_for()
+    page.get_by_text("1 pick waits for a result").wait_for()
+    page.reload()
+    page.get_by_role("group", name="Home 1 against Away 1").get_by_role("button", name="Draw", pressed=True).wait_for()
+    page.get_by_role("group", name="Home 1 against Away 1").get_by_role("button", name="Draw").click()
+    page.get_by_text("Nothing is picked yet").wait_for()
+    assert fits()
+
+    # Picks of a friend and of one's own, on the game that is over.
+    page.evaluate("""localStorage.setItem("statseye-picks", JSON.stringify({ name: "Ann", picks: { "pl|g0": 2, "pl|g1": 0, "x": 7 } }))""")
+    told = json.dumps([1, "<b>Bo</b>", [["pl|g0", 0], ["pl|g2", 1]]]).encode()
+    packer = zlib.compressobj(9, zlib.DEFLATED, -15)
+    link = base64.urlsafe_b64encode(packer.compress(told) + packer.flush()).decode().rstrip("=")
+    page.goto("about:blank")
+    page.goto(here + "app/index.html#picks=" + link)
+    page.locator(".versus").wait_for()
+    assert page.locator(".versus > div").all_inner_texts() == ["You\n0\nof 1 right", "<b>Bo</b>\n1\nof 1 right", "StatsEye\n1\nof 1 right"]
+    assert page.locator(".pickable li").count() == 1  # What the friend picked comes first.
+    for broken in ("abc", link[:-6]):
+        page.goto("about:blank")
+        page.goto(here + "app/index.html#picks=" + broken)
+        page.get_by_text("This link is broken").wait_for()
     assert not errors
 
 

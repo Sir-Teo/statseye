@@ -245,10 +245,10 @@
     const some = begin.leagues || [];
     if (!some.length) return null;
     return [el("h2", { class: "sample-heading" }, "Pick a league"),
-      el("ul", { class: "picks", "aria-label": "Real leagues" }, some.map((l) => el("li", {},
-        el("button", { type: "button", onclick: () => openLeague(l, note) }, icon("league"), el("b", {}, l.title),
-          el("span", {}, `Results through ${brief(l.through)}`), el("i", { "aria-hidden": "true" }, "→"))))),
-      el("p", { class: "small" }, `Scores from ${listed([...new Set(some.map((l) => `${l.source} (${l.license})`))])}.`)];
+      ...[...new Set(some.map((l) => l.sport))].flatMap((sport) => [el("h3", { class: "sport" }, sport),
+        el("ul", { class: "picks leagues", "aria-label": `${sport} leagues` }, some.filter((l) => l.sport === sport).map((l) => el("li", {},
+          el("button", { type: "button", onclick: () => openLeague(l, note) }, el("b", {}, l.title), el("span", {}, `Results through ${brief(l.through)}`)))))]),
+      el("p", { class: "small gap" }, `Scores from ${listed([...new Set(some.map((l) => `${l.source} (${l.license})`))])}.`)];
   }
   async function openLeague(l, note, first) {
     const mine = ++turn;
@@ -284,19 +284,25 @@
   async function leagueLink(kept) {
     const sides = [...new Set(kept.games.flatMap((g) => [g.home, g.away]))], at = new Map(sides.map((s, i) => [s, i]));
     const told = JSON.stringify([1, kept.name, kept.decided ? 1 : 0, sides, kept.games.map((g) => [g.date, at.get(g.home), at.get(g.away), g.one, g.two])]);
-    const small = new Uint8Array(await through(told, new CompressionStream("deflate-raw")).arrayBuffer());
+    return `${location.origin}${location.pathname}#${LINKED}${await packed(told)}`;
+  }
+  async function packed(text) {
+    const small = new Uint8Array(await through(text, new CompressionStream("deflate-raw")).arrayBuffer());
     let raw = "";
     for (const b of small) raw += String.fromCharCode(b);
-    return `${location.origin}${location.pathname}#${LINKED}${btoa(raw).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "")}`;
+    return btoa(raw).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
   }
-  /* Anybody can write such a link, so only what the form itself could hold is taken from it. */
-  async function linkedLeague(packed) {
-    const bytes = Uint8Array.from(atob(packed.replaceAll("-", "+").replaceAll("_", "/")), (c) => c.charCodeAt(0));
+  async function unpacked(text) {
+    const bytes = Uint8Array.from(atob(text.replaceAll("-", "+").replaceAll("_", "/")), (c) => c.charCodeAt(0));
     const reader = through(bytes, new DecompressionStream("deflate-raw")).body.getReader(), parts = [];
     for (let size = 0, part; !(part = await reader.read()).done; parts.push(part.value)) {
       if ((size += part.value.length) > 1e6) { reader.cancel(); throw new Error("too long"); }
     }
-    const [kind, name, decided, sides, games] = JSON.parse(await new Blob(parts).text());
+    return JSON.parse(await new Blob(parts).text());
+  }
+  /* Anybody can write such a link, so only what the form itself could hold is taken from it. */
+  async function linkedLeague(text) {
+    const [kind, name, decided, sides, games] = await unpacked(text);
     const word = (x) => typeof x === "string" && x.trim() !== "" && x.length <= 60 && !/[\u0000-\u001f]/.test(x);
     const day = (x) => /^\d{4}-\d\d-\d\d$/.test(x) && !Number.isNaN(Date.parse(x)), number = (x) => typeof x === "string" && /^\d{0,4}$/.test(x);
     if (kind !== 1 || typeof name !== "string" || name.length > 60 || !sides.every(word) || games.length > MOST_LINKED) throw new Error("not a league");
@@ -446,6 +452,9 @@
         icon(s.id), el("b", {}, s.title), el("span", {}, s.what), el("i", { "aria-hidden": "true" }, "→")))));
     main.replaceChildren(top, note);
     const own = !recorded && typedIn().games.length, real = !recorded && realLeagues(note);
+    if (real) main.append(el("div", { class: "doors" },
+      el("button", { type: "button", onclick: () => showPicks() }, el("b", {}, "You against StatsEye"), el("span", {}, "Call the coming games and see who knows better")),
+      el("button", { type: "button", onclick: () => showRecord() }, el("b", {}, "Track record"), el("span", {}, "What was said before each game, and what came"))));
     if (!recorded) main.append(...[real].flat(Infinity).filter(Boolean),
       el("section", { class: "mine" }, el("div", {}, el("h2", {}, "Your own league"),
         el("p", { class: "small" }, own ? `${many(own, "game")} kept in this browser.` : "Friends, a club or a school. Type in a few scores, no file needed.")),
@@ -460,6 +469,173 @@
     scrollTo(0, 0);
     if (why) told(note, why);
     else if (!first) visit(top.firstChild);
+  }
+
+  /* The track record ------------------------------------------------------------------------------- */
+
+  let track = null;
+  const loadTrack = async () => (track ||= await (async () => {
+    const back = await fetch("leagues/track.json");
+    if (!back.ok) throw new Error("no record");
+    return back.json();
+  })());
+  const gameKey = (g) => `${g.league}|${g.id}`;
+  const leagueTitle = (id) => (begin.leagues.find((l) => l.id === id) || { title: id }).title;
+  const notBegun = (g) => (g.start ? Date.parse(g.start) > Date.now() : g.date > isoDay());
+  const moment = (g) => (g.start ? new Date(g.start).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "");
+  const dayOf = (g) => { if (!g.start) return g.date; const d = new Date(g.start); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+  const top3 = (p) => p.indexOf(Math.max(...p));
+  const way = (g, i) => [g.home, "Draw", g.away][i];
+
+  /* A page of its own beside the files. It gives the place to fill, or nothing where somebody has left since. */
+  async function aside(hash, title, lead) {
+    open = null; dropped = null;
+    const mine = ++turn;
+    address(hash);
+    document.title = `${title}, StatsEye`;
+    where.replaceChildren(el("button", { type: "button", class: "plain", onclick: () => showStart() }, "All leagues"));
+    const box = el("div", { class: "aside" }, el("p", { class: "small" }, "Loading"));
+    main.replaceChildren(el("div", { class: "head" }, el("h1", {}, title), el("p", {}, lead)), box);
+    scrollTo(0, 0);
+    visit(main.querySelector("h1"));
+    try { await loadTrack(); } catch { if (mine === turn) box.replaceChildren(el("p", { class: "rough" }, "The track record could not be loaded. Check your connection and reload the page.")); return null; }
+    return mine === turn ? box : null;
+  }
+  function splitBar(p) {
+    const bar = el("span", { class: "split", "aria-hidden": "true" });
+    ["home", "even", "away"].forEach((k, i) => { if (p[i] >= 0.005) { const part = el("i", { class: k }); part.style.flex = `${p[i]} 0 0`; bar.append(part); } });
+    return bar;
+  }
+  const chancesSaid = (g) => `${g.home} ${pct(g.chances[0])}${g.chances[1] > 0.02 ? `, draw ${pct(g.chances[1])}` : ""}, ${g.away} ${pct(g.chances[2])}`;
+  const lockedAt = (iso) => `${day(iso.slice(0, 10))}, ${iso.slice(11, 16)} UTC`;
+
+  async function showRecord() {
+    const box = await aside("record", "Track record", "Every forecast here was published before its game began. None is changed or taken out afterwards.");
+    if (!box) return;
+    const t = track, a = t.all, parts = [];
+    const fact = (name, value, more) => el("div", {}, el("dt", {}, name), el("dd", {}, value), more ? el("dd", {}, more) : null);
+    if (!a.games) parts.push(el("section", { class: "panel" }, el("h2", {}, "The record has just begun"),
+      el("p", { class: "gap" }, `The first forecasts were locked on ${lockedAt(t.began)}. ${many(t.waiting.length, "game")} wait for a result. The first scores come with the next update.`)));
+    else {
+      parts.push(el("dl", { class: "facts" },
+        fact("Games scored", a.games.toLocaleString("en"), `since ${day(t.began.slice(0, 10))}`),
+        fact("Likeliest result came", `${a.right} of ${a.games}`, `about ${Math.round(a.expected)} were to be expected from its own chances`),
+        fact("Error of the chances", a.brier[0].toFixed(3), `${a.brier[1].toFixed(3)} for the league’s usual shares. Lower is better`)));
+      if (a.games < t.enough) parts.push(el("p", { class: "rough gap" }, `This is too few games to say how good the forecasts are. Look again after ${t.enough}, and trust it after many hundreds.`));
+      else parts.push(el("h2", {}, "Does it happen as often as it says?"),
+        scroll("How often things came, by how likely they were told", el("table", {}, head(left("Told"), "On average", "It came", "Chances"),
+          el("tbody", {}, t.bands.map(([n, p, c]) => el("tr", {}, el("th", { scope: "row", class: "name" }, `${Math.floor(Math.min(p, 0.999) * 10) * 10} to ${Math.floor(Math.min(p, 0.999) * 10) * 10 + 10}%`),
+            el("td", {}, pct(p)), el("td", {}, pct(c)), el("td", {}, String(n))))))));
+      if (t.live.games) parts.push(el("h2", {}, "Live"), el("p", { class: "gap" }, `Carried on from the score on the way, ${many(t.live.games, "forecast")} had an error of ${t.live.brier[0].toFixed(3)}. Those made before the game had ${t.live.brier[1].toFixed(3)}.`));
+      parts.push(el("h2", {}, "By league"), scroll("The record of each league", el("table", {}, head(left("League"), "Games", "Came as likeliest", "Error", "Usual shares"),
+        el("tbody", {}, Object.entries(t.leagues).sort((x, y) => y[1].games - x[1].games).map(([k, s]) => el("tr", {}, el("th", { scope: "row", class: "name" }, leagueTitle(k)),
+          el("td", {}, String(s.games)), el("td", {}, String(s.right)), el("td", {}, s.brier[0].toFixed(3)), el("td", {}, s.brier[1].toFixed(3))))))));
+      const list = el("ul", { class: "calls" }), more = el("button", { type: "button", onclick: () => put(40) }, "Show more"), all = t.scored.slice().reverse();
+      const put = (n) => {
+        const at = list.children.length;
+        list.append(...all.slice(at, at + n).map((g) => el("li", {}, el("small", {}, `${brief(g.date)} · ${leagueTitle(g.league)}`),
+          el("b", {}, `${g.home} ${g.score[0]} : ${g.score[1]} ${g.away}`), splitBar(g.chances),
+          el("span", { class: top3(g.chances) === g.came ? "hit" : "miss" }, `Told ${pct(g.chances[g.came])} for what came`))));
+        more.hidden = list.children.length >= all.length;
+      };
+      put(20);
+      parts.push(el("h2", {}, "The latest results"), list, more);
+    }
+    const next = t.waiting.filter(notBegun);
+    const list = el("ul", { class: "calls" }, next.slice(0, 12).map((g) => el("li", {}, el("small", {}, `${brief(dayOf(g))} ${moment(g)} · ${leagueTitle(g.league)}`),
+      el("b", {}, `${g.home} against ${g.away}`), splitBar(g.chances), el("span", {}, chancesSaid(g)))));
+    parts.push(el("h2", {}, "Locked and waiting"), el("p", { class: "small gap" }, next.length ? `${many(next.length, "game")} to come. Last locked on ${lockedAt(t.last)}.` : "Nothing is waiting. New forecasts come with the next update."), list,
+      el("details", { class: "alone" }, el("summary", {}, "How this is kept honest"), el("ul", { class: "notes" },
+        el("li", {}, "Each lock is one file, pushed to the public repository of StatsEye before the games begin. Anybody can see there when it came and that it was not changed."),
+        el("li", {}, "The last lock before a game counts. A game that is moved keeps its forecast, and every locked game that is played is scored."),
+        el("li", {}, "The error is half the Brier score: 0 is perfect. The usual shares are how often the home side wins, loses or draws in that league."),
+        el("li", {}, "The chances of each season are locked too and wait for its end. What if and Cup have no real result to be scored by."),
+        el("li", {}, "The site is updated by hand, so results can take some days."))));
+    box.replaceChildren(...parts);
+    announce(a.games ? `${a.games} games scored` : "No game is scored yet");
+  }
+
+  /* You against StatsEye. What is picked stays in this browser. */
+  const PICKED = "statseye-picks", RIVAL = "picks=", MOST_PICKS = 3000;
+  const picksKept = () => {
+    try {
+      const was = JSON.parse(localStorage.getItem(PICKED)), by = {};
+      for (const [k, v] of Object.entries(was.picks)) if ([0, 1, 2].includes(v)) by[k] = v;
+      return { name: typeof was.name === "string" ? was.name.slice(0, 40) : "", picks: by };
+    } catch { return { name: "", picks: {} }; }
+  };
+  const keepPicks = (kept) => { try { localStorage.setItem(PICKED, JSON.stringify(kept)); return true; } catch { return false; } };
+  async function rivalOf(text) {
+    const [kind, name, some] = await unpacked(text);
+    if (kind !== 1 || typeof name !== "string" || name.length > 40 || !Array.isArray(some) || some.length > MOST_PICKS) throw new Error("no picks");
+    const picks = {};
+    for (const [k, v] of some) { if (typeof k !== "string" || k.length > 120 || ![0, 1, 2].includes(v)) throw new Error("no pick"); picks[k] = v; }
+    return { name: name.replace(/[\u0000-\u001f]/g, " ").trim() || "Your friend", picks };
+  }
+
+  async function showPicks(link) {
+    const box = await aside(link ? RIVAL + link : "picks", "You against StatsEye", "Say who wins before you see what StatsEye says. The score counts when the results are in.");
+    if (!box) return;
+    const kept = picksKept(), at = turn;
+    let rival = null, about = "", said = "";
+    if (link) {
+      try { rival = await rivalOf(link); } catch { said = "This link is broken or cut short. Ask for it again."; }
+      if (at !== turn) return;
+    }
+    const score = el("div", {}), list = el("div", {}), more = el("button", { type: "button", onclick: () => { shown += 30; put(); } }, "Show more games");
+    let shown = 30;
+    const names = () => [["You", kept.picks], ...(rival ? [[rival.name, rival.picks]] : [])];
+    function tally() {
+      const over = track.scored.filter((g) => names().every(([, by]) => by[gameKey(g)] !== undefined)), n = Object.keys(kept.picks).length;
+      const waits = track.waiting.filter((g) => kept.picks[gameKey(g)] !== undefined).length;
+      const cells = [...names().map(([name, by]) => [name, over.filter((g) => by[gameKey(g)] === g.came).length]), ["StatsEye", over.filter((g) => top3(g.chances) === g.came).length]];
+      score.replaceChildren(over.length
+        ? el("div", { class: "versus" }, cells.map(([name, right]) => el("div", { class: right === Math.max(...cells.map((c) => c[1])) ? "best" : "" }, el("span", {}, name), el("b", {}, String(right)), el("small", {}, `of ${over.length} right`))))
+        : el("p", { class: "gap" }, n ? `${many(waits, "pick")} ${waits === 1 ? "waits" : "wait"} for a result${rival ? `. ${rival.name} picked ${many(Object.keys(rival.picks).length, "game")}` : ""}.` : rival ? `${rival.name} picked ${many(Object.keys(rival.picks).length, "game")}. Pick the same ones to play against them.` : "Nothing is picked yet. Choose below."),
+        over.length && over.length < 50 ? el("p", { class: "small gap" }, "In so few games luck decides most of it.") : "");
+    }
+    function row(g) {
+      const key = gameKey(g), mine = kept.picks[key], line = el("li", {});
+      const told = mine === undefined ? null : el("div", { class: "reveal" }, splitBar(g.chances), el("span", {}, `StatsEye: ${chancesSaid(g)}`),
+        rival && rival.picks[key] !== undefined ? el("span", {}, `${rival.name}: ${way(g, rival.picks[key])}`) : null);
+      line.append(el("small", {}, `${moment(g)} ${leagueTitle(g.league)}`.trim()), el("div", { class: "choice", role: "group", "aria-label": `${g.home} against ${g.away}` },
+        [0, 1, 2].filter((i) => i !== 1 || g.chances[1] > 0.02).map((i) => el("button", { type: "button", "aria-pressed": String(mine === i), onclick: () => {
+          if (!notBegun(g)) { announce("This game has begun"); return put(); }
+          if (kept.picks[key] === i) delete kept.picks[key]; else kept.picks[key] = i;
+          if (!keepPicks(kept)) said = "This browser keeps nothing, so your picks last only until you leave.";
+          const fresh = row(g);
+          line.replaceWith(fresh);
+          fresh.querySelectorAll("button")[[...fresh.querySelectorAll("button")].findIndex((b) => b.textContent === way(g, i))].focus();
+          tally(); note.textContent = said;
+          announce(kept.picks[key] === undefined ? "Pick taken back" : `Picked. StatsEye says ${chancesSaid(g)}`);
+        } }, way(g, i)))), told || "");
+      return line;
+    }
+    function put() {
+      /* What a friend picked comes first, as that is what the link is for. */
+      const some = track.waiting.filter((g) => notBegun(g) && (!about || g.league === about));
+      const first = rival ? some.filter((g) => rival.picks[gameKey(g)] !== undefined) : [];
+      const days = new Map();
+      for (const g of (first.length ? first : some).slice(0, shown)) { const d = dayOf(g); days.set(d, [...(days.get(d) || []), g]); }
+      list.replaceChildren(...[...days].flatMap(([d, games]) => [el("h3", { class: "sport" }, day(d)), el("ul", { class: "calls pickable" }, games.map(row))]));
+      if (!days.size) list.append(el("p", { class: "gap" }, "No game to come is locked here. New ones come with the next update."));
+      more.hidden = (first.length || some.length) <= shown;
+      tally();
+    }
+    const note = el("p", { class: "rough", role: "status" }, said), done = el("span", { role: "status" });
+    const name = el("input", { type: "text", id: "picks-name", maxlength: "40", value: kept.name, autocomplete: "nickname", oninput: () => { kept.name = name.value.trim(); keepPicks(kept); } });
+    const some = [...new Set(track.waiting.filter(notBegun).map((g) => g.league))].sort((a, b) => begin.leagues.findIndex((l) => l.id === a) - begin.leagues.findIndex((l) => l.id === b));
+    box.replaceChildren(note, score, el("div", { class: "tools" }, chooser("League", [["", "All leagues"], ...some.map((k) => [k, leagueTitle(k)])], "", (v) => { about = v; shown = 30; put(); })),
+      list, more, el("section", { class: "panel" }, el("h2", {}, "Play against a friend"),
+        el("p", { class: "small gap" }, "Send them your picks in a link. They pick the same games, and the page counts for both. Nobody checks when a pick was made, so it is on trust."),
+        el("div", { class: "share" }, el("div", { class: "field" }, el("label", { for: "picks-name" }, "Your name"), name), el("button", { type: "button", onclick: async () => {
+          const all = Object.entries(kept.picks).slice(-MOST_PICKS);
+          if (!all.length) { done.textContent = "Pick a game first."; return; }
+          const url = `${location.origin}${location.pathname}#${RIVAL}${await packed(JSON.stringify([1, kept.name, all]))}`;
+          try { await navigator.clipboard.writeText(url); done.textContent = "The link is copied."; }
+          catch { done.replaceChildren("Copy this link: ", el("input", { type: "text", readonly: true, value: url, "aria-label": "Link to your picks", onfocus: (e) => e.target.select() })); }
+        } }, "Copy a link"), done)));
+    put();
   }
 
   // Use the same reader, forecast jobs and round scorer as a user's files.
@@ -694,13 +870,15 @@
       recorded ? "Try another file" : told.linked ? "Back to the start" : told.typed ? "Add or change scores" : told.real ? "All leagues" : "Open another file"));
     const top = el("div", { class: "head" }, el("h1", {}, told.practice ? "Practice league" : own ? own.title : f.name),
       own ? el("p", {}, "Sample data. Download ", el("a", { href: f.name, download: "" }, f.name), ".") : null,
-      told.linked ? sharedWith(told.linked.kept) : null, fileDetails(f));
+      told.linked ? sharedWith(told.linked.kept) : null, fileDetails(f),
+      told.real?.note ? el("p", { class: "small" }, told.real.note) : null,
+      told.real?.lost ? el("p", { class: "small" }, `${many(told.real.lost, "earlier game")} ${told.real.lost === 1 ? "has" : "have"} no score and no new date yet, and ${told.real.lost === 1 ? "is" : "are"} left out.`) : null);
     const look = el("div", {}), view = el("div", { class: "view", tabindex: "-1" }), notes = el("div", {});
     open.view = view; open.notes = notes;
     const labels = f.kind === "races" ? { races: f.ranked_by ? "Events" : "Races", history: TABS.history }
       : f.late ? { ...TABS, coming: "Unscored matches" } : TABS;
     const simple = told.typed || told.real;   /* No file was prepared, so only what needs no explaining. */
-    const tabs = (simple ? ["coming", "game", "season", "cup", "sides", "history"] : Object.keys(labels)).filter((t) => f.ahead || (t !== "coming" && t !== "season"));
+    const tabs = (simple ? ["coming", "game", "season", "cup", "sides", "history"] : Object.keys(labels)).filter((t) => (f.ahead || (t !== "coming" && t !== "season")) && (t !== "season" || told.real?.table !== false));
     const bar = el("div", { class: "tabs", role: "tablist", "aria-label": "What to ask" });
     const pick = (t, focus) => {
       open.tab = t;
@@ -2967,7 +3145,8 @@
       el("div", { class: "scoreline" }, counter(0, t.home), counter(1, t.away)),
       el("div", { class: "clock" }, slide, clock), big, chart,
       el("p", { class: "small" }, "From start to finish, if the score stays as it is."), next,
-      el("p", { class: "small" }, "Checked at half-time of 1,780 soccer games. Other sports and other minutes have not been checked. It knows nothing of red cards, injuries or who has the ball."));
+      el("p", { class: "small" }, `${{ Soccer: "Checked on 602 soccer games at five points from minute 15 to 75, and on 1,780 at half-time.", "American football": "Checked after each of three quarters of 1,109 NFL games.",
+        "Ice hockey": "On 342 ice hockey games it was ahead of a simple rule, but not by enough to be sure." }[open.real?.sport] || "Checked on soccer, the NFL and handball. In other sports it is untested."} It knows nothing of players sent off, injuries or who has the ball.`));
   }
 
   /* A cup between any sides of the file. */
@@ -3188,7 +3367,15 @@
 
   document.getElementById("home").addEventListener("click", () => showStart());
   /* A link to a league that is opened where the page is open already. */
-  addEventListener("hashchange", () => { const wish = location.hash.slice(1); if (begin && !recorded && wish.startsWith(LINKED)) openLinked(wish.slice(LINKED.length)); });
+  /* The pages that are no file. */
+  function elsewhere(wish) {
+    if (wish === "record") showRecord();
+    else if (wish === "picks") showPicks();
+    else if (wish.startsWith(RIVAL)) showPicks(wish.slice(RIVAL.length));
+    else return false;
+    return true;
+  }
+  addEventListener("hashchange", () => { const wish = location.hash.slice(1); if (!begin || recorded) return; if (wish.startsWith(LINKED)) openLinked(wish.slice(LINKED.length)); else if (begin.leagues) elsewhere(wish); });
   addEventListener("dragover", (e) => e.preventDefault());
   addEventListener("drop", (e) => {   /* The browser would open the file in place of the page. */
     e.preventDefault();
@@ -3214,6 +3401,7 @@
     }
     if (!recorded && wish === "mine") return showLeague();
     if (!recorded && wish.startsWith(LINKED)) return openLinked(wish.slice(LINKED.length));
+    if (begin.leagues && elsewhere(wish)) return;
     const league = (begin.leagues || []).find((l) => l.id === wish);
     if (league) { showStart(null, true); return openLeague(league, main.querySelector(".note"), true); }
     if (begin.samples.some((s) => s.id === wish)) return openSample(wish, main, true);

@@ -65,14 +65,16 @@ LEAGUES = {
 }  # fmt: skip
 """``table`` is false where no season with one table is being played."""
 ASKED = {
-    **{k: {y: k for y in (2024, 2025, 2026)} for k in ("bl1", "bl2", "bl3", "del")},
+    **{k: {y: k for y in (2024, 2025, 2026)} for k in ("bl1", "bl2", "bl3")},
+    "del": {2025: "del", 2026: "del"},
     "ffb1": {2024: "fbl1", 2025: "fbl1", 2026: "ffb1"},
     "ucl": {2024: "ucl24", 2025: "ucl", 2026: "ucl"}, "uel": {2024: "uel24", 2026: "uel2026"},
     "pl": {2026: "pl"}, "ere": {2026: "ere"}, "rln": {2026: "rln"}, "rlno": {2026: "rlno"},
     "ol1": {2026: "OL1"},
 }  # fmt: skip
 """What OpenLigaDB calls each season. Its users enter them by hand, so there is no rule to it. Where a
-year is missing here, the name of the last one is tried."""
+year is missing here, the name of the last one is tried if it is a later one. The DEL of 2024 is left out on
+purpose, as its scores have overtime in them and those of the other years do not."""
 FOOTBALL = "https://raw.githubusercontent.com/openfootball/football.json/master/{}/{}.json"
 CODES = {"pl": "en.1", "ere": "nl.1", "es1": "es.1", "it1": "it.1", "fr1": "fr.1", "pt1": "pt.1", "en2": "en.2"}
 WORLD = "https://raw.githubusercontent.com/martj42/international_results/master/results.csv"

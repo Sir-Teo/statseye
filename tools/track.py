@@ -32,8 +32,8 @@ AHEAD = 45
 WHEN = "%Y-%m-%dT%H:%M:%SZ"
 KEPT = "mean", "spread", "close", "doubt", "level"
 """What a forecast is made of, so that the one at half-time can be made from it."""
-LIVE = {"Soccer": (0.5,)}
-"""The share played at each score on the way, in the sports where Live is used."""
+LIVE = {"Soccer": (0.5,), "Ice hockey": (1 / 3, 2 / 3)}
+"""The share played at each score on the way, where the source tells of any."""
 ENOUGH = 100
 """Games before anything is said of how good the chances were."""
 

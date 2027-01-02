@@ -162,7 +162,7 @@ Under each win chance, **earlier games** counts completed matches on previous da
 
 **Starting lineups.** Use [`home_players` and `away_players`](skill.md#who-played-in-a-file). Separate player names with a semicolon. StatsEye needs both lineups to use them. Check the message above the forecast to see whether they contributed. Upcoming fixtures use the lineups in the file. Season simulations use team ratings alone.
 
-**Live.** While a game is played, scroll to **Live** in **Two sides**, set the score and move the slider to how much is over. The bands show the chances from start to finish if the score stays. It carries the forecast made before the game on from the score, and learns nothing else from it. At half-time of [1,780 soccer games](../research/live/README.md) it did better than the usual record after the same lead. Other sports and minutes have not been checked.
+**Live.** While a game is played, scroll to **Live** in **Two sides**, set the score and move the slider to how much is over. The bands show the chances from start to finish if the score stays. It carries the forecast made before the game on from the score, and learns nothing else from it. In [soccer, the NFL and handball](../research/live/README.md) it did better than the usual record after the same lead. In ice hockey it was ahead too, but not clearly. Other sports have not been checked.
 
 **What if?** In **Rest of the season**, open **What if?** and choose how games to come end. The table then counts only the seasons in which they end so. That gives the points and also moves the strengths a little, as a side that wins is likelier to be good. Each change is told against the season without choices.
 

@@ -62,7 +62,7 @@ def _stages(sport, m):
     return {k: a - b for k, (a, b) in at.items()}, end[0] - end[1]
 
 
-def small(league):
+def small(league, told_wrong=False):
     """The games of one league with what is known on the way. A soccer league counts where the minutes of nine
     games in ten are complete, or games without goals would be too many."""
     known, n = {}, 0
@@ -74,6 +74,8 @@ def small(league):
             known[m["matchDateTime"][:10], str(m["team1"]["teamId"]), str(m["team2"]["teamId"])] = found
     if league["sport"] == "soccer" and len(known) < 0.9 * n:
         return [], {}
+    if not told_wrong and sum(not any(at.values()) for at, _ in known.values()) > 0.8 * len(known) > 0:
+        return [], {}  # Every game is entered as level all the way.
     return [g for g in league["games"] if (g["date"], g["home"], g["away"]) in known], known
 
 

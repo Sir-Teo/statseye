@@ -11,7 +11,7 @@ Forecast a match, a season or a race from a CSV. Save predictions before play, t
 
 ## Start with any sport
 
-The [browser app](docs/site.md#add-the-app) needs no installation and no file. Pick the Bundesliga or NFL, or type in your own scores. What you type stays in your browser.
+The [browser app](docs/site.md#add-the-app) needs no installation and no file. Pick one of 14 competitions, from the Premier League to the NFL and national teams, or type in your own scores. Call the coming games yourself and see who knows better, you or StatsEye. Its [track record](docs/site.md#the-track-record) holds only forecasts that were public before the game.
 
 [Download the stable release](https://github.com/Sir-Teo/statseye/releases/latest) for the offline demo and installation instructions. To try the **0.3.0 release candidate** with round tracking and early comparisons, use Python 3.11 or newer in a virtual environment. From the repository root, run
 

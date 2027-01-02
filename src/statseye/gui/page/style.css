@@ -654,3 +654,34 @@ linear-gradient(rgba(120,170,220,.045) 1px,transparent 1px) 0 0/100% 32px,linear
 .bye{color:var(--ink-2);padding-left:12px}
 .draw-title{margin-top:32px}
 @media(max-width:600px){.deck .mode{display:none}.movers{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:16px}.picks-of li{grid-template-columns:1fr;gap:4px}.clock output{min-width:92px}.scoreline{gap:8px}.counter>div{gap:4px}.counter button{min-width:40px}.counter input:is([type=text]){width:44px}}
+
+/* Leagues, the track record and the picks. */
+.sport{font-size:14px;color:var(--ink-2);font-weight:600;margin:20px 0 8px}
+.picks.leagues{margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));background:none;border:0;gap:8px}
+.picks.leagues li{border:1px solid var(--grid)!important;background:var(--surface);border-radius:4px}
+.picks.leagues button{display:block;padding:12px 14px;min-height:0}
+.picks.leagues :is(b,span){display:block;position:static;width:auto;height:auto;clip-path:none;text-align:left}
+.deck .picks.leagues::before,.deck .picks.leagues::after{content:none}
+.doors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:24px}
+.doors button{text-align:left;padding:18px 20px;background:var(--tint);border:1px solid var(--accent);border-radius:4px}
+.doors b{display:block;font-size:18px;color:var(--ink)}
+.doors span{display:block;color:var(--ink-2);font-size:14px;margin-top:2px}
+.calls{list-style:none;margin:12px 0;padding:0}
+.calls li{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;padding:12px 0;border-top:1px solid var(--grid)}
+.calls b{overflow-wrap:anywhere}
+.calls :is(small,span){color:var(--ink-2);font-size:13px}
+.calls .hit::before{content:"\2713  ";color:var(--accent);font-weight:700}
+.calls .miss::before{content:"\2715  ";color:var(--s2);font-weight:700}
+.split{display:flex;height:6px;gap:2px;border-radius:3px;overflow:hidden}
+.split .home{background:var(--s1)}.split .even{background:var(--axis)}.split .away{background:var(--s2)}
+.reveal{display:grid;gap:5px;margin-top:4px}
+.versus{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-top:20px}
+.versus>div{border:1px solid var(--grid);background:var(--surface);padding:14px 18px;border-radius:4px}
+.versus .best{border-color:var(--accent);box-shadow:0 0 22px var(--glow,transparent)}
+.versus :is(span,small){display:block;color:var(--ink-2);overflow-wrap:anywhere}
+.versus b{display:block;font-size:44px;line-height:1.1}
+@media(max-width:600px){.doors{grid-template-columns:1fr}.picks.leagues{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.aside>h2{margin-top:36px}
+.aside>.rough:empty{display:none}
+.picks.leagues b{font-size:15px}
+.picks.leagues button{text-align:left;justify-items:start}

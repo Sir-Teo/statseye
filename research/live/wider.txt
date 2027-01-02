@@ -1,0 +1,73 @@
+handball: 590 games in 7 leagues, 41 blocks
+  0.50 played  before 0.21633 0.7542   plain 0.18644 0.6595   old 0.17530 0.6216   now 0.17396 0.6157
+  all stages, now less plain, half Brier -0.01248 [-0.02073, -0.00421]
+  all stages, now less plain, log loss -0.04379 [-0.07298, -0.01174]
+  all stages, now less old, half Brier -0.00134 [-0.00275, -0.00013]
+  all stages, now less old, log loss -0.00588 [-0.01339, +0.00061]
+  told and came: 0.04 0.05, 0.14 0.15, 0.24 0.25, 0.35 0.40, 0.45 0.45, 0.55 0.48, 0.65 0.57, 0.76 0.72, 0.86 0.82, 0.97 0.98
+ice-hockey: 714 games in 4 leagues, 47 blocks
+  0.33 played  before 0.27203 0.8707   plain 0.27652 0.9300   old 0.25048 0.8090   now 0.25038 0.8084
+  0.67 played  before 0.27203 0.8707   plain 0.26959 0.9075   old 0.21620 0.6917   now 0.21630 0.6933
+  all stages, now less plain, half Brier -0.03972 [-0.05373, -0.02607]
+  all stages, now less plain, log loss -0.16788 [-0.24940, -0.05870]
+  all stages, now less old, half Brier -0.00000 [-0.00148, +0.00119]
+  all stages, now less old, log loss +0.00045 [-0.00470, +0.00513]
+  told and came: 0.01 0.02, 0.16 0.16, 0.24 0.27, 0.35 0.33, 0.45 0.39, 0.55 0.58, 0.64 0.68, 0.74 0.70, 0.86 0.84, 0.96 0.97
+nfl: 1109 games in 1 run, 70 blocks
+  0.25 played  before 0.22376 0.6508   plain 0.22065 0.6469   old 0.20758 0.6177   now 0.20693 0.6147
+  0.50 played  before 0.22376 0.6508   plain 0.17311 0.5284   old 0.16901 0.5391   now 0.16735 0.5259
+  0.75 played  before 0.22376 0.6508   plain 0.13912 0.4392   old 0.14232 0.4916   now 0.13872 0.4518
+  all stages, now less plain, half Brier -0.00663 [-0.01139, -0.00169]
+  all stages, now less plain, log loss -0.00740 [-0.02606, +0.01350]
+  all stages, now less old, half Brier -0.00197 [-0.00278, -0.00113]
+  all stages, now less old, log loss -0.01867 [-0.02698, -0.01162]
+  told and came: 0.01 0.02, 0.15 0.19, 0.25 0.31, 0.35 0.40, 0.45 0.43, 0.55 0.57, 0.65 0.60, 0.75 0.71, 0.85 0.80, 0.97 0.93
+soccer: 602 games in 5 leagues, 41 blocks
+  0.17 played  before 0.30503 1.0211   plain 0.29378 0.9892   old 0.28312 0.9567   now 0.28120 0.9479
+  0.33 played  before 0.30503 1.0211   plain 0.27280 0.9283   old 0.26460 0.9019   now 0.26275 0.8942
+  0.50 played  before 0.30503 1.0211   plain 0.24851 0.8526   old 0.24318 0.8247   now 0.24158 0.8194
+  0.67 played  before 0.30503 1.0211   plain 0.19827 0.6984   old 0.19779 0.6765   now 0.19403 0.6691
+  0.83 played  before 0.30503 1.0211   plain 0.14754 0.5298   old 0.14754 0.5119   now 0.14431 0.5034
+  all stages, now less plain, half Brier -0.00741 [-0.01422, -0.00097]
+  all stages, now less plain, log loss -0.03289 [-0.05639, -0.01058]
+  all stages, now less old, half Brier -0.00247 [-0.00682, +0.00142]
+  all stages, now less old, log loss -0.00757 [-0.02291, +0.00607]
+  told and came: 0.03 0.04, 0.16 0.17, 0.25 0.26, 0.35 0.35, 0.44 0.44, 0.55 0.51, 0.65 0.62, 0.75 0.73, 0.84 0.81, 0.97 0.98
+
+Again without the DEL of 2024/25, whose scores after each period were entered as 0-0:
+
+handball: 590 games in 7 leagues, 41 blocks
+  0.50 played  before 0.21633 0.7542   plain 0.18644 0.6595   old 0.17530 0.6216   now 0.17396 0.6157
+  all stages, now less plain, half Brier -0.01248 [-0.02073, -0.00421]
+  all stages, now less plain, log loss -0.04379 [-0.07298, -0.01174]
+  all stages, now less old, half Brier -0.00134 [-0.00275, -0.00013]
+  all stages, now less old, log loss -0.00588 [-0.01339, +0.00061]
+  told and came: 0.04 0.05, 0.14 0.15, 0.24 0.25, 0.35 0.40, 0.45 0.45, 0.55 0.48, 0.65 0.57, 0.76 0.72, 0.86 0.82, 0.97 0.98
+ice-hockey: 342 games in 3 leagues, 23 blocks
+  0.33 played  before 0.31412 1.0450   plain 0.27516 0.9423   old 0.27079 0.9219   now 0.27031 0.9196
+  0.67 played  before 0.31412 1.0450   plain 0.20286 0.7065   old 0.19793 0.6752   now 0.19679 0.6754
+  all stages, now less plain, half Brier -0.00547 [-0.01300, +0.00218]
+  all stages, now less plain, log loss -0.02686 [-0.05287, -0.00026]
+  all stages, now less old, half Brier -0.00082 [-0.00351, +0.00148]
+  all stages, now less old, log loss -0.00103 [-0.01118, +0.00838]
+  told and came: 0.04 0.05, 0.16 0.17, 0.24 0.27, 0.34 0.35, 0.44 0.39, 0.55 0.43, 0.65 0.69, 0.74 0.72, 0.86 0.83, 0.96 0.97
+nfl: 1109 games in 1 run, 70 blocks
+  0.25 played  before 0.22376 0.6508   plain 0.22065 0.6469   old 0.20758 0.6177   now 0.20693 0.6147
+  0.50 played  before 0.22376 0.6508   plain 0.17311 0.5284   old 0.16901 0.5391   now 0.16735 0.5259
+  0.75 played  before 0.22376 0.6508   plain 0.13912 0.4392   old 0.14232 0.4916   now 0.13872 0.4518
+  all stages, now less plain, half Brier -0.00663 [-0.01139, -0.00169]
+  all stages, now less plain, log loss -0.00740 [-0.02606, +0.01350]
+  all stages, now less old, half Brier -0.00197 [-0.00278, -0.00113]
+  all stages, now less old, log loss -0.01867 [-0.02698, -0.01162]
+  told and came: 0.01 0.02, 0.15 0.19, 0.25 0.31, 0.35 0.40, 0.45 0.43, 0.55 0.57, 0.65 0.60, 0.75 0.71, 0.85 0.80, 0.97 0.93
+soccer: 602 games in 5 leagues, 41 blocks
+  0.17 played  before 0.30503 1.0211   plain 0.29378 0.9892   old 0.28312 0.9567   now 0.28120 0.9479
+  0.33 played  before 0.30503 1.0211   plain 0.27280 0.9283   old 0.26460 0.9019   now 0.26275 0.8942
+  0.50 played  before 0.30503 1.0211   plain 0.24851 0.8526   old 0.24318 0.8247   now 0.24158 0.8194
+  0.67 played  before 0.30503 1.0211   plain 0.19827 0.6984   old 0.19779 0.6765   now 0.19403 0.6691
+  0.83 played  before 0.30503 1.0211   plain 0.14754 0.5298   old 0.14754 0.5119   now 0.14431 0.5034
+  all stages, now less plain, half Brier -0.00741 [-0.01422, -0.00097]
+  all stages, now less plain, log loss -0.03289 [-0.05639, -0.01058]
+  all stages, now less old, half Brier -0.00247 [-0.00682, +0.00142]
+  all stages, now less old, log loss -0.00757 [-0.02291, +0.00607]
+  told and came: 0.03 0.04, 0.16 0.17, 0.25 0.26, 0.35 0.35, 0.44 0.44, 0.55 0.51, 0.65 0.62, 0.75 0.73, 0.84 0.81, 0.97 0.98

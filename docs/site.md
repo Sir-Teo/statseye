@@ -34,7 +34,25 @@ python -m tools.leagues --into "$preview/leagues"
 python -m tools.build_site --into "$preview/statseye" --app --leagues "$preview/leagues"
 ```
 
-`--leagues` adds the Bundesliga, 2. Bundesliga and NFL, with this season and the two before it. Their forecasts are calculated during the build, so they open quickly. **They stay as old as the build.** Publish again for newer results. The page shows the date of the last result. Scores come from [OpenLigaDB](https://www.openligadb.de) (ODbL 1.0) and [nflverse](https://github.com/nflverse/nflverse-data) (CC BY 4.0). The NHL is left out because its terms are unclear.
+`--leagues` adds every league of [`tools/leagues.py`](../tools/leagues.py) that is up to date, with this season and up to two before it. Their forecasts are calculated during the build, so they open quickly. **They stay as old as the build.** Publish again for newer results. The page shows the date of the last result.
+
+| Source | Licence | Leagues |
+|---|---|---|
+| [OpenLigaDB](https://www.openligadb.de) | ODbL 1.0 | Bundesliga, 2. Bundesliga, 3. Liga, Frauen-Bundesliga, three regional leagues, Premier League, Eredivisie, Champions League, Europa League, DEL |
+| [openfootball](https://github.com/openfootball/football.json) | CC0 | Earlier seasons of the Premier League and the Eredivisie. La Liga, Serie A, Ligue 1, Primeira Liga and the Championship once it has newer scores |
+| [International results](https://github.com/martj42/international_results) | CC0 | National teams |
+| [nflverse](https://github.com/nflverse/nflverse-data) | CC BY 4.0 | NFL |
+
+A league whose source has fallen behind is left out and comes back by itself. The NHL is left out because its terms are unclear, and the NBA because this season is [kept for a study](../research/decisions.md).
+
+### The track record
+
+Each publish first **locks** the chances of every game of the next 45 days that has not begun, in one new file in [`track/locks`](../track/locks), and pushes it to `main`. No lock is changed later. When a source has the result, [`track/results.json`](../track) gets it and [`tools/track.py`](../tools/track.py) scores the last lock before the start, beside how often the home side wins, draws and loses in that league. Every locked game that is played counts.
+
+- **Locked too:** the chances of each season, to be scored when it ends. What if and Cup have no real result to be scored by.
+- **Live** is scored where the source tells the score on the way, in soccer and ice hockey.
+- **You against StatsEye** uses the same locks. Picks are kept in the visitor's browser. A link to them holds them after the `#`, which is not sent to a server.
+- If a build fails after its lock was pushed, run it again. It makes another lock, and the last one before each game counts.
 
 To build the page alone, run `python -m tools.build_app --into FOLDER`. Serve either over HTTP. A double click will not open it.
 
@@ -73,7 +91,7 @@ Commit, push to `main` and run:
 python -m tools.publish            # add --dry-run to build and check without the push
 ```
 
-[It](../tools/publish.py) fetches today's scores, builds and checks the site, and replaces the branch `gh-pages` by one commit that holds only the site. There is no schedule and no workflow. Run it again for each update.
+[It](../tools/publish.py) fetches today's scores, [locks the forecasts](#the-track-record), pushes them to `main`, builds and checks the site, and replaces the branch `gh-pages` by one commit that holds only the site. There is no schedule and no workflow. Run it again for each update.
 
 Once, in **Settings → Pages → Build and deployment**, choose **Deploy from a branch**, then `gh-pages` and `/ (root)`. Private repositories require a paid plan. To take the site down, select **Unpublish site** there.
 
