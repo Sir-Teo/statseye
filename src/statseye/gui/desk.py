@@ -37,7 +37,7 @@ ASKS = {
     "one": ("who", ("about", "n")),
     "sides": ("who", ("about",)),
     "live": ("who", ("about", "home", "away", "neutral", "lead")),
-    "cup": ("cup", ("about", "sides")),
+    "cup": ("cup", ("about", "sides", "real")),
     "season": ("rest", ("about", "points", "chosen")),
     **{m: (m, ("about", "sport", "draws") if m in _LEAGUE else ("about",)) for m in _DIRECT},
     "races": ("race", ("about",)),
@@ -191,7 +191,7 @@ class Opened:
                     raise Refused("The lead is a whole number below 1,000.")
                 return held.live(asked.get("home", ""), asked.get("away", ""), asked.get("neutral") == "1", int(lead))
             case "cup":
-                return held.played(asked.get("sides", ""))
+                return held.played(asked.get("sides", ""), asked.get("real") == "1")
             case _:
                 return held.told()
 

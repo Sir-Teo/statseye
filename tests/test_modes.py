@@ -178,3 +178,36 @@ def test_the_desk_refuses_a_lead_that_is_none():
     for wrong in ("x", "1.5", "12345", "--1"):
         with pytest.raises(Refused):
             file.ask("live", dict(home=a, away=b, lead=wrong))
+
+
+def cup_rows(*extra):
+    """A league that gives strengths and a cup of eight, of which the quarter-finals are set."""
+    sides = ["Ash", "Beech", "Cedar", "Elm", "Fir", "Gorse", "Hazel", "Ivy"]
+    rows = [dict(date=f"2026-{9 + n // 28:02}-{n % 28 + 1:02}", season="2026", competition="League", home=a, away=b,
+                 home_score=(7 - i) // 2 + n % 2, away_score=(7 - j) // 2)
+            for n, (i, a, j, b) in enumerate((i, a, j, b) for i, a in enumerate(sides) for j, b in enumerate(sides) if i != j)]  # fmt: skip
+    first = [(s, f"Out {s}", 3, 0) for s in sides]
+    quarter = [("Ivy", "Ash"), ("Beech", "Cedar"), ("Elm", "Fir"), ("Gorse", "Hazel")]
+    played = {(a, b): (x, y) for a, b, x, y in extra}
+    rows += [dict(date="2026-12-01", season="2026", competition="Cup", home=a, away=b, home_score=x, away_score=y) for a, b, x, y in first]
+    return rows + [dict(date="2027-02-02", season="2026", competition="Cup", home=a, away=b,
+                        **dict(zip(("home_score", "away_score"), map(str, played.get((a, b), ("", ""))), strict=True))) for a, b in quarter]
+
+
+def test_a_real_cup_goes_on_from_the_round_that_is_set():
+    cup = answer.cup(cup_rows(), "Cup")
+    told = cup.played("", real=True)
+    assert told["real"] and told["draw"] == ["Ivy", "Ash", "Beech", "Cedar", "Elm", "Fir", "Gorse", "Hazel"]
+    rounds = np.array(list(told["chances"].values()))
+    assert rounds.sum(0) == pytest.approx([4, 2, 1]) and (np.diff(rounds, axis=1) <= 0).all()
+    who = answer.who(cup_rows(), "Cup")
+    game = who.game("Ivy", "Ash")
+    assert told["chances"]["Ivy"][0] == pytest.approx(game["win"] + (game["level"] or 0) / 2, abs=0.04)
+    assert not cup.played("")["real"] and not cup.played("Ash\nElm", real=True)["real"]
+
+
+def test_a_side_that_is_through_waits_and_a_level_game_leaves_it_open():
+    half = answer.cup(cup_rows(("Ivy", "Ash", 0, 2), ("Beech", "Cedar", 1, 0)), "Cup").played("", real=True)
+    assert half["draw"] == ["Elm", "Fir", "Gorse", "Hazel", "Ash", None, "Beech", None]
+    assert half["chances"]["Ash"][0] == 1 and "Ivy" not in half["chances"] and "Cedar" not in half["chances"]
+    assert not answer.cup(cup_rows(("Ivy", "Ash", 1, 1)), "Cup").played("", real=True)["real"]

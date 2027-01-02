@@ -896,7 +896,7 @@
     turn++; ready = true; dropped = null;
     const f = told.found, own = begin.samples.find((s) => s.id === told.sample);
     open = { ...told, home: "", away: "", about: "", on: "", neutral: !!f.neutral, long: false, home_players: "", away_players: "", chosen: null, warning: "",
-             points: told.real ? told.real.points : f.kind === "games" && (told.sample === "season" || (told.typed && f.level)) ? "3-1-0" : "", tab: "game", checked: new Set() };
+             single: !!told.real?.once, points: told.real ? told.real.points : f.kind === "games" && (told.sample === "season" || (told.typed && f.level)) ? "3-1-0" : "", tab: "game", checked: new Set() };
     address(told.practice ? "practice" : told.linked ? LINKED + told.linked.packed : told.typed ? "mine" : told.real ? told.real.id : told.file);
     document.title = `${f.name}, StatsEye`;
     where.replaceChildren(el("button", { type: "button", class: "plain", onclick: () => (told.typed && !told.linked ? showLeague() : showStart()) },
@@ -3191,18 +3191,23 @@
   function viewCup() {
     const box = el("div", {}), tools = el("div", { class: "tools" });
     open.cup ??= { about: null, sides: null };
-    if (open.cup.about !== open.about) open.cup = { about: open.about, sides: null };
+    if (open.cup.about !== open.about) open.cup = { about: open.about, sides: null, real: open.single };
     const mine = open.cup;
-    const ask = () => answer(box, "cup", { about: open.about, sides: mine.sides ? mine.sides.join("\n") : "" }, (t) => {
-      mine.sides ||= t.draw.filter((n) => n !== null).sort((a, b) => t.best.indexOf(a) - t.best.indexOf(b));
-      const many_ = mine.sides.length, sizes = [...new Set([2, 4, 8, 16, 32].filter((n) => n <= t.best.length).concat(Math.min(t.best.length, t.most)))].sort((a, b) => a - b);
-      if (!sizes.includes(many_)) sizes.push(many_);
-      const size = chooser("How many sides", sizes.map((n) => [String(n), String(n)]), String(many_), (v) => { mine.sides = t.best.slice(0, +v); ask(); });
-      tools.replaceChildren(competition(() => ask()) || "", size,
+    const ask = () => answer(box, "cup", { about: open.about, sides: !mine.real && mine.sides ? mine.sides.join("\n") : "", real: mine.real ? 1 : "" }, (t) => {
+      const real = t.real, missing = mine.real && !real;
+      if (missing) mine.real = false;
+      if (!real) mine.sides ||= t.draw.filter((n) => n !== null).sort((a, b) => t.best.indexOf(a) - t.best.indexOf(b));
+      const many_ = real ? 0 : mine.sides.length, sizes = [...new Set([2, 4, 8, 16, 32].filter((n) => n <= t.best.length).concat(Math.min(t.best.length, t.most)))].sort((a, b) => a - b);
+      if (!real && !sizes.includes(many_)) sizes.push(many_);
+      const way = open.single && !missing ? el("div", { class: "field" }, el("div", { class: "ways", role: "group", "aria-label": "Which cup" },
+        ...[[true, "As it stands"], [false, "Your own cup"]].map(([on, name]) => el("button", { type: "button", "aria-pressed": String(!!real === on), onclick: () => { if (!!mine.real !== on) { mine.real = on; ask(); } } }, name)))) : "";
+      const size = real ? null : chooser("How many sides", sizes.map((n) => [String(n), String(n)]), String(many_), (v) => { mine.sides = t.best.slice(0, +v); ask(); });
+      if (real) tools.replaceChildren(way);
+      else tools.replaceChildren(way, competition(() => ask()) || "", size,
         el("button", { type: "button", onclick: () => { for (let i = mine.sides.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [mine.sides[i], mine.sides[j]] = [mine.sides[j], mine.sides[i]]; } ask(); } }, "Draw at random"),
         el("button", { type: "button", class: "plain", onclick: () => { mine.sides = t.best.slice(0, many_); ask(); } }, "Strongest, kept apart"));
       const names = t.best.slice().sort((a, b) => a.localeCompare(b));
-      const slot = (name) => name === null ? el("span", { class: "bye" }, "Bye") : el("select", { "aria-label": `Place of ${name}`, onchange: (e) => {
+      const slot = (name) => name === null ? el("span", { class: "bye" }, real ? "Already through" : "Bye") : real ? el("span", { class: "named" }, name) : el("select", { "aria-label": `Place of ${name}`, onchange: (e) => {
         const to = e.target.value, i = mine.sides.indexOf(name), j = mine.sides.indexOf(to);
         mine.sides[i] = to;
         if (j >= 0) mine.sides[j] = name;   /* The two change places. */
@@ -3211,16 +3216,18 @@
       const line = (name) => el("div", { class: "slot" }, slot(name), name === null ? null : el("b", {}, pct(t.chances[name][0])));
       const ties = [];
       for (let i = 0; i < t.draw.length; i += 2) ties.push(el("li", {}, line(t.draw[i]), line(t.draw[i + 1])));
-      const rounds = t.chances[mine.sides[0]].length, title = (i) => ["Wins the cup", "Final", "Semi-final", "Quarter-final"][rounds - 1 - i] || `Last ${2 ** (rounds - 1 - i)}`;
+      const rounds = t.chances[t.draw[0]].length, title = (i) => ["Wins the cup", "Final", "Semi-final", "Quarter-final"][rounds - 1 - i] || `Last ${2 ** (rounds - 1 - i)}`;
       const shade = (p) => (p >= 0.5 ? "h6" : p >= 0.35 ? "h5" : p >= 0.2 ? "h4" : p >= 0.1 ? "h3" : p >= 0.05 ? "h2" : p >= 0.005 ? "h1" : "none");
       const all = Object.entries(t.chances).sort((a, b) => b[1][rounds - 1] - a[1][rounds - 1]);
       const lead = `${all[0][0]} ${all.length > 1 ? `win the cup in ${pct(all[0][1][rounds - 1])} of the times it was played, ${all[1][0]} in ${pct(all[1][1][rounds - 1])}` : ""}.`;
       const order = [...Array(rounds).keys()].reverse();
       box.replaceChildren(el("h2", {}, lead),
-        el("p", { class: "small gap" }, `Played out 10,000 times on neutral ground. A level game is decided by lot, as by penalties. Results through ${day(t.through)}.`),
+        el("p", { class: "small gap" }, real
+          ? `Played out 10,000 times from the games that are set. Later rounds are drawn anew each time, with the side drawn first at home and the final on neutral ground. A level game is decided by lot, as by penalties. Results through ${day(t.through)}.`
+          : `${missing ? "The next round is not drawn yet, or its source leaves open who went through. So this is a cup between the strongest sides. " : ""}Played out 10,000 times on neutral ground. A level game is decided by lot, as by penalties. Results through ${day(t.through)}.`),
         scroll("The chance of each side to get so far, in percent", el("table", { class: "heat" }, head(left("Side"), order.map((i) => el("th", { scope: "col", class: "cell" }, title(i)))),
           el("tbody", {}, all.map(([name, p]) => el("tr", {}, el("th", { scope: "row", class: "name" }, name), order.map((i) => el("td", { class: `cell ${shade(p[i])}` }, p[i] === 0 ? "\u00b7" : p[i] < 0.005 ? "<1" : p[i] > 0.995 && p[i] < 1 ? ">99" : String(Math.round(p[i] * 100))))))))),
-        el("h2", { class: "draw-title" }, "The draw"), el("p", { class: "small gap" }, "Choose another side for any place. The number is its chance to win that first game."),
+        el("h2", { class: "draw-title" }, real ? "This round" : "The draw"), el("p", { class: "small gap" }, real ? "The side named first is at home. The number is its chance to go through." : "Choose another side for any place. The number is its chance to win that first game."),
         el("ol", { class: "ties" }, ties),
         share("cup", `${lead}\n${all.map(([n, p]) => `${n}: ${pct(p[rounds - 1])}`).join("\n")}`, [["side", ...order.map(title), "results through"], ...all.map(([n, p]) => [n, ...order.map((i) => four(p[i])), t.through])], "results through " + day(t.through)));
       announce(lead);

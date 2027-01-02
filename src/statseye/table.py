@@ -198,15 +198,39 @@ def seeded(names: Sequence[str]) -> list[str | None]:
     return [names[i] if i < len(names) else None for i in order]
 
 
+def still_in(past: Iterable[Played], coming: Sequence[Contest]) -> list[str | None] | None:
+    """The round of a cup of single games that is being played, in pairs as :func:`knock_out` takes them.
+
+    ``past`` and ``coming`` are its games alone. Who won this round already has None beside them. It is None where
+    that cannot be told: when no game is set, or when a level game leaves open who went through."""
+    if not coming:
+        return None
+    season, last = coming[0].season, {}
+    for g in sorted(past, key=lambda g: (g.contest.at, g.contest.event)):
+        if g.contest.season == season:
+            one, two = _name(g.contest.home), _name(g.contest.away)
+            last[one], last[two] = g.margin > 0, g.margin < 0
+    out = [n for c in sorted(coming, key=lambda c: (c.at, c.event)) for n in (_name(c.home), _name(c.away))]
+    here = set(out)
+    for name in sorted(n for n, won in last.items() if won and n not in here):
+        out += [name, None]
+    whole = len(here) == 2 * len(coming) and {c.season for c in coming} == {season}
+    return out if whole and not len(out) & (len(out) - 1) else None
+
+
 def knock_out(past: Iterable[Played], found: Fitted, draw: Sequence[str | None], parts: Mapping[str, Mapping],
               *, wider: Wider | None = None, times: int = 10_000, seed: int = 1, about: str = "",
-              settle: Callable[[Contest, Forecast], Forecast] | None = None) -> dict[str, list[float]]:
+              settle: Callable[[Contest, Forecast], Forecast] | None = None, drawn: bool = False) -> dict[str, list[float]]:
     """Play a cup out, all on neutral ground on the day after the last game: everybody's chance to win
     the first round, the second and so on to the cup.
 
     ``draw`` names the sides in the order of the bracket, as many as a power of two, with None for a bye.
     ``parts`` tells of each what :class:`~statseye.skill.Contest` calls its side. Each time strengths are
-    drawn once for the whole cup. A level game is decided by lot, as by penalties."""
+    drawn once for the whole cup. A level game is decided by lot, as by penalties.
+
+    With ``drawn`` it is a cup that draws each round anew. ``draw`` is then the round that is known, in pairs of
+    which the first is at home. Of later rounds who meets whom and who is at home is drawn each time. Only the
+    final is on neutral ground."""
     past, s = list(past), found.settings
     names = [n for n in draw if n is not None]
     if s.each:
@@ -224,29 +248,37 @@ def knock_out(past: Iterable[Played], found: Fitted, draw: Sequence[str | None],
     root = np.linalg.cholesky(cov + 1e-9 * np.eye(n) * max(1e-9, np.trace(cov)))
     off = wider.times * rng.standard_normal((times, n)) @ root.T
     luck, mean, wide = wider.luck(model.luck), np.zeros((n, n)), np.zeros((n, n))
+    at_home = np.zeros((n, n)), np.zeros((n, n))
     for a in range(n):
-        for b in range(a + 1, n):
-            c = Contest("cup", last.at + DAY, last.season, parts[names[a]], parts[names[b]], True, where=about)
-            told = model.forecast(c)
-            told = settle(c, told) if settle else told
-            mean[a, b], mean[b, a] = told.mean, -told.mean
-            wide[a, b] = wide[b, a] = told.level if s.draws or settle else 0.0
+        for b in range(n):
+            for (middles, levels), neutral in (((mean, wide), True), (at_home, False)):
+                if a == b or (neutral and b < a) or not (neutral or drawn):
+                    continue
+                c = Contest("cup", last.at + DAY, last.season, parts[names[a]], parts[names[b]], neutral, where=about)
+                told = model.forecast(c)
+                told = settle(c, told) if settle else told
+                middles[a, b], levels[a, b] = told.mean, told.level if s.draws or settle else 0.0
+                if neutral:
+                    middles[b, a], levels[b, a] = -middles[a, b], levels[a, b]
     place = {t: i for i, t in enumerate(names)}
     here, all_of = np.array([[-1 if t is None else place[t] for t in draw]] * times), np.arange(times)
     through: dict[str, list[float]] = {t: [] for t in names}
     while here.shape[1] > 1:
         on = []
+        middles, levels = at_home if drawn and here.shape[1] > 2 else (mean, wide)
         for i, j in pairwise(range(0, here.shape[1] + 1, 2)):
             a, b = here[:, i], here[:, j - 1]
-            margin = mean[a, b] + off[all_of, a] - off[all_of, b] + luck * rng.standard_normal(times)
-            level = np.abs(margin) <= wide[a, b]
+            margin = middles[a, b] + off[all_of, a] - off[all_of, b] + luck * rng.standard_normal(times)
+            level = np.abs(margin) <= levels[a, b]
             first = np.where(level, rng.random(times) < 0.5, margin > 0)
             on.append(np.where(b < 0, a, np.where(a < 0, b, np.where(first, a, b))))
         here = np.stack(on, axis=1)
+        if drawn:
+            here = rng.permuted(here, axis=1)
         count = np.bincount(here.ravel(), minlength=n)
         for t, i in place.items():
             through[t].append(float(count[i] / times))
     return through
 
 
-__all__ = ["End", "knock_out", "play_out", "seeded"]
+__all__ = ["End", "knock_out", "play_out", "seeded", "still_in"]
