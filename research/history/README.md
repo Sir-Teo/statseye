@@ -23,6 +23,18 @@ On the test half the log loss fell from 1.00360 to 1.00056. **The rule in the pl
 - More than seven were not tried. Chances of a title were not scored. The other leagues of the site have no older seasons at their sources, and the
   cups are learned from three seasons as before.
 
+## The NFL: no gain
+
+The same was asked of the NFL, with a [plan](nfl-plan.md) of its own. What looked better on the develop half was not on the test half:
+
+| Seasons that began in | Games | Three | Seven | Seven less three (95%) |
+|---|---:|---:|---:|---|
+| Even years, 2010 to 2024 (develop) | 2,173 | 0.22232 | 0.22116 | −0.0012 (−0.0023 to −0.0001) |
+| **Odd years, 2009 to 2025 (test)** | 2,457 | 0.21979 | 0.22020 | **+0.0004 (−0.0004 to +0.0012)** |
+
+The log loss was lower, by 0.0052, but not so that it can be told from zero (−0.0187 to +0.0023). **The rule is not met, so the NFL is learned from
+three seasons as before.** Outputs: [develop](nfl-develop.txt), [test](nfl-test.txt).
+
 Each output is whole: [develop](develop.txt), [test](test.txt).
 
 ```bash
