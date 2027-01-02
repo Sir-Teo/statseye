@@ -56,7 +56,7 @@
       const [win, draw, lose] = g.chances, parts = g.league.level ? [win, draw, lose] : [win, lose];
       const bar = make("span", { class: "split", "aria-hidden": "true" }, parts.map((p, i) => { const part = make("i", { class: i === 0 ? "one" : i === parts.length - 1 ? "two" : null }); part.style.flexGrow = String(p); return part; }));
       return make("li", {}, make("a", { href: link(g) },
-        make("small", {}, `${g.league.title} · ${day(g).split(",")[0]}${g.timed ? ` · ${g.time.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : ""}`),
+        make("small", {}, `${g.league.title} · ${day(g).replace(/^(Today|Tomorrow),.*/, "$1")}${g.timed ? ` · ${g.time.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : ""}`),
         make("span", { class: "side" }, make("span", {}, g.home), make("b", {}, pct(win))), make("span", { class: "side" }, make("span", {}, g.away), make("b", {}, pct(lose))), bar,
         g.league.level ? make("small", {}, `Draw ${pct(draw)}`) : null));
     })));
