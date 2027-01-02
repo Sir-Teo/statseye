@@ -169,6 +169,9 @@ def open_games(seasons: dict[int, list[dict]]) -> list[Game]:
             stages = tuple((a, b) for _, a, b in stages)
             if end == ("", "") or len({t[1] for t in told if t[0] == "HalfTime"}) != len(stages):
                 stages = ()
+            if any(x > y for one, two in zip(stages, (*stages[1:], end), strict=False) if two != ("", "")
+                   for x, y in zip(one, two, strict=True)):  # fmt: skip
+                stages = ()  # Nobody loses a goal, so one of these was entered wrong.
             home, away = (names[m[t]["teamId"]] for t in ("team1", "team2"))
             if home != away:
                 out.append(Game(str(m["matchID"]), m.get("matchDateTimeUTC") or "", m["matchDateTime"][:10],

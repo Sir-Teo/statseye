@@ -20,7 +20,7 @@ from ..adapt import Fitted, Played, fit
 from ..check import doubts
 from ..doubt import Wider
 from ..doubt import learn as widen
-from ..midgame import from_here
+from ..midgame import chances
 from ..race import Field, Race
 from ..race import doubts as race_doubts
 from ..skill import HOME, Contest, Forecast
@@ -232,8 +232,7 @@ class Who:
         w = told.winner if self.both else told
 
         def along(by: int) -> list[list[float]]:
-            now = (from_here(w, by, i / STEPS) for i in range(STEPS + 1))
-            return [[f.home, f.draw, f.away] for f in now]
+            return [list(chances(w, by, i / STEPS)) for i in range(STEPS + 1)]
 
         return dict(kind="live", home=home, away=away, lead=lead, level=bool(w.level), steps=STEPS,
                     lines=[along(lead + by) for by in (-1, 0, 1)])  # fmt: skip

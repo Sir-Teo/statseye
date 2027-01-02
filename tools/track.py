@@ -23,7 +23,7 @@ from statistics import mean
 
 from statseye import any_sport
 from statseye.gui.answer import _day
-from statseye.midgame import from_here
+from statseye.midgame import chances
 from statseye.skill import Forecast
 
 FOLDER = Path(__file__).resolve().parents[1] / "track"
@@ -154,8 +154,8 @@ def live(rows: list[dict]) -> dict:
             continue
         before = Forecast(event="", parts={}, **{k: g[k] for k in KEPT})
         for (home, away), share in zip(g["stages"], shares, strict=True):
-            f = from_here(before, home - away, share)
-            out.append({"chances": [f.home, f.draw, f.away], "plain": g["chances"], "came": g["came"]})
+            now = chances(before, home - away, share)
+            out.append({"chances": list(now), "plain": g["chances"], "came": g["came"]})
     return summary(out)
 
 
