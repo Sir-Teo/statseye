@@ -36,7 +36,9 @@ CUP = "German Cup"
 def name(league, year):
     if league != "dfb" or year >= 2023:
         return league
-    return "dfbp" if year == 2017 else f"dfb{year}"  # The other one of 2017 does not tell which games were level.
+    return (
+        "dfbp" if year == 2017 else f"dfb{year}"
+    )  # The other one of 2017 does not tell which games were level.
 
 
 def fetch():
@@ -77,7 +79,7 @@ def seasons():
 
 
 def season(given):
-    """The chances that one way gives to each cup game of one season."""
+    """What one way forecasts of each cup game of one season."""
     way, year, held = given
     rows = [
         g
@@ -103,9 +105,7 @@ def season(given):
         for row, g in days[day]:
             if model and row["competition"] == CUP:
                 f = model.forecast(g.contest)
-                out.append(
-                    ((day, row["home"], row["away"]), (f.home, f.draw, f.away), outcome(g.margin))
-                )
+                out.append(((day, row["home"], row["away"]), f, outcome(g.margin)))
         for _, g in days[day]:
             seen.append(g)
             if model:
@@ -132,8 +132,8 @@ def main():
     ]
     with ProcessPoolExecutor(4) as pool:
         for way, out in pool.map(season, work):
-            for key, p, came in out:
-                held[key][way], held[key]["came"] = p, came
+            for key, f, came in out:
+                held[key][way], held[key]["came"] = (f.home, f.draw, f.away), came
     for title, keys in (("all", list(held)), ("a club from below the third division", [k for k in held if below[k]]),
                         ("no such club", [k for k in held if not below[k]])):  # fmt: skip
         print(f"{title}: {len(keys)} games")
