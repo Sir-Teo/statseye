@@ -54,6 +54,8 @@ class End:
     """With results chosen, how many seasons the ones told are worth, as a share of those played out."""
     off: np.ndarray | None = field(default=None, repr=False)
     """How far each side's strength was from the one told, seasons by teams."""
+    ends: np.ndarray | None = field(default=None, repr=False)
+    """How each game to come ended, seasons by games in their order: 1 where the home side won, 0 level, -1 else."""
 
     def points(self, team: str, share: float = 0.8) -> tuple[float, float, float]:
         """The mean of a team's points at the end, and the range that holds this share of them."""
@@ -141,8 +143,8 @@ def play_out(past: Iterable[Played], coming: Iterable[Contest], found: Fitted, *
     luck, wide = wider.luck(model.luck), model.level
     drift = s.kinds["team"].drift * s.scale * wider.times if "team" in s.kinds else 0.0
     totals, sums, at = np.tile(now, (times, 1)), np.tile(gaps, (times, 1)), coming[0].at
-    ahead = deepcopy(model)
-    for c in coming:
+    ahead, ends = deepcopy(model), np.zeros((times, len(coming)), np.int8)
+    for n, c in enumerate(coming):
         if c.at > at and drift:
             off += drift * np.sqrt((c.at - at) / DAY) * rng.standard_normal(off.shape)
         at = c.at
@@ -159,6 +161,7 @@ def play_out(past: Iterable[Played], coming: Iterable[Contest], found: Fitted, *
         else:
             margin = middle + luck * rng.standard_normal(times)
             came = np.where(np.abs(margin) <= wide, 0, np.sign(margin)) if s.draws or settle else np.sign(margin)
+        ends[:, n] = came
         for i, way in ((a, 1), (b, -1)):
             totals[:, i] += np.where(came == way, win, np.where(came == 0, level, lose))
             sums[:, i] += way * np.where(came == 0, 0.0, margin)
@@ -173,11 +176,11 @@ def play_out(past: Iterable[Played], coming: Iterable[Contest], found: Fitted, *
         worth = float(1 / (times * (share**2).sum()))
         # Each season as often as the results chosen are likely in it, with one draw for all.
         kept = np.minimum(np.searchsorted(np.cumsum(share), (np.arange(times) + rng.random()) / times), times - 1)
-        totals, sums, off = totals[kept], sums[kept], off[kept]
+        totals, sums, off, ends = totals[kept], sums[kept], off[kept], ends[kept]
     order = np.lexsort((rng.random(totals.shape), -sums, -totals), axis=1)
     places = np.empty_like(order)
     np.put_along_axis(places, order, np.arange(1, len(teams) + 1)[None], axis=1)
-    return End(teams, dict(zip(teams, now.tolist(), strict=True)), left, totals, places, wider, worth, off)
+    return End(teams, dict(zip(teams, now.tolist(), strict=True)), left, totals, places, wider, worth, off, ends)
 
 
 _AT = np.linspace(-8, 8, 3201)
