@@ -34,7 +34,7 @@ python -m tools.leagues --into "$preview/leagues"
 python -m tools.build_site --into "$preview/statseye" --app --leagues "$preview/leagues"
 ```
 
-`--leagues` adds the Bundesliga, 2. Bundesliga and NFL, with this season and the two before it. Their forecasts are calculated during the build, so they open quickly. **They stay as old as the build.** Run the workflow again for newer results. The page shows the date of the last result. Scores come from [OpenLigaDB](https://www.openligadb.de) (ODbL 1.0) and [nflverse](https://github.com/nflverse/nflverse-data) (CC BY 4.0). The NHL is left out because its terms are unclear.
+`--leagues` adds the Bundesliga, 2. Bundesliga and NFL, with this season and the two before it. Their forecasts are calculated during the build, so they open quickly. **They stay as old as the build.** Publish again for newer results. The page shows the date of the last result. Scores come from [OpenLigaDB](https://www.openligadb.de) (ODbL 1.0) and [nflverse](https://github.com/nflverse/nflverse-data) (CC BY 4.0). The NHL is left out because its terms are unclear.
 
 To build the page alone, run `python -m tools.build_app --into FOLDER`. Serve either over HTTP. A double click will not open it.
 
@@ -44,7 +44,7 @@ To build the page alone, run `python -m tools.build_app --into FOLDER`. Serve ei
 - **Size and speed.** The first visit loads about 10 MB when the server compresses files. Long calculations took about twice as long as installed in one comparison.
 - **Left out.** The season explorer needs the installed app. Very long files can run out of memory on a phone.
 
-The [builder](../tools/build_app.py) downloads the pinned runtime once into `.data` and stops if a checksum differs. The app holds the package's source, so the workflow adds it only while the repository is public.
+The [builder](../tools/build_app.py) downloads the pinned runtime once into `.data` and stops if a checksum differs. The app holds the package's source, so publish it only while the repository is public.
 
 ## Check a round
 
@@ -67,13 +67,17 @@ Add both changes to the original title count. To try other fixtures, use the [se
 
 Inspect the built files before publishing. The builder rejects broken links, unexpected external addresses, incomplete recordings and unsupported file types. It also checks for local paths, email addresses, Git identity details, source imports and selected NBA names. These checks can miss sensitive content.
 
-1. Put the [Project site workflow](../.github/workflows/pages.yml) on the default branch.
-2. In **Settings → Pages → Build and deployment**, choose **GitHub Actions**. Private repositories require a paid plan.
-3. In **Actions → Project site**, choose **Run workflow**. Open the URL in the **deploy** job.
+Commit, push to `main` and run:
 
-Repeat step 3 for each update. To take the site down, select **Unpublish site** beside the URL in **Settings → Pages**.
+```sh
+python -m tools.publish            # add --dry-run to build and check without the push
+```
 
-The workflow supplies `--address` for link previews. Only public repositories get `--source`, which links to the stable ZIP and puts developer commands under **Install from source**. Omit it for private builds. Update `STABLE` in the builder after publishing and verifying a new bundle.
+[It](../tools/publish.py) fetches today's scores, builds and checks the site, and replaces the branch `gh-pages` by one commit that holds only the site. There is no schedule and no workflow. Run it again for each update.
+
+Once, in **Settings → Pages → Build and deployment**, choose **Deploy from a branch**, then `gh-pages` and `/ (root)`. Private repositories require a paid plan. To take the site down, select **Unpublish site** there.
+
+`--address` in the builder is for link previews. `--source` links to the stable ZIP and puts developer commands under **Install from source**. Omit it for private builds. Update `STABLE` in the builder after publishing and verifying a new bundle.
 
 ## What is in it
 

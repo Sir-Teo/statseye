@@ -14,9 +14,11 @@ it should. The table goes by points, then by the sum of the margins, then by lot
 such as games between those who are level, groups or play-offs, are for ``statseye.engine.season``.
 """
 
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from copy import deepcopy
 from dataclasses import dataclass, field, replace
+from itertools import pairwise
+from statistics import NormalDist
 
 import numpy as np
 
@@ -47,6 +49,8 @@ class End:
     places: np.ndarray = field(repr=False)
     """Places at the end from 1, seasons by teams."""
     wider: Wider
+    worth: float = 1.0
+    """With results chosen, how many seasons the ones told are worth, as a share of those played out."""
 
     def points(self, team: str, share: float = 0.8) -> tuple[float, float, float]:
         """The mean of a team's points at the end, and the range that holds this share of them."""
@@ -69,13 +73,18 @@ class End:
 
 def play_out(past: Iterable[Played], coming: Iterable[Contest], found: Fitted, *,
              points: Sequence[float] = (1, 0, 0), wider: Wider | None = None, times: int = 10_000,
-             seed: int = 1, settle: Callable[[Contest, Forecast], Forecast] | None = None) -> End:
+             seed: int = 1, settle: Callable[[Contest, Forecast], Forecast] | None = None,
+             chosen: Mapping[str, int] | None = None) -> End:
     """Play out the games ``coming``, which are of one season, on top of those of it in ``past``.
 
     ``points`` are for a win, a level game and a loss. ``found`` is what ``statseye.adapt.fit`` found from
     ``past``, which may hold earlier seasons and other competitions too: only games of the same season and
     competition as those to come count for the table. ``wider`` is worked out if it is not given.
-    ``settle`` may change what is told of each game, see :mod:`statseye.starter`."""
+    ``settle`` may change what is told of each game, see :mod:`statseye.starter`.
+
+    ``chosen`` says how some of the games to come end, by their event: 1 where the home side wins, 0 where
+    it is level and -1 where the away side wins. The seasons told are then those in which these games end
+    so. That gives the points, and it also tells of the sides: whoever wins a game is likelier to be good."""
     past, coming = list(past), sorted(coming, key=lambda c: (c.at, c.event))
     if len({(c.season, c.where) for c in coming}) != 1:
         raise ValueError("give the games to come of one season and one competition")
@@ -112,6 +121,11 @@ def play_out(past: Iterable[Played], coming: Iterable[Contest], found: Fitted, *
     for c, two in held:
         parts.update(zip(two, (c.home, c.away), strict=True))
     _, cov = model.joint([parts[t] for t in teams])
+    chosen, weigh = dict(chosen or {}), np.zeros(times)
+    if extra := set(chosen) - {c.event for c in coming}:
+        raise ValueError(f"no such game to come: {min(extra)}")
+    if not set(chosen.values()) <= {-1, 0, 1}:
+        raise ValueError("a chosen result is 1, 0 or -1")
     rng = np.random.default_rng(seed)
     root = np.linalg.cholesky(cov + 1e-9 * np.eye(len(teams)) * max(1e-9, np.trace(cov)))
     off = wider.times * rng.standard_normal((times, len(teams))) @ root.T
@@ -129,16 +143,110 @@ def play_out(past: Iterable[Played], coming: Iterable[Contest], found: Fitted, *
         if settle:
             told = settle(c, told)
             wide = told.level
-        margin = told.mean + longer * (off[:, a] - off[:, b]) + luck * rng.standard_normal(times)
-        came = np.where(np.abs(margin) <= wide, 0, np.sign(margin)) if s.draws or settle else np.sign(margin)
+        middle = told.mean + longer * (off[:, a] - off[:, b])
+        if c.event in chosen:
+            margin, came, chance = _ended(chosen[c.event], middle, luck, wide if s.draws or settle else 0.0, rng)
+            weigh += chance
+        else:
+            margin = middle + luck * rng.standard_normal(times)
+            came = np.where(np.abs(margin) <= wide, 0, np.sign(margin)) if s.draws or settle else np.sign(margin)
         for i, way in ((a, 1), (b, -1)):
             totals[:, i] += np.where(came == way, win, np.where(came == 0, level, lose))
             sums[:, i] += way * np.where(came == 0, 0.0, margin)
             left[teams[i]] += 1
+    worth = 1.0
+    if chosen:
+        share = np.exp(weigh - weigh.max())
+        share /= share.sum()
+        worth = float(1 / (times * (share**2).sum()))
+        # Each season as often as the results chosen are likely in it, with one draw for all.
+        kept = np.minimum(np.searchsorted(np.cumsum(share), (np.arange(times) + rng.random()) / times), times - 1)
+        totals, sums = totals[kept], sums[kept]
     order = np.lexsort((rng.random(totals.shape), -sums, -totals), axis=1)
     places = np.empty_like(order)
     np.put_along_axis(places, order, np.arange(1, len(teams) + 1)[None], axis=1)
-    return End(teams, dict(zip(teams, now.tolist(), strict=True)), left, totals, places, wider)
+    return End(teams, dict(zip(teams, now.tolist(), strict=True)), left, totals, places, wider, worth)
 
 
-__all__ = ["End", "play_out"]
+_AT = np.linspace(-8, 8, 3201)
+_BELOW = np.array([NormalDist().cdf(float(x)) for x in _AT])
+
+
+def _ended(result: int, middle: np.ndarray, luck: float, wide: float, rng) -> tuple:
+    """Margins of a game that ends so, its result, and the logarithm of how likely that was each time."""
+    def below(x):
+        return np.interp((x - middle) / luck, _AT, _BELOW)
+
+    low, high = below(-wide), below(wide)
+    if result == 0:
+        return np.zeros_like(middle), 0, np.log(np.maximum(high - low, 1e-12))
+    least, most = (high, np.ones_like(high)) if result > 0 else (np.zeros_like(low), low)
+    drawn = np.interp(least + (most - least) * rng.random(len(middle)), _BELOW, _AT)
+    margin = middle + luck * drawn
+    # Far from what was likely the table above is too coarse, and the margin is then the least there is.
+    margin = np.maximum(margin, wide) if result > 0 else np.minimum(margin, -wide)
+    return margin, result, np.log(np.maximum(most - least, 1e-12))
+
+
+def seeded(names: Sequence[str]) -> list[str | None]:
+    """A draw in which the first named can meet the second only in the final, and so on. None is a bye."""
+    if len(names) < 2 or len(set(names)) != len(names):
+        raise ValueError("Name two sides or more, each once")
+    order = [0]
+    while len(order) < len(names):
+        order = [x for i in order for x in (i, 2 * len(order) - 1 - i)]
+    return [names[i] if i < len(names) else None for i in order]
+
+
+def knock_out(past: Iterable[Played], found: Fitted, draw: Sequence[str | None], parts: Mapping[str, Mapping],
+              *, wider: Wider | None = None, times: int = 10_000, seed: int = 1, about: str = "",
+              settle: Callable[[Contest, Forecast], Forecast] | None = None) -> dict[str, list[float]]:
+    """Play a cup out, all on neutral ground on the day after the last game: everybody's chance to win
+    the first round, the second and so on to the cup.
+
+    ``draw`` names the sides in the order of the bracket, as many as a power of two, with None for a bye.
+    ``parts`` tells of each what :class:`~statseye.skill.Contest` calls its side. Each time strengths are
+    drawn once for the whole cup. A level game is decided by lot, as by penalties."""
+    past, s = list(past), found.settings
+    names = [n for n in draw if n is not None]
+    if s.each:
+        raise ValueError("where a side is a pair of people there is no cup of teams")
+    if len(draw) < 2 or len(draw) & (len(draw) - 1) or len(set(names)) != len(names):
+        raise ValueError("a cup has 2, 4, 8 sides and so on, each once")
+    if any(a is None and b is None for a, b in zip(draw[::2], draw[1::2], strict=True)):
+        raise ValueError("two byes cannot meet")
+    last = max(past, key=lambda g: (g.contest.at, g.contest.event)).contest
+    wider = learn(past, s) if wider is None else wider
+    model = found.model()
+    model.move(last.at + DAY, last.season)
+    n, rng = len(names), np.random.default_rng(seed)
+    _, cov = model.joint([parts[t] for t in names])
+    root = np.linalg.cholesky(cov + 1e-9 * np.eye(n) * max(1e-9, np.trace(cov)))
+    off = wider.times * rng.standard_normal((times, n)) @ root.T
+    luck, mean, wide = wider.luck(model.luck), np.zeros((n, n)), np.zeros((n, n))
+    for a in range(n):
+        for b in range(a + 1, n):
+            c = Contest("cup", last.at + DAY, last.season, parts[names[a]], parts[names[b]], True, where=about)
+            told = model.forecast(c)
+            told = settle(c, told) if settle else told
+            mean[a, b], mean[b, a] = told.mean, -told.mean
+            wide[a, b] = wide[b, a] = told.level if s.draws or settle else 0.0
+    place = {t: i for i, t in enumerate(names)}
+    here, all_of = np.array([[-1 if t is None else place[t] for t in draw]] * times), np.arange(times)
+    through: dict[str, list[float]] = {t: [] for t in names}
+    while here.shape[1] > 1:
+        on = []
+        for i, j in pairwise(range(0, here.shape[1] + 1, 2)):
+            a, b = here[:, i], here[:, j - 1]
+            margin = mean[a, b] + off[all_of, a] - off[all_of, b] + luck * rng.standard_normal(times)
+            level = np.abs(margin) <= wide[a, b]
+            first = np.where(level, rng.random(times) < 0.5, margin > 0)
+            on.append(np.where(b < 0, a, np.where(a < 0, b, np.where(first, a, b))))
+        here = np.stack(on, axis=1)
+        count = np.bincount(here.ravel(), minlength=n)
+        for t, i in place.items():
+            through[t].append(float(count[i] / times))
+    return through
+
+
+__all__ = ["End", "knock_out", "play_out", "seeded"]

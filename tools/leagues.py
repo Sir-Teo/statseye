@@ -21,8 +21,8 @@ from statseye.gui.read import read
 from statseye.gui.within import learned
 
 FIELDS = "date", "season", "home", "away", "home_score", "away_score", "neutral"
-LEARNED = "who", "rest"
-"""The work that every visitor would otherwise wait for: the strengths, and the rest of the season."""
+LEARNED = "who", "rest", "cup"
+"""The work that every visitor would otherwise wait for: the strengths, the rest of the season and a cup."""
 SEASONS = 3
 """More of them take longer in a browser and hardly change what is forecast."""
 GERMAN = {"source": "OpenLigaDB", "license": "ODbL 1.0", "points": "3-1-0"}

@@ -6,7 +6,7 @@ The folder then holds the same page as the program shows, and opens from any web
 path, or by a double click on its ``index.html``. All links in it are relative and nothing is loaded
 from elsewhere. The same version of StatsEye and numpy always write the same bytes. ``FOLDER`` is
 made if it is not there; files of these names in it are written over, and no other is touched. It
-takes less than 1.55 MB.
+takes less than 1.6 MB.
 
     index.html style.css spread.css spread.js picture.js app.js    the page, from src/statseye/gui/page
     kit.css                                             the colours, from src/statseye/engine/season

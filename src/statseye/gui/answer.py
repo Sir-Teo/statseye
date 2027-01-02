@@ -20,16 +20,21 @@ from ..adapt import Fitted, Played, fit
 from ..check import doubts
 from ..doubt import Wider
 from ..doubt import learn as widen
+from ..live import from_here
 from ..race import Field, Race
 from ..race import doubts as race_doubts
 from ..skill import HOME, Contest, Forecast
 from ..starter import PART, early, settler
-from ..table import play_out
+from ..table import knock_out, play_out, seeded
 
 DOTS = 100
 """How many ways a game may end are shown. Each is as likely as the next."""
 MOST = 60
 """How many doubts about a file are told. The commands tell twenty."""
+STEPS = 60
+"""At how many shares of a game its chances are told while it is played."""
+CUP = 32
+"""How many sides a cup may have."""
 FEWEST = 20
 """Under this many games nothing is looked for."""
 
@@ -214,6 +219,24 @@ class Who:
         with self._one:
             told = self.names.forecast(contest, two, self.model) if self.names else self.model.forecast(contest)
         return self._told(contest, told, home, away, two) | {"new": said}
+
+    def live(self, home: str, away: str, neutral: bool, lead: int) -> dict:
+        """The chances from here while two sides play, at every share of the game that is over and with this
+        lead of the home side, and as they would be if either scored next."""
+        if abs(lead) > 999:
+            raise SystemExit("The lead is a whole number below 1,000")
+        self.game(home, away, neutral=neutral)  # It says what is wrong with the names.
+        contest = any_sport.ask(self.past, self.found, home, away, self.about, neutral=neutral)
+        with self._one:
+            told = self.model.forecast(contest)
+        w = told.winner if self.both else told
+
+        def along(by: int) -> list[list[float]]:
+            now = (from_here(w, by, i / STEPS) for i in range(STEPS + 1))
+            return [[f.home, f.draw, f.away] for f in now]
+
+        return dict(kind="live", home=home, away=away, lead=lead, level=bool(w.level), steps=STEPS,
+                    lines=[along(lead + by) for by in (-1, 0, 1)])  # fmt: skip
 
     def coming(self) -> dict:
         games = [
@@ -492,13 +515,26 @@ class Rest:
     decided: bool = False
     """Whether somebody always wins."""
 
-    def end(self, points: str) -> dict:
-        """The table at the end, as ``statseye season`` tells it."""
+    def fixtures(self) -> list[Contest]:
+        """The games to come in the order in which they are numbered."""
+        return sorted(self.coming, key=lambda c: (c.at, c.event))
+
+    def end(self, points: str, chosen: str = "") -> dict:
+        """The table at the end, as ``statseye season`` tells it. ``chosen`` may say how games to come end,
+        as ``3:1,7:0,8:-1``: the home side wins game 3, 7 is level and the away side wins 8."""
         worth = any_season.worth(points)
         if not all(map(isfinite, worth)):
             raise SystemExit("points are ordinary numbers, such as 3-1-0")
+        games = self.fixtures()
+        try:
+            picks = {int(n): int(r) for n, r in (x.split(":") for x in chosen.split(",") if x)}
+            by = {games[n].event: r for n, r in picks.items() if n >= 0}
+            if len(by) != len(picks) or not set(picks.values()) <= {-1, 0, 1}:
+                raise ValueError
+        except (ValueError, IndexError):
+            raise SystemExit("There is no such result to choose") from None
         end = play_out(self.past, self.coming, self.found, points=worth, wider=self.wider,
-                       settle=settler(self.past, self.found, self.decided))
+                       settle=settler(self.past, self.found, self.decided), chosen=by)
         chance = {t: [float((end.places[:, i] == k + 1).mean()) for k in range(len(end.teams))]
                   for i, t in enumerate(end.teams)}  # fmt: skip
         teams = []
@@ -508,7 +544,9 @@ class Rest:
                               high=high, places=chance[t]))  # fmt: skip
         own = any_sport.games_of(self.past, self.about)
         return dict(
-            kind="season", season=self.coming[0].season, about=self.coming[0].where, points=points,
+            kind="season", chosen=len(by), worth=end.worth,
+            games=[dict(date=_day(c.at), home=h, away=a) for c in games for h, a in [any_sport.names(c)]],
+            season=self.coming[0].season, about=self.coming[0].where, points=points,
             postponed=any_season.postponed(self.past, self.coming),
             through=_day(max(g.contest.at for g in self.past)),
             past=len(own), coming=len(self.coming), wider=self.wider.times, teams=teams,
@@ -532,6 +570,55 @@ def rest(rows: list[dict], about: str = "", tell: Tell = _quiet) -> Rest:
     tell("Looking at how unsure strengths were in the past")
     return Rest(past, coming, about, found, widen(past, found.settings),
                 any_season.meet(past, coming), any_sport.decided(duels.as_scores(rows)))  # fmt: skip
+
+
+# A cup.
+
+
+@dataclass
+class Cup:
+    past: list[Played]
+    about: str
+    found: Fitted
+    wider: Wider
+    decided: bool
+
+    def played(self, sides: str) -> dict:
+        """Everybody's chance in each round. ``sides`` are named in order of seeding, one to a line.
+        Without any it is between the strongest, as many as a power of two and at most eight."""
+        seen, model = any_sport.last_seen(self.past), self.found.model()
+        own = {n for g in any_sport.games_of(self.past, self.about) for n in any_sport.names(g.contest)}
+        parts = {n: seen["team:" + n] for n in own}
+        names = sorted(own)
+        mean, _ = model.joint([parts[n] for n in names])
+        best = [n for _, n in sorted(zip(-mean, names, strict=True))]
+        named = [n for n in sides.split("\n") if n]
+        if missing := [n for n in named if n not in own]:
+            raise SystemExit(f"{missing[0]} has no game with a score yet")
+        if len(named) > CUP or len(set(named)) != len(named) or len(named) == 1:
+            raise SystemExit(f"Name from 2 to {CUP} sides, each once")
+        named = named or best[: 8 if len(best) >= 8 else 4 if len(best) >= 4 else 2]
+        draw = seeded(named)
+        told = knock_out(self.past, self.found, draw, parts, wider=self.wider, about=self.about,
+                         settle=settler(self.past, self.found, self.decided))  # fmt: skip
+        own_games = any_sport.games_of(self.past, self.about)
+        return dict(kind="cup", draw=draw, chances=told, best=best, most=CUP,
+                    through=_day(max(g.contest.at for g in self.past)), rough=_rough(own_games))  # fmt: skip
+
+
+def cup(rows: list[dict], about: str = "", tell: Tell = _quiet) -> Cup:
+    """Get a cup between any sides of the file ready to be played."""
+    past = any_sport.split(_leagues(rows, about)).past
+    _enough(past, about)
+    tell("Trying settings on the past games, one after another")
+    found = fit(past, about=about)
+    if found.settings.each:
+        raise SystemExit("Where a side is a pair of people there is no cup of sides")
+    if len({n for g in any_sport.games_of(past, about) for n in any_sport.names(g.contest)}) < 2:
+        raise SystemExit("A cup needs two sides")
+    tell("Looking at how unsure strengths were in the past")
+    return Cup(past, about, found, widen(past, found.settings),
+               any_sport.decided(duels.as_scores(rows)))  # fmt: skip
 
 
 # Races.

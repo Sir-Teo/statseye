@@ -1,0 +1,163 @@
+"""Live, What if and Cup: three ways to ask the same model."""
+
+import numpy as np
+import pytest
+
+from statseye.adapt import fit
+from statseye.adaptive import Chances
+from statseye.doubt import Wider
+from statseye.gui import answer, samples
+from statseye.gui.desk import Desk
+from statseye.gui.read import read
+from statseye.live import from_here
+from statseye.skill import Forecast
+from statseye.table import knock_out, play_out, seeded
+
+ROWS = read(samples.csv_of("season").encode()).rows
+TOLD = Wider(1.0, 0.0, 0.0, 0)
+
+
+@pytest.fixture(scope="module")
+def rest():
+    return answer.rest(ROWS)
+
+
+@pytest.fixture(scope="module")
+def who():
+    return answer.who(ROWS)
+
+
+@pytest.fixture(scope="module")
+def cup():
+    return answer.cup(ROWS)
+
+
+def told(**more):
+    return Forecast(**dict(event="", mean=0.6, spread=1.8, close=1.7, doubt=0.4, level=0.55, parts={"home": 0.6}) | more)
+
+
+def test_live_begins_as_the_forecast_and_ends_as_the_score():
+    f = told()
+    start = from_here(f, 0, 0)
+    assert (start.home, start.draw, start.away) == pytest.approx((f.home, f.draw, f.away))
+    for lead, came in ((1, "home"), (0, "draw"), (-2, "away")):
+        assert getattr(from_here(f, lead, 1), came) == pytest.approx(1)
+    ahead = [from_here(told(mean=0, parts={}), 1, x / 10).home for x in range(11)]
+    assert ahead == sorted(ahead) and ahead[0] > f.home - 0.1
+    now = from_here(f, 1, 0.5)
+    assert sum(now.parts.values()) == pytest.approx(now.mean)
+    for lead, played in ((float("nan"), 0.5), (0, -0.1), (0, 1.1)):
+        with pytest.raises(ValueError):
+            from_here(f, lead, played)
+
+
+def test_the_page_gets_live_chances_for_every_share_and_the_next_score(who):
+    a, b = who.ranked()["pair"]
+    game, live = who.game(a, b), who.live(a, b, False, 0)
+    assert [len(x) for x in live["lines"]] == [live["steps"] + 1] * 3
+    assert live["lines"][1][0] == pytest.approx([game["win"], game["level"] or 0, game["lose"]])
+    worse, same, better = (x[30][0] for x in live["lines"])
+    assert worse < same < better
+    with pytest.raises(SystemExit):
+        who.live(a, a, False, 0)
+
+
+def test_chosen_results_count_for_the_points_and_for_the_strength(rest):
+    before = rest.end("3-1-0")
+    n, game = next((i, g) for i, g in enumerate(before["games"]))
+    after = rest.end("3-1-0", f"{n}:1")
+    old, new = ({t["name"]: t for t in e["teams"]} for e in (before, after))
+    chance = answer.who(ROWS).coming()["games"][0]
+    gain = new[game["home"]]["mean"] - old[game["home"]]["mean"]
+    points = 3 - 3 * chance["win"] - (chance["level"] or 0)
+    assert gain > points - 0.05  # And a little more, as it is then likelier to be a good side.
+    assert new[game["away"]]["mean"] < old[game["away"]]["mean"]
+    assert after["chosen"] == 1 and 0.3 < after["worth"] <= 1 and before["worth"] == 1
+    for wrong in ("999:1", "0:2", "x", "-1:1", "0:1:1"):
+        with pytest.raises(SystemExit):
+            rest.end("3-1-0", wrong)
+
+
+def test_chosen_seasons_are_those_of_the_ones_played_in_which_it_came_so():
+    """Weighing agrees with picking such seasons out of very many."""
+    past = answer.rest(ROWS)
+    games = past.fixtures()[:3]
+    common = dict(points=(3, 1, 0), wider=Wider(1.5, 0.1, 0.0, 3))
+    one = play_out(past.past, games, past.found, times=60_000, chosen={games[0].event: -1}, **common)
+    # The away side of the first game plays it only, so that its points tell how it ended.
+    free = play_out(past.past, games, past.found, times=200_000, seed=5, **common)
+    i = free.teams.index(next(iter(games[0].away)).removeprefix("team:"))
+    assert free.left[free.teams[i]] == 1
+    won = free.totals[:, i] == free.now[free.teams[i]] + 3
+    assert 0.05 < won.mean() < 0.9
+    assert one.totals.mean(0) == pytest.approx(free.totals[won].mean(0), abs=0.04)
+    with pytest.raises(ValueError, match="no such game"):
+        play_out(past.past, games, past.found, chosen={"x": 1})
+
+
+def test_a_draw_keeps_the_best_apart():
+    assert seeded("abcd") == ["a", "d", "b", "c"] and seeded("abc") == ["a", None, "b", "c"]
+    assert seeded(range(8)) == [0, 7, 3, 4, 1, 6, 2, 5]
+    for n in range(2, 33):
+        draw = seeded(list(range(n)))
+        assert sorted(x for x in draw if x is not None) == list(range(n))
+        assert not any(a is None and b is None for a, b in zip(draw[::2], draw[1::2], strict=True))
+    with pytest.raises(ValueError):
+        seeded("aa")
+
+
+def test_a_cup_of_two_is_one_game_on_neutral_ground(cup, who):
+    a, b = who.ranked()["pair"]
+    told = cup.played(f"{a}\n{b}")["chances"]
+    game = who.game(a, b, neutral=True)
+    assert told[a][0] == pytest.approx(game["win"] + (game["level"] or 0) / 2, abs=0.03)
+    assert told[a][0] + told[b][0] == pytest.approx(1)
+
+
+def test_a_cup_shares_out_every_round(cup):
+    for sides in ("", "\n".join(cup.played("")["best"][:5])):
+        t = cup.played(sides)
+        rounds = np.array(list(t["chances"].values()))
+        assert rounds.sum(0) == pytest.approx([2 ** (rounds.shape[1] - 1 - i) for i in range(rounds.shape[1])])
+        assert (np.diff(rounds, axis=1) <= 0).all()
+    assert rounds[0, 0] == 1  # The first seed has a bye among five.
+    for wrong in ("Nobody\nElse", cup.played("")["best"][0]):
+        with pytest.raises(SystemExit):
+            cup.played(wrong)
+
+
+def test_level_cup_games_are_shared_evenly():
+    """With nothing between two sides and every game level, a lot decides."""
+    past = answer.cup(ROWS)
+    names = past.played("")["best"][:2]
+    parts = {n: {f"team:{n}": 1.0} for n in names}
+
+    def level(contest, told):
+        from statseye.starter import moved
+        return moved(told, Chances(0.001, 0.998, 0.001))
+
+    won = knock_out(past.past, past.found, names, parts, wider=TOLD, settle=level)
+    assert won[names[0]][0] == pytest.approx(0.5, abs=0.02)
+
+
+def test_small_leagues_can_ask_for_all_of_it():
+    rows = [dict(date=f"2026-01-0{i + 1}", home=h, away=a, home_score=x, away_score=y)
+            for i, (h, a, x, y) in enumerate([("A", "B", 2, 0), ("C", "A", 1, 1), ("B", "C", 0, 1)])]  # fmt: skip
+    assert fit and sum(x[-1] for x in answer.cup(rows).played("A\nB\nC")["chances"].values()) == pytest.approx(1)
+    assert answer.who(rows).live("A", "B", True, 1)["lines"][1][60][0] == pytest.approx(1)
+
+
+def test_the_desk_refuses_a_lead_that_is_none():
+    desk = Desk()
+    file = desk.sample("season")
+    from time import sleep
+
+    file.learn("who")
+    while file.jobs["who"].state == "running":
+        sleep(0.05)
+    a, b = file.ask("sides", {})["pair"]
+    assert file.ask("live", dict(home=a, away=b, lead="2"))["lead"] == 2
+    from statseye.gui.read import Refused
+    for wrong in ("x", "1.5", "12345", "--1"):
+        with pytest.raises(Refused):
+            file.ask("live", dict(home=a, away=b, lead=wrong))

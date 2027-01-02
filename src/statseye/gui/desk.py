@@ -36,7 +36,9 @@ ASKS = {
     "coming": ("who", ("about",)),
     "one": ("who", ("about", "n")),
     "sides": ("who", ("about",)),
-    "season": ("rest", ("about", "points")),
+    "live": ("who", ("about", "home", "away", "neutral", "lead")),
+    "cup": ("cup", ("about", "sides")),
+    "season": ("rest", ("about", "points", "chosen")),
     **{m: (m, ("about", "sport", "draws") if m in _LEAGUE else ("about",)) for m in _DIRECT},
     "races": ("race", ("about",)),
     "rivals": ("race", ("about", "n", "first")),
@@ -74,7 +76,7 @@ class Opened:
             self.jobs["look"] = self._run("look", self.file.kind, self.file.rows, self.file.lines)
 
     def _job_key(self, what: str, about: str, sport: str | None, draws: str) -> str:
-        kinds = ("race", "history") if self.file.kind == "races" else ("who", "rest", *_DIRECT)
+        kinds = ("race", "history") if self.file.kind == "races" else ("who", "rest", "cup", *_DIRECT)
         if what not in kinds:
             raise Refused("There is nothing of that kind to learn from this file.")
         choices = self.found.get("competitions", ())
@@ -182,7 +184,14 @@ class Opened:
             case "sides":
                 return held.ranked()
             case "season":
-                return held.end(asked.get("points") or "1-0-0")
+                return held.end(asked.get("points") or "1-0-0", asked.get("chosen", ""))
+            case "live":
+                lead = asked.get("lead", "0")
+                if not lead.removeprefix("-").isdecimal() or len(lead) > 4:
+                    raise Refused("The lead is a whole number below 1,000.")
+                return held.live(asked.get("home", ""), asked.get("away", ""), asked.get("neutral") == "1", int(lead))
+            case "cup":
+                return held.played(asked.get("sides", ""))
             case _:
                 return held.told()
 

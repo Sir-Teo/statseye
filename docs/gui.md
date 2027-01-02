@@ -100,6 +100,7 @@ If your column has another name, choose **Result column** and **How to rank resu
 | [**Adaptive league**](#adaptive-league) | Experimental match probabilities for one league | `statseye adaptive games.csv` |
 | [**Track forecasts**](#track-forecasts) | Save four predictions per fixture and score them later | `statseye save-round` and `statseye score-rounds` |
 | **Strengths** | Team ratings and estimated ranges | See [`strengths()`](skill.md) in the Python API |
+| **Cup** | Who wins a knockout between any 2 to 32 sides | |
 | **Rest of the season** | Final points and the chance of each finishing position | `statseye season games.csv 3-1-0` |
 | **Events** or **Races** | Win, top-three and non-finish probabilities, plus expected place | `statseye race results.csv` |
 | [**Check forecasts**](#check-forecasts) | Accuracy on past games and events | Browser only |
@@ -160,6 +161,14 @@ With more than 12 fixtures, use **Find a side** or sort by **Closest win chances
 Under each win chance, **earlier games** counts completed matches on previous dates for that exact side name in the selected results. Home and away games count together. Two experienced doubles partners can have zero games as a pair. The fixture list flags sides with zero games and exports counts under `home earlier games` and `away earlier games`. Skipped matches leave those cells blank.
 
 **Starting lineups.** Use [`home_players` and `away_players`](skill.md#who-played-in-a-file). Separate player names with a semicolon. StatsEye needs both lineups to use them. Check the message above the forecast to see whether they contributed. Upcoming fixtures use the lineups in the file. Season simulations use team ratings alone.
+
+**Live.** While a game is played, scroll to **Live** in **Two sides**, set the score and move the slider to how much is over. The bands show the chances from start to finish if the score stays. It carries the forecast made before the game on from the score, and learns nothing else from it. At half-time of [1,780 soccer games](../research/live/README.md) it did better than the usual record after the same lead. Other sports and minutes have not been checked.
+
+**What if?** In **Rest of the season**, open **What if?** and choose how games to come end. The table then counts only the seasons in which they end so. That gives the points and also moves the strengths a little, as a side that wins is likelier to be good. Each change is told against the season without choices.
+
+**Cup.** Choose how many sides take part. The strongest are kept apart, as in a seeded draw. **Draw at random** mixes them, and each place can be given to another side. All games are on neutral ground, and a level one is decided by lot. Up to 32 sides can play, with byes where the number is no power of two.
+
+**Colours.** The app is dark. **Light** at the top changes it and your browser remembers.
 
 **Compare venues.** In **Two sides**, wait for the forecast, then switch **Neutral ground** on or off. The page compares the first side’s chance of winning at home and on neutral ground. Both chances come from the model. A change smaller than one percentage point is described in words because the displayed percentages are rounded. Changing a side, line-up or other setting clears the comparison.
 

@@ -15,6 +15,7 @@ Run `uv run --locked pytest -q` to collect the engine and research tests togethe
 - [A separate check for first appearances](entrants/README.md)
 - [Adaptive league forecasts with short histories, new teams and changing strengths](adaptive/README.md) · [Guide](../docs/gui.md#adaptive-league)
 - [Combining Quick and Adaptive across 213 league-seasons](league_blend/README.md) · [Evaluation plan](league_blend/plan.md)
+- [Who wins from the score at half-time, tested once on 1,780 soccer games](live/README.md) · [Plan](live/plan.md)
 - [A better start for leagues with few results, tested once on 100 unseen league-seasons](small/README.md) · [Plan](small/plan.md)
 - [Testing the odds for competitors with no earlier appearances](first_starts/README.md)
 - [Testing forecast confidence on matches and fields](confidence/README.md)

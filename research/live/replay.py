@@ -85,7 +85,7 @@ def report(found, plain):
     for r in flat:
         for i, p in enumerate(r["now"]):
             bands[min(9, int(p * 10))].append((p, r["came"] == i))
-    for k, v in sorted(bands.items()):
+    for _, v in sorted(bands.items()):
         print(f"  told {mean(p for p, _ in v):.3f} came {mean(c for _, c in v):.3f} of {len(v)}")
     for lead in (-2, -1, 0, 1, 2):
         some = [r for r in flat if r["half"] == lead]

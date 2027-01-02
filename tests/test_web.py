@@ -292,7 +292,7 @@ def test_real_leagues_are_read_in_the_form_of_the_page():
     assert rows[0] == ("2026-09-14", 2026, "Kansas City Chiefs", "Los Angeles Rams", "20", "17", 0)
     assert rows[1][-3:] == ("", "", 1) and len(rows) == 2 and len(leagues.TEAMS) == 32
     (told,) = leagues.told({"nfl": leagues.written(rows)})
-    assert told["through"] == "2026-09-14" and told["learned"] == ["who", "rest"]
+    assert told["through"] == "2026-09-14" and told["learned"] == ["who", "rest", "cup"]
 
 
 @BROWSER
@@ -413,6 +413,66 @@ def test_a_league_is_shared_by_a_link(served, browser, width):
         other.goto("about:blank")
         other.goto(bad)
         other.get_by_text("This link is broken").first.wait_for()
+    assert not errors
+
+
+@BROWSER
+@pytest.mark.parametrize("width", [320, 1280])
+def test_live_what_if_and_cup(served, browser, width):
+    (here, _), _ = served
+    page, errors = browser.new_page(viewport=dict(width=width, height=900)), []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(here + "app/index.html#bl1")
+
+    def until(held):
+        """The page lets nobody evaluate a text, so it is asked from here."""
+        for _ in range(200):
+            if held():
+                return
+            page.wait_for_timeout(50)
+        raise AssertionError("It did not come so")
+
+    fits = lambda: page.evaluate("document.documentElement.scrollWidth") <= width  # noqa: E731
+    page.get_by_role("tab", name="Two sides").click()
+    live = page.locator(".live")
+    first = live.locator(".three b").first
+    first.wait_for()
+    chance = lambda: int("".join(c for c in first.inner_text() if c.isdigit()))  # noqa: E731
+    level = chance()
+    live.get_by_role("button", name="one more").first.click()
+    until(lambda: chance() > level)
+    live.get_by_role("slider").fill("100")
+    assert first.inner_text() == "100%" and fits()
+    live.get_by_label("score now").first.fill("")
+    live.get_by_role("slider").fill("0")
+    until(lambda: chance() < 100)
+
+    page.get_by_role("tab", name="Rest of the season").click()
+    page.get_by_text("What if?").click()
+    page.locator(".picks-of button").first.click()
+    page.get_by_text("If 1 result goes your way").wait_for()
+    assert page.locator(".movers li").count() >= 2 and fits()
+    page.get_by_role("tab", name="Strengths").click()
+    page.get_by_role("tab", name="Rest of the season").click()
+    page.get_by_text("If 1 result goes your way").wait_for()  # It is kept.
+    page.get_by_role("button", name="Clear all").click()
+    page.get_by_text("Nothing chosen yet").wait_for()
+    page.locator(".movers").wait_for(state="detached")
+
+    page.get_by_role("tab", name="Cup").click()
+    page.locator(".ties").wait_for()
+    page.get_by_label("How many sides").select_option("4")
+    until(lambda: page.locator(".ties select").count() == 4)
+    place = page.locator(".ties select").first
+    was, other = place.input_value(), page.locator(".ties select").nth(1).input_value()
+    place.select_option(other)
+    until(lambda: page.locator(".ties select").nth(1).input_value() == was)
+    assert fits()
+
+    page.get_by_role("button", name="light colours").click()
+    page.reload()
+    page.get_by_role("button", name="dark colours").wait_for()
+    assert page.evaluate("document.documentElement.dataset.theme") == "light"
     assert not errors
 
 

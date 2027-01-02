@@ -5,6 +5,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 from decimal import ROUND_HALF_UP, Decimal
 from itertools import groupby
 from pathlib import Path
@@ -1685,7 +1686,36 @@ def test_the_readme_loads_no_picture_from_elsewhere():
     assert text.count("<details>") == text.count("</details>")
 
 
-def test_the_site_goes_up_by_hand_only():
-    text = (ROOT / ".github/workflows/pages.yml").read_text("utf-8")
-    begun = text[text.index("\non:") : text.index("\npermissions:")]
-    assert begun.split() == ["on:", "workflow_dispatch:"]
+def test_no_workflow_puts_the_site_up():
+    for path in (ROOT / ".github/workflows").glob("*.yml"):
+        text = path.read_text("utf-8")
+        assert "deploy-pages" not in text and "tools.publish" not in text and "schedule:" not in text
+
+
+def test_the_site_is_put_up_as_one_commit_of_nothing_else(tmp_path, monkeypatch):
+    from tools import publish
+
+    def git(*args):
+        return subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, text=True).stdout.strip()
+
+    repo, site = tmp_path / "repo", tmp_path / "site"
+    (site / "app").mkdir(parents=True)
+    repo.mkdir()
+    (site / ".nojekyll").touch()
+    (site / "app/index.html").write_text("<p>It</p>")
+    git("init", "-q")
+    git("config", "user.name", "Nobody")
+    git("config", "user.email", "nobody@example.org")
+    (repo / "secret.txt").write_text("mine")
+    (repo / ".gitignore").write_text("app/")
+    git("add", ".")
+    git("commit", "-qm", "First")
+    monkeypatch.setattr(publish, "ROOT", repo)
+    head = publish.ready("HEAD")
+    made = publish.commit(site, head)
+    assert git("ls-tree", "-r", "--name-only", made).split() == [".nojekyll", "app/index.html"]
+    assert git("rev-list", "--count", made) == "1" and git("rev-parse", "HEAD") == head
+    assert not git("status", "--porcelain")
+    (repo / "secret.txt").write_text("changed")
+    with pytest.raises(SystemExit, match="Commit"):
+        publish.ready("HEAD")

@@ -34,6 +34,7 @@ WORK = {
     "adaptive_bands": partial(_league, league.compare, include_early=True),
     "adaptive_promotion_bands": partial(_league, league.compare, promotion=True, include_early=True),
     "rest": answer.rest,
+    "cup": answer.cup,
     "race": answer.race,
     "history": partial(history.check, details=True),
     "fixture_history": partial(history.check, details=True, refit=True),

@@ -670,7 +670,7 @@
   /* An open file ------------------------------------------------------------------------------ */
 
   const TABS = { game: "Two sides", coming: "Games to come", ...(recorded ? {} : { rounds: "Track rounds" }),
-    sides: "Strengths", season: "Rest of the season",
+    sides: "Strengths", season: "Rest of the season", ...(recorded ? {} : { cup: "Cup" }),
     ...(recorded ? {} : { adaptive: "Adaptive league" }), history: "Check forecasts" };
 
   /* A league that came by link is not kept until somebody asks for it, as it would replace their own. */
@@ -700,7 +700,7 @@
     const labels = f.kind === "races" ? { races: f.ranked_by ? "Events" : "Races", history: TABS.history }
       : f.late ? { ...TABS, coming: "Unscored matches" } : TABS;
     const simple = told.typed || told.real;   /* No file was prepared, so only what needs no explaining. */
-    const tabs = (simple ? ["coming", "game", "season", "sides", "history"] : Object.keys(labels)).filter((t) => f.ahead || (t !== "coming" && t !== "season"));
+    const tabs = (simple ? ["coming", "game", "season", "cup", "sides", "history"] : Object.keys(labels)).filter((t) => f.ahead || (t !== "coming" && t !== "season"));
     const bar = el("div", { class: "tabs", role: "tablist", "aria-label": "What to ask" });
     const pick = (t, focus) => {
       open.tab = t;
@@ -829,7 +829,7 @@
   async function answer(box, what, asked, put) {
     const mine = open, now = ++turn, about = asked.about || "";
     const direct = what === "history" || what === "fixture_history" || what.startsWith("adaptive");
-    const work = direct ? what : { season: "rest", races: "race" }[what] || "who";
+    const work = direct ? what : { season: "rest", races: "race", cup: "cup" }[what] || "who";
     const still = () => open === mine && now === turn;
     box.classList.add("asked");
     mine.notes.replaceChildren();
@@ -893,7 +893,7 @@
       open.view.append(el("p", { class: "rough" }, more, check, "Each event needs at least two starters and one finisher."));
       return;
     }
-    ({ game: viewGame, coming: viewComing, sides: viewSides, season: viewSeason, adaptive: viewAdaptive, rounds: viewRounds, history: viewHistory, races: viewRaces })[tab]();
+    ({ game: viewGame, coming: viewComing, sides: viewSides, season: viewSeason, cup: viewCup, adaptive: viewAdaptive, rounds: viewRounds, history: viewHistory, races: viewRaces })[tab]();
   }
 
   /* Two sides ----------------------------------------------------------------------------------- */
@@ -1087,6 +1087,7 @@
         " Counts use the exact side names, including both partners in doubles.") : "",
       plot, read,
       facts.length ? el("dl", { class: "facts" }, facts.map(([a, b, c]) => el("div", {}, el("dt", {}, a), el("dd", {}, b), el("dd", {}, c)))) : "",
+      !recorded && t.margin && t.n === undefined && !t.long && !t.on ? livePanel(t) : "",
       t.margin ? el("div", { class: "pair" }, partsOf(t), t.steps.length ? stepsOf(t) : null) : "",
       share(`${t.home}-${t.away}`.replace(/[^\p{L}\p{N}]+/gu, "-"), t.margin && t.digits > 1 ? `${t.text}\nMargins are small: ${by(t.mean)} is to be expected, and the middle 80% go from ${by(t.low)} to ${by(t.high)}` : t.text, gameRows(t),
         t.through ? `match on ${day(t.date)}, results through ${day(t.through)}` : ""));
@@ -2828,7 +2829,14 @@
       own, some.length > 1 ? chooser("Competition", some.map((c) => [c, c]), open.league, (v) => { open.league = v; ask(); }) : null);
     own.hidden = known;
     if (!known) typed();
-    const ask = () => answer(box, "season", { about: open.league || "", points: open.points }, (t) => {
+    const key = `${open.league || ""}`;
+    if (open.picked?.key !== key) open.picked = { key, by: new Map(), before: null };
+    const picked = open.picked, panel = recorded ? null : el("div", {});
+    const fill = (t) => { if (panel && !panel.firstChild && t.games.length) panel.append(whatIf(t.games, picked.by, ask)); };
+    const ask = () => answer(box, "season", { about: open.league || "", points: open.points, ...(picked.by.size ? { chosen: [...picked.by].sort((a, b) => a[0] - b[0]).map((x) => x.join(":")).join(",") } : {}) }, (t) => {
+      fill(t);
+      if (!t.chosen) picked.before = t;
+      const shift = t.chosen && picked.before?.points === t.points ? movers(picked.before, t) : "";
       const best = t.teams.slice().sort((p, q) => q.places[0] - p.places[0]).filter((s) => s.places[0] >= 0.005);
       const lead = best.length === 1 || best[0].places[0] === 1 ? `${best[0].name} finish first in ${best[0].places[0] === 1 ? "all" : "nearly all"} of the seasons played out.`
         : `${best[0].name} finish first in ${pct(best[0].places[0])} of the seasons played out, ${best[1].name} in ${pct(best[1].places[0])}${best.length > 2 ? `, somebody else in ${pct(1 - best[0].places[0] - best[1].places[0] > 0 ? 1 - best[0].places[0] - best[1].places[0] : 0)}` : ""}.`;
@@ -2842,7 +2850,9 @@
       /* On a narrow page the chances come before what fits beside them no more. */
       const order = matchMedia("(max-width:860px)").matches ? [cols[2], ...chances, cols[0], cols[1], cols[3]] : [...cols, ...chances];
       box.replaceChildren(
-        el("h2", {}, lead),
+        t.chosen ? el("p", { class: "eyebrow" }, `If ${many(t.chosen, "result")} ${t.chosen === 1 ? "goes" : "go"} your way`) : "",
+        el("h2", {}, lead), shift,
+        t.worth * t.played < 400 ? el("p", { class: "rough gap" }, "These results together are very unlikely, so the chances below are rough.") : "",
         t.postponed ? el("p", { class: "rough gap" }, t.postponed) : "",
         el("p", { class: "small gap" }, "Season forecast using results through " + day(t.through) + "."),
         el("p", { class: "gap" }, `${t.season}${t.about ? `, ${t.about}` : ""}: ${many(t.coming, "game")} to come, played out ${t.played.toLocaleString("en")} times.`,
@@ -2864,6 +2874,138 @@
           [["side", "points now", "games left", "points at the end", "80% range from", "80% range to", ...places.map((k) => `chance of place ${k}`), "results through"],
             ...t.teams.map((s) => [s.name, s.now, s.left, four(s.mean), s.low, s.high, ...s.places.map(four), t.through])],
           "season results through " + day(t.through)));
+      announce(lead);
+    });
+    open.view.append(tools, panel || "", box);
+    ask();
+  }
+
+  /* Results to come, chosen by hand. The program counts the seasons in which they come so. */
+  function whatIf(games, by, ask) {
+    const list = el("ul", { class: "picks-of" }), count = el("span", { role: "status" }), more = el("button", { type: "button", onclick: () => put(list.children.length + 20) }, "Show more games");
+    const clear = el("button", { type: "button", class: "plain", onclick: () => { by.clear(); const n = list.children.length; list.replaceChildren(); put(n); ask(); } }, "Clear all");
+    const said = () => { count.textContent = by.size ? `${many(by.size, "result")} chosen` : "Nothing chosen yet"; clear.hidden = !by.size; };
+    const level = open.found.level || open.points !== "1-0-0";
+    const row = (g, n) => {
+      const choice = (value, text, label) => el("button", { type: "button", "aria-pressed": String(by.get(n) === value), "aria-label": label, onclick: (e) => {
+        if (by.get(n) === value) by.delete(n); else by.set(n, value);
+        for (const b of e.currentTarget.parentNode.children) b.setAttribute("aria-pressed", String(b === e.currentTarget && by.has(n)));
+        said(); ask();
+      } }, text);
+      const vs = `${g.home} against ${g.away} on ${brief(g.date)}`;
+      return el("li", {}, el("small", {}, brief(g.date)), el("div", { class: "choice", role: "group", "aria-label": vs },
+        choice(1, g.home, `${g.home} win, ${vs}`), level ? choice(0, "Draw", `Draw, ${vs}`) : null, choice(-1, g.away, `${g.away} win, ${vs}`)));
+    };
+    function put(n) {
+      for (let i = list.children.length; i < Math.min(n, games.length); i++) list.append(row(games[i], i));
+      more.hidden = list.children.length >= games.length;
+      said();
+    }
+    put(6);
+    return el("details", { class: "panel whatif", open: by.size > 0 }, el("summary", {}, el("b", {}, "What if?"), " Choose results and see the season change"),
+      list, el("div", { class: "share" }, more, clear, count));
+  }
+
+  /* Whose chance to finish first, or else whose points, moved most. */
+  function movers(was, now) {
+    const old = new Map(was.teams.map((s) => [s.name, s]));
+    const some = now.teams.map((s) => ({ name: s.name, from: old.get(s.name).places[0], to: s.places[0], points: s.mean - old.get(s.name).mean }))
+      .sort((a, b) => Math.abs(b.to - b.from) - Math.abs(a.to - a.from) || Math.abs(b.points) - Math.abs(a.points));
+    /* Whoever gains or loses most points is told too, however far from the top. */
+    const most = some.reduce((a, b) => (Math.abs(b.points) > Math.abs(a.points) ? b : a)), top = some.slice(0, 4);
+    if (!top.includes(most)) top[top.length - 1] = most;
+    return el("ul", { class: "movers", "aria-label": "What changed" }, top.map((x) => {
+      const up = x.to - x.from, flat = pct(x.from) === pct(x.to), points = num(Math.abs(x.points));
+      return el("li", { class: (flat ? x.points : up) > 0 ? "up" : "down" }, el("span", {}, x.name), el("b", {}, flat ? pct(x.to) : `${pct(x.from)} \u2192 ${pct(x.to)}`),
+        el("small", {}, `to finish first, ${+points ? `${x.points > 0 ? "+" : "\u2212"}${points} points` : "same points"}`));
+    }));
+  }
+
+  /* While a game is played. The program tells the whole line for a score, so the clock moves at once. */
+  function livePanel(t) {
+    const file = open.file, about = open.about, score = [0, 0];
+    let played = 30, told = null, request = 0;
+    const big = el("div", { class: "three live-three" }), chart = el("div", { class: "live-chart" }), next = el("p", { class: "small gap" }), clock = el("output", {});
+    const counter = (i, name) => {
+      const input = el("input", { type: "text", inputmode: "numeric", maxlength: "3", value: "0", "aria-label": `${name}, score now`, oninput: () => { input.value = input.value.replace(/\D/g, ""); score[i] = +input.value; ask(); } });
+      const by = (d) => el("button", { type: "button", "aria-label": `${name}, one ${d > 0 ? "more" : "less"}`, onclick: () => { score[i] = Math.min(999, Math.max(0, score[i] + d)); input.value = String(score[i]); ask(); } }, d > 0 ? "+" : "\u2212");
+      return el("div", { class: "counter" }, el("span", {}, name), el("div", {}, by(-1), input, by(1)));
+    };
+    const slide = el("input", { type: "range", min: "0", max: "100", value: String(played), "aria-label": "How much of the game is over", oninput: () => { played = +slide.value; draw(); } });
+    const at = (line) => line[Math.round(played / 100 * told.steps)];
+    function draw() {
+      clock.textContent = `${played}% played`;
+      slide.setAttribute("aria-valuetext", clock.textContent);
+      if (!told) return;
+      const now = at(told.lines[1]), cell = (p, name, side) => el("div", { class: side }, el("b", {}, pct(p)), el("span", {}, side === "mid" ? name : side === "right" ? [`${name} win`, el("i", { class: "key-dot away" })] : [el("i", { class: "key-dot home" }), `${name} win`]));
+      big.replaceChildren(cell(now[0], t.home, ""), told.level ? cell(now[1], "draw", "mid") : el("div", { class: "mid" }), cell(now[2], t.away, "right"));
+      chart.querySelector(".now").setAttribute("transform", `translate(${played * 6} 0)`);
+      const less = at(told.lines[0]), more = at(told.lines[2]);
+      next.textContent = Math.max(Math.abs(t.low), Math.abs(t.high)) > 9 ? "" : `One more for ${t.home} would make it ${pct(more[0])}. One more for ${t.away} would make it ${pct(less[0])}.`;
+    }
+    function picture() {
+      const NS = "http://www.w3.org/2000/svg", put = (name, attrs) => { const n = document.createElementNS(NS, name); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); return n; };
+      const svg = put("svg", { viewBox: "0 0 600 120", preserveAspectRatio: "none", "aria-hidden": "true" }), line = told.lines[1], x = (i) => i / told.steps * 600;
+      const area = (from, to, key) => put("path", { class: key, d: `M${line.map((p, i) => `${x(i)} ${120 * from(p)}`).join("L")}L${line.map((p, i) => `${x(i)} ${120 * to(p)}`).reverse().join("L")}Z` });
+      const mark = put("g", { class: "now" });
+      mark.append(put("line", { y1: 0, y2: 120 }));
+      svg.append(area(() => 0, (p) => p[0], "home"), area((p) => p[0], (p) => p[0] + p[1], "even"), area((p) => p[0] + p[1], () => 1, "away"), mark);
+      chart.replaceChildren(svg);
+    }
+    async function ask() {
+      const now = ++request;
+      try {
+        const back = await program.ask(file, "live", { about, home: t.home, away: t.away, neutral: t.neutral ? "1" : "", lead: String(score[0] - score[1]) });
+        if (now !== request || !chart.isConnected && told) return;
+        if (back.needs) return;
+        told = back; picture(); draw();
+      } catch (why) { if (now === request) next.textContent = why.message; }
+    }
+    draw(); ask();
+    return el("section", { class: "panel live" }, el("h2", {}, el("i", { class: "pulse", "aria-hidden": "true" }), "Live"),
+      el("p", { class: "small" }, "Is it being played? Set the score and how far the game is."),
+      el("div", { class: "scoreline" }, counter(0, t.home), counter(1, t.away)),
+      el("div", { class: "clock" }, slide, clock), big, chart,
+      el("p", { class: "small" }, "From start to finish, if the score stays as it is."), next,
+      el("p", { class: "small" }, "Checked at half-time of 1,780 soccer games. Other sports and other minutes have not been checked. It knows nothing of red cards, injuries or who has the ball."));
+  }
+
+  /* A cup between any sides of the file. */
+  function viewCup() {
+    const box = el("div", {}), tools = el("div", { class: "tools" });
+    open.cup ??= { about: null, sides: null };
+    if (open.cup.about !== open.about) open.cup = { about: open.about, sides: null };
+    const mine = open.cup;
+    const ask = () => answer(box, "cup", { about: open.about, sides: mine.sides ? mine.sides.join("\n") : "" }, (t) => {
+      mine.sides ||= t.draw.filter((n) => n !== null).sort((a, b) => t.best.indexOf(a) - t.best.indexOf(b));
+      const many_ = mine.sides.length, sizes = [...new Set([2, 4, 8, 16, 32].filter((n) => n <= t.best.length).concat(Math.min(t.best.length, t.most)))].sort((a, b) => a - b);
+      if (!sizes.includes(many_)) sizes.push(many_);
+      const size = chooser("How many sides", sizes.map((n) => [String(n), String(n)]), String(many_), (v) => { mine.sides = t.best.slice(0, +v); ask(); });
+      tools.replaceChildren(competition(() => ask()) || "", size,
+        el("button", { type: "button", onclick: () => { for (let i = mine.sides.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [mine.sides[i], mine.sides[j]] = [mine.sides[j], mine.sides[i]]; } ask(); } }, "Draw at random"),
+        el("button", { type: "button", class: "plain", onclick: () => { mine.sides = t.best.slice(0, many_); ask(); } }, "Strongest, kept apart"));
+      const names = t.best.slice().sort((a, b) => a.localeCompare(b));
+      const slot = (name) => name === null ? el("span", { class: "bye" }, "Bye") : el("select", { "aria-label": `Place of ${name}`, onchange: (e) => {
+        const to = e.target.value, i = mine.sides.indexOf(name), j = mine.sides.indexOf(to);
+        mine.sides[i] = to;
+        if (j >= 0) mine.sides[j] = name;   /* The two change places. */
+        ask();
+      } }, names.map((n) => el("option", { value: n, selected: n === name }, n)));
+      const line = (name) => el("div", { class: "slot" }, slot(name), name === null ? null : el("b", {}, pct(t.chances[name][0])));
+      const ties = [];
+      for (let i = 0; i < t.draw.length; i += 2) ties.push(el("li", {}, line(t.draw[i]), line(t.draw[i + 1])));
+      const rounds = t.chances[mine.sides[0]].length, title = (i) => ["Wins the cup", "Final", "Semi-final", "Quarter-final"][rounds - 1 - i] || `Last ${2 ** (rounds - 1 - i)}`;
+      const shade = (p) => (p >= 0.5 ? "h6" : p >= 0.35 ? "h5" : p >= 0.2 ? "h4" : p >= 0.1 ? "h3" : p >= 0.05 ? "h2" : p >= 0.005 ? "h1" : "none");
+      const all = Object.entries(t.chances).sort((a, b) => b[1][rounds - 1] - a[1][rounds - 1]);
+      const lead = `${all[0][0]} ${all.length > 1 ? `win the cup in ${pct(all[0][1][rounds - 1])} of the times it was played, ${all[1][0]} in ${pct(all[1][1][rounds - 1])}` : ""}.`;
+      const order = [...Array(rounds).keys()].reverse();
+      box.replaceChildren(el("h2", {}, lead),
+        el("p", { class: "small gap" }, `Played out 10,000 times on neutral ground. A level game is decided by lot, as by penalties. Results through ${day(t.through)}.`),
+        scroll("The chance of each side to get so far, in percent", el("table", { class: "heat" }, head(left("Side"), order.map((i) => el("th", { scope: "col", class: "cell" }, title(i)))),
+          el("tbody", {}, all.map(([name, p]) => el("tr", {}, el("th", { scope: "row", class: "name" }, name), order.map((i) => el("td", { class: `cell ${shade(p[i])}` }, p[i] === 0 ? "\u00b7" : p[i] < 0.005 ? "<1" : p[i] > 0.995 && p[i] < 1 ? ">99" : String(Math.round(p[i] * 100))))))))),
+        el("h2", { class: "draw-title" }, "The draw"), el("p", { class: "small gap" }, "Choose another side for any place. The number is its chance to win that first game."),
+        el("ol", { class: "ties" }, ties),
+        share("cup", `${lead}\n${all.map(([n, p]) => `${n}: ${pct(p[rounds - 1])}`).join("\n")}`, [["side", ...order.map(title), "results through"], ...all.map(([n, p]) => [n, ...order.map((i) => four(p[i])), t.through])], "results through " + day(t.through)));
       announce(lead);
     });
     open.view.append(tools, box);
@@ -3052,6 +3194,16 @@
     e.preventDefault();
     if (dropped && e.dataTransfer.files[0]) dropped(e.dataTransfer.files[0]);
   });
+
+  /* Dark unless somebody wants it light. The recorded pages follow the system, as the site around them does. */
+  if (!recorded) {
+    const root = document.documentElement, look = { get: () => { try { return localStorage.getItem("statseye-look"); } catch { return null; } } };
+    const set = (v) => { root.dataset.theme = v; button.textContent = v === "dark" ? "Light" : "Dark"; button.setAttribute("aria-label", `Use the ${v === "dark" ? "light" : "dark"} colours`); };
+    const button = el("button", { type: "button", class: "look", onclick: () => { const v = root.dataset.theme === "dark" ? "light" : "dark"; set(v); try { localStorage.setItem("statseye-look", v); } catch { /* It lasts until the page is closed. */ } } });
+    document.body.classList.add("deck");
+    set(look.get() === "light" ? "light" : "dark");
+    document.querySelector(".mast").append(button);
+  }
 
   (async () => {
     try { begin = await program.start(); } catch (why) { return main.replaceChildren(refusal(why)); }

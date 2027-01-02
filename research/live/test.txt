@@ -1,0 +1,21 @@
+1780 games in 18 leagues
+  before  half Brier 0.30512 log loss 1.0133
+  plain   half Brier 0.25437 log loss 0.8709
+  now     half Brier 0.24861 log loss 0.8484
+  now less plain, half Brier -0.00576 [-0.01064, -0.00101]
+  now less plain, log loss -0.02252 [-0.04415, -0.00248]
+  told 0.039 came 0.052 of 974
+  told 0.152 came 0.185 of 793
+  told 0.254 came 0.252 of 1026
+  told 0.349 came 0.330 of 1005
+  told 0.442 came 0.418 of 409
+  told 0.548 came 0.558 of 285
+  told 0.650 came 0.634 of 235
+  told 0.750 came 0.769 of 238
+  told 0.847 came 0.764 of 144
+  told 0.955 came 0.948 of 231
+  lead -2: told 0.033 0.097 0.870 came 0.055 0.077 0.868 of 91
+  lead -1: told 0.126 0.222 0.652 came 0.177 0.212 0.611 of 293
+  lead +0: told 0.382 0.293 0.324 came 0.368 0.294 0.338 of 829
+  lead +1: told 0.704 0.187 0.109 came 0.737 0.168 0.094 of 339
+  lead +2: told 0.910 0.066 0.024 came 0.907 0.050 0.043 of 140
