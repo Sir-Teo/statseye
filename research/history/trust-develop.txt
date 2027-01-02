@@ -1,0 +1,29 @@
+Doubt widened by a factor, seasons 2014 to 2017 (a probe, before trust.py was written):
+1.0 rps 0.08465 title 0.2364 log 1.0845 | 80% range holds 0.821 50% 0.540
+1.5 rps 0.08596 title 0.2403 log 1.0914 | 80% range holds 0.893 50% 0.618
+2.0 rps 0.08826 title 0.2480 log 1.1295 | 80% range holds 0.944 50% 0.710
+2.5 rps 0.09117 title 0.2566 log 1.1836 | 80% range holds 0.969 50% 0.788
+3.0 rps 0.09436 title 0.2657 log 1.2392 | 80% range holds 0.983 50% 0.841
+
+23 seasons, 92 forecasts; the 80% range of the points held for 84.1%
+first
+  2% to 10%: told 5.0%, happened 4.6% of 217
+  10% to 25%: told 15.6%, happened 16.7% of 78
+  25% to 50%: told 36.6%, happened 35.5% of 62
+  50% to 75%: told 62.3%, happened 59.3% of 27
+  75% to 90%: told 81.4%, happened 92.3% of 13
+  90% to 99%: told 97.0%, happened 100.0% of 11
+first four
+  2% to 10%: told 5.3%, happened 3.2% of 309
+  10% to 25%: told 16.5%, happened 11.5% of 244
+  25% to 50%: told 35.1%, happened 40.2% of 164
+  50% to 75%: told 62.0%, happened 71.9% of 96
+  75% to 90%: told 83.7%, happened 85.5% of 76
+  90% to 99%: told 95.5%, happened 98.2% of 55
+last three
+  2% to 10%: told 5.6%, happened 5.4% of 312
+  10% to 25%: told 16.7%, happened 17.5% of 297
+  25% to 50%: told 34.7%, happened 37.8% of 222
+  50% to 75%: told 61.5%, happened 54.5% of 110
+  75% to 90%: told 82.8%, happened 81.8% of 44
+  90% to 99%: told 94.9%, happened 86.4% of 22
