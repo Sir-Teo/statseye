@@ -171,6 +171,61 @@ def played_out(rest, times: int = 10_000, seed: int = 1, places: int = 7) -> tup
     return end, came
 
 
+ROUNDS = "divisional round", "conference final", "Super Bowl", "title"
+
+
+def bracket(held, regular: Sequence[dict], after: Sequence[dict], times: int = 10_000, seed: int = 1) -> dict[str, list]:
+    """Each side in the play-offs with its conference and seed, and its chance to reach each of ``ROUNDS``, once the regular season is over.
+
+    ``held`` is what :func:`statseye.gui.answer.cup` learned of all games so far. ``regular`` are the games of this regular season and ``after`` those of the play-offs,
+    as rows with a date. What is played counts as it went, and a game to come that the seeds do not lead to is an error."""
+    def won(r):
+        by = int(r["home_score"]) - int(r["away_score"])
+        return (by > 0) - (by < 0)
+
+    some = seeds([(r["home"], r["away"], won(r)) for r in regular], random.Random(seed))
+    sides, done = [s for x in some.values() for s in x], {}
+    for r in after:
+        if not {r["home"], r["away"]} <= set(sides):
+            raise ValueError(f"{r['home']} and {r['away']} do not meet by the seeds")
+        if r["home_score"] != "":
+            done[frozenset((r["home"], r["away"]))] = r["home"] if won(r) > 0 else r["away"]
+    model, past = held.found.model(), held.past
+    last = max(g.contest.at for g in past) + 7 * 86400
+    now, where = past[-1].contest.season, past[-1].contest.where
+    parts = {next(iter(side)).removeprefix("team:"): side for g in past if g.contest.season == now for side in (g.contest.home, g.contest.away)}
+    settle = settler(past, held.found, held.decided)
+    model.move(last, now)
+    _, cov = model.joint([parts[s] for s in sides])
+    rng, luck, at = np.random.default_rng(seed), held.wider.luck(model.luck), {s: i for i, s in enumerate(sides)}
+    off = held.wider.times * rng.standard_normal((times, 14)) @ np.linalg.cholesky(cov + 1e-9 * np.eye(14) * max(1e-9, np.trace(cov))).T
+    strays, means, met = luck * rng.standard_normal((times, 13)), {}, set()
+
+    def winner(a, b, n, k, neutral=False):
+        met.add(pair := frozenset((a, b)))
+        if pair in done:
+            return done[pair]
+        if (a, b, neutral) not in means:
+            told = model.forecast(c := Contest("play-off", last, now, parts[a], parts[b], neutral, where=where))
+            means[a, b, neutral] = (settle(c, told) if settle else told).mean
+        return a if means[a, b, neutral] + off[n, at[a]] - off[n, at[b]] + strays[n, k] > 0 else b
+
+    reached = np.zeros((14, 4))
+    for n in range(times):
+        finalists = []
+        for h, x in enumerate(some.values()):
+            left = sorted([x[0], *(winner(x[k], x[7 - k], n, 6 * h + k - 1) for k in (1, 2, 3))], key=x.index)
+            reached[[at[s] for s in left], 0] += 1
+            left = sorted((winner(left[0], left[3], n, 6 * h + 3), winner(left[1], left[2], n, 6 * h + 4)), key=x.index)
+            reached[[at[s] for s in left], 1] += 1
+            finalists.append(winner(*left, n, 6 * h + 5))
+        reached[[at[s] for s in finalists], 2] += 1
+        reached[at[winner(*finalists, n, 12, True)], 3] += 1
+    if strange := [r for r in after if frozenset((r["home"], r["away"])) not in met]:
+        raise ValueError(f"{strange[0]['home']} and {strange[0]['away']} do not meet by the seeds")
+    return {s: [c, x.index(s) + 1, *(reached[at[s]] / times).tolist()] for c, x in some.items() for s in x}
+
+
 def records(rest) -> dict[str, str]:
     """What each side has won and lost this season, and tied if it has: 12-3 or 9-5-1."""
     now, out = rest.coming[0].season, {s: [0, 0, 0] for s in DIVISION}
@@ -181,4 +236,4 @@ def records(rest) -> dict[str, str]:
     return {s: "-".join(map(str, x if x[2] else x[:2])) for s, x in out.items()}
 
 
-__all__ = ["DIVISION", "DIVISIONS", "play_offs", "played_out", "records", "seeds"]
+__all__ = ["DIVISION", "DIVISIONS", "bracket", "play_offs", "played_out", "records", "seeds"]

@@ -112,12 +112,12 @@
     });
     plot.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") show(last); });
     show(last);
-    return [make("h4", {}, "How the race went"), make("div", { class: "went" }, said, plot, make("div", { class: "ends-of", "aria-hidden": "true" }, make("span", {}, date(0)), make("span", {}, date(last))), make("p", {}, `The chance to ${l.goal?.went || "finish first"}, worked out again from only the results known on each day.${l.playoffs ? " Who wins it is hard to tell: over 22 past seasons such chances were only a little better than the same for every team." : ""}`))];
+    return [make("h4", {}, "How the race went"), make("div", { class: "went" }, said, plot, make("div", { class: "ends-of", "aria-hidden": "true" }, make("span", {}, date(0)), make("span", {}, date(last))), make("p", {}, `The chance to ${l.goal?.went || "finish first"}, worked out again from only the results known on each day.${l.playoffs || l.bracket ? " Who wins it is hard to tell: over 22 past seasons such chances were only a little better than the same for every team." : ""}`))];
   };
   const race = (l) => {
-    const some = l.playoffs ? l.playoffs.map((t) => [t[0], t[6]]) : l.season ? l.season.map((t) => [t[0], t[3]]).sort((a, b) => b[1] - a[1]) : l.cup;
+    const some = l.bracket ? l.bracket.filter((t) => t[6] > 0).map((t) => [t[0], t[6]]) : l.playoffs ? l.playoffs.map((t) => [t[0], t[6]]) : l.season ? l.season.map((t) => [t[0], t[3]]).sort((a, b) => b[1] - a[1]) : l.cup;
     if (!some) return null;
-    return [make("h4", {}, l.cup ? "Wins the cup" : l.goal?.race || "Finishes first"), make("ol", { class: "race-of" }, some.slice(0, 3).map(([name, p], n) => {
+    return [make("h4", {}, l.bracket && some[0][1] === 1 ? "Won the Super Bowl" : l.cup ? "Wins the cup" : l.goal?.race || "Finishes first"), make("ol", { class: "race-of" }, some.slice(0, 3).map(([name, p], n) => {
       const fill = make("i", { class: l.way ? `s${n}` : null });
       fill.style.width = `${p * 100}%`;
       return make("li", {}, make("span", {}, name), make("span", { class: "rail", "aria-hidden": "true" }, fill), make("b", {}, pct(p)));
@@ -149,7 +149,11 @@
     make("thead", {}, make("tr", {}, ["", c, "Record", "Play-offs", "Division", "1st seed", "Title"].map((t) => make("th", { scope: "col" }, t)))),
     make("tbody", {}, l.playoffs.filter((t) => t[1] === c).sort((a, b) => b[3] - a[3] || b[4] - a[4] || b[5] - a[5] || b[6] - a[6]).map((t, i) => make("tr", {}, make("td", {}, String(i + 1)),
       make("th", { scope: "row" }, t[0]), make("td", {}, t[2]), t.slice(3).map(shaded)))))));
+  const rounds = (l) => make("table", { class: "standings", "aria-label": `${l.title}, the play-offs` },
+    make("thead", {}, make("tr", {}, ["", "Reaches", "Seed", "Last 8", "Last 4", "Final", "Title"].map((t) => make("th", { scope: "col" }, t)))),
+    make("tbody", {}, l.bracket.map((t, i) => make("tr", {}, make("td", {}, String(i + 1)), make("th", { scope: "row" }, t[0]), make("td", {}, `${t[1]} ${t[2]}`), t.slice(3).map(shaded)))));
   const table = (l) => {
+    if (l.bracket) return rounds(l);
     if (l.playoffs) return conferences(l);
     const wide = l.season[0].length > 4, heads = ["", "Side", "Now", "End", "1st", ...(wide ? ["Top 4", "Last 3"] : [])];
     return make("table", { class: "standings", "aria-label": `${l.title}, the table at the end` }, make("thead", {}, make("tr", {}, heads.map((t) => make("th", { scope: "col" }, t)))),
@@ -173,7 +177,7 @@
   const card = (l, some) => make("section", { class: "league", id: `league-${l.id}`, "aria-labelledby": `name-${l.id}` },
     make("header", {}, make("div", {}, make("h3", { id: `name-${l.id}` }, l.title), make("small", {}, `${l.sport} · results through ${new Date(`${l.through}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`)),
       make("a", { href: `app/index.html#${encodeURIComponent(l.id)}`, "aria-label": `Explore ${l.title}` }, "Explore")),
-    seek ? null : race(l), seek ? null : went(l), seek ? null : open(l), seek ? null : stake(l), seek || !l.season ? null : more(`table ${l.id}`, "Whole table", (on) => (on ? table(l) : null)),
+    seek ? null : race(l), seek ? null : went(l), seek ? null : open(l), seek ? null : stake(l), seek || !(l.season || l.bracket) ? null : more(`table ${l.id}`, l.bracket ? "Whole bracket" : "Whole table", (on) => (on ? table(l) : null)),
     some.length ? [make("h4", {}, seek ? many(some.length, "game") : "Next games"),
       some.length > FIRST ? more(`games ${l.id}`, `All ${some.length} games`, (on) => games(on ? some : some.slice(0, FIRST), `${l.title}, games to come`, true)) : games(some, `${l.title}, games to come`, true)]
       : make("p", { class: "none" }, "No game is set at the moment."));
@@ -185,6 +189,7 @@
     const of = (name) => { if (!teams.has(name)) teams.set(name, { name, seek: plain(name), games: [], ends: [] }); return teams.get(name); };
     for (const g of l.games) { of(g.home).games.push(g); of(g.away).games.push(g); }
     for (const t of l.season || []) of(t[0]).ends.push([l, t]);
+    for (const t of l.bracket || []) of(t[0]).ends.push([l, t]);
     for (const [name, p] of l.cup || []) if (p > 0) of(name).ends.push([l, p]);
   }
   for (const t of teams.values()) t.games.sort((a, b) => a.time - b.time);
@@ -199,7 +204,7 @@
   const team = (t, own) => {
     const fact = (name, value) => make("div", {}, make("dt", {}, name), make("dd", {}, value));
     const heads = t.ends.map(([l, x]) => make("div", { class: "end" }, make("h4", {}, make("a", { href: `#league-${l.id}` }, l.title)),
-      make("dl", {}, typeof x === "number" ? fact("Wins the cup", pct(x)) : l.playoffs ? ["Record", "Play-offs", "Wins the division", "First seed", "Super Bowl"].map((name, n) => { const v = l.playoffs.find((r) => r[0] === t.name)[n + 2]; return fact(name, n ? pct(v) : v); }) : [fact("Points now", String(x[1])), fact("At the end", x[2].toFixed(1)), fact(l.goal?.race || "Finishes first", pct(x[3])),
+      make("dl", {}, typeof x === "number" ? fact("Wins the cup", pct(x)) : l.bracket ? [fact("Seed", `${x[1]} ${x[2]}`), ...["Last 8", "Last 4", "Super Bowl", "Title"].map((name, n) => fact(name, pct(x[n + 3])))] : l.playoffs ? ["Record", "Play-offs", "Wins the division", "First seed", "Super Bowl"].map((name, n) => { const v = l.playoffs.find((r) => r[0] === t.name)[n + 2]; return fact(name, n ? pct(v) : v); }) : [fact("Points now", String(x[1])), fact("At the end", x[2].toFixed(1)), fact(l.goal?.race || "Finishes first", pct(x[3])),
         x[4] ? fact("Top 4", pct(x[4])) : null, x[5] ? fact("Last 3", pct(x[5])) : null])));
     const next = t.games.slice(0, 4), on = followed === t.name;
     return make("article", { class: "club", "aria-label": t.name },
@@ -252,7 +257,7 @@
   choose(at("board-sports"), [["", "All", leagues.length], ...sports.map((s) => [s, s, leagues.filter((l) => l.sport === s).length])], () => sport, (v) => { sport = v; });
   choose(at("board-ways"), [["league", "By league"], ["day", "By day"]], () => way, (v) => { way = v; days = 7; });
   at("board-seek").addEventListener("input", (e) => { seek = plain(e.target.value.trim()); draw(); });
-  at("board-made").textContent = `${many(total, "game")} and ${leagues.filter((l) => l.season || l.cup).length} seasons and cups in ${many(leagues.length, "league")}. Updated ${new Date(told.made).toLocaleString("en-GB", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}, in your time.`;
+  at("board-made").textContent = `${many(total, "game")} and ${leagues.filter((l) => l.season || l.cup || l.bracket).length} seasons and cups in ${many(leagues.length, "league")}. Updated ${new Date(told.made).toLocaleString("en-GB", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}, in your time.`;
   draw();
   soon();
   ended();

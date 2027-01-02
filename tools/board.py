@@ -7,6 +7,8 @@ however far ahead, and the season or the cup as it stands.
 
 import csv
 import json
+import sys
+from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from datetime import date, timedelta
 from pathlib import Path
@@ -16,7 +18,8 @@ from statseye.gui import answer
 from statseye.gui.answer import _day
 
 from . import playoffs
-from .track import _games, _kept
+from .leagues import LEAGUES
+from .track import _games, _kept, _regular
 
 
 def _season(end: dict) -> list[list]:
@@ -92,6 +95,28 @@ def post_season(path: Path, chances: dict[tuple, tuple]) -> tuple[list[list], li
     return sorted(rows, key=lambda r: (-r[6], -r[3], r[0])), [x for _, x in sorted(out, key=lambda x: -x[0])[:3]]
 
 
+def knock_out(leagues: Path) -> list[list] | None:
+    """Of each side in the play-offs of the NFL its conference, its seed and its chances of :func:`tools.playoffs.bracket`, the likeliest to win
+    it all first. None while the regular season goes on, or where the games do not fit the seeds."""
+    with (leagues / "nfl.csv").open(encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f))
+    now = max(r["season"] for r in rows)
+    own = [r for r in rows if r["season"] == now]
+    regular = _regular(own, GAMES)
+    had = Counter(s for r in regular if r["home_score"] != "" for s in (r["home"], r["away"]))
+    if set(had) != set(playoffs.DIVISION) or set(had.values()) != {GAMES}:
+        return None
+    try:
+        told = playoffs.bracket(_kept(leagues / "nfl-cup.bin"), regular, [r for r in own if r not in regular])
+    except ValueError as exc:
+        print(f"nfl: {exc}", file=sys.stderr)
+        return None
+    return sorted(([s, *x[:2], *(round(p, 4) for p in x[2:])] for s, x in told.items()), key=lambda r: (*(-p for p in r[:2:-1]), r[2]))
+
+
+GAMES = LEAGUES["nfl"]["regular"]
+
+
 def way(path: Path, points: str, sides: list[str], ends: list[float]) -> dict | None:
     """How likely each of ``sides`` was to end first through the season: as it is told today, from the results to each day alone.
 
@@ -101,7 +126,12 @@ def way(path: Path, points: str, sides: list[str], ends: list[float]) -> dict | 
     year = max(rows, key=lambda r: r["date"])["season"]
     own, scored = [r["date"] for r in rows if r["season"] == year], [r["date"] for r in rows if r["home_score"] != ""]
     day, last, out = date.fromisoformat(min(own)) - timedelta(days=1), date.fromisoformat(max(scored)), []
-    while day <= last - timedelta(days=EVERY // 2):
+    until = last - timedelta(days=EVERY // 2)
+    if path.stem == "nfl":  # Who would be in the play-offs was not known before, so they are left out.
+        regular = _regular([r for r in rows if r["season"] == year], GAMES)
+        rows = [r for r in rows if r["season"] != year] + regular
+        until = min(until, date.fromisoformat(max(r["date"] for r in regular)) - timedelta(days=1))
+    while day <= until:
         upto = day.isoformat()
         if sum(d <= upto for d in scored) >= LEAST:
             known = [r if r["date"] <= upto else r | dict(home_score="", away_score="") for r in rows]
@@ -138,7 +168,10 @@ def board(leagues: Path) -> list[dict]:
             cup = _kept(leagues / f"{name}-cup.bin").played("", real=True, extra=league["sport"] == "Soccer")
             if cup["real"]:
                 held["cup"] = sorted(([s, round(p[-1], 4)] for s, p in cup["chances"].items()), key=lambda x: -x[1])
-        if some or "season" in held or "cup" in held:
+        if name == "nfl" and "rest" not in league["learned"] and (told := knock_out(leagues)):
+            held["bracket"], held["goal"] = told, NFL
+            held["way"] = way(leagues / "nfl.csv", league["points"], [t[0] for t in told[:3]], [t[6] for t in told[:3]])
+        if some or {"season", "cup", "bracket"} & held.keys():
             out.append(held)
     with ProcessPoolExecutor(4) as pool:
         for (held, *_), told in zip(work, pool.map(stakes, *zip(*(w[1:] for w in work), strict=True)) if work else (), strict=True):
