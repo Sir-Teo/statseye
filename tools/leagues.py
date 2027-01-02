@@ -149,7 +149,8 @@ TEAMS = dict(
         "LA Los Angeles Rams|LAC Los Angeles Chargers|LV Las Vegas Raiders|MIA Miami Dolphins|"
         "MIN Minnesota Vikings|NE New England Patriots|NO New Orleans Saints|NYG New York Giants|"
         "NYJ New York Jets|PHI Philadelphia Eagles|PIT Pittsburgh Steelers|SEA Seattle Seahawks|"
-        "SF San Francisco 49ers|TB Tampa Bay Buccaneers|TEN Tennessee Titans|WAS Washington Commanders"
+        "SF San Francisco 49ers|TB Tampa Bay Buccaneers|TEN Tennessee Titans|WAS Washington Commanders|"
+        "OAK Las Vegas Raiders|SD Los Angeles Chargers|STL Los Angeles Rams"  # Where they played before.
     ).split("|")
 )
 
