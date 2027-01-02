@@ -598,6 +598,33 @@ def test_a_shared_link_shows_what_the_site_is(tmp_path):
 
 @BROWSER
 @pytest.mark.parametrize("width", [320, 1280])
+def test_a_title_race_is_read_off_by_mouse_and_by_keys(served, site, browser, width):
+    (here, _), _ = served
+    league = json.loads((site / "app/leagues/forecasts.json").read_text("utf-8"))["leagues"][0]
+    days, sides = league["way"]["days"], league["way"]["sides"]
+    page, errors = browser.new_page(viewport={"width": width, "height": 900}), []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(here)
+    card = page.locator("#league-bl1")
+    slide, said = card.get_by_role("slider", name="Day of the title race, Bundesliga"), card.locator(".went output")
+    slide.wait_for()
+    assert said.inner_text().startswith("Now") and card.locator(".went path.side").count() == len(sides) == 3
+    slide.focus()
+    page.keyboard.press("Home")
+    told = slide.get_attribute("aria-valuetext")
+    assert told.startswith(f"{date.fromisoformat(days[0]):%-d %b}: ") and all(name in told for name, *_ in sides)
+    box = card.locator(".went svg").bounding_box()
+    page.mouse.move(box["x"] + box["width"] - 2, box["y"] + 20)
+    assert said.inner_text().startswith("Now")
+    page.mouse.move(box["x"] + 2, box["y"] + 20)
+    assert not said.inner_text().startswith("Now")
+    page.mouse.move(1, 1)
+    assert said.inner_text().startswith("Now")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth") and not errors
+
+
+@BROWSER
+@pytest.mark.parametrize("width", [320, 1280])
 def test_a_team_is_told_in_one_card_and_followed(served, site, browser, width):
     (here, _), _ = served
     league = json.loads((site / "app/leagues/forecasts.json").read_text("utf-8"))["leagues"][0]

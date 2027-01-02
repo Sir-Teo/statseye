@@ -79,11 +79,46 @@
   };
 
   /* One league -------------------------------------------------------------------------------- */
+  /* How the title race went: a line for each of the first three, and what was told on the day that is pointed at. */
+  const drawn = (name, attrs, ...inside) => {
+    const e = document.createElementNS("http://www.w3.org/2000/svg", name);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+    e.append(...inside);
+    return e;
+  };
+  const went = (l) => {
+    if (!l.way) return null;
+    const { days, sides } = l.way, W = 480, H = 128, top = 8, low = H - 8, last = days.length - 1;
+    const at0 = Date.parse(days[0]), x = (i) => 4 + (W - 8) * (Date.parse(days[i]) - at0) / (Date.parse(days[last]) - at0), y = (p) => low - (low - top) * p;
+    const date = (i) => new Date(`${days[i]}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+    const mark = drawn("g", { class: "at" });
+    const svg = drawn("svg", { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: "none", "aria-hidden": "true" },
+      ...[0, 0.5, 1].map((p) => drawn("path", { class: "line", d: `M0 ${y(p)}H${W}` })),
+      ...sides.map(([, ...p], n) => drawn("path", { class: `side s${n}`, d: `M${p.map((v, i) => `${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join("L")}` })).reverse(), mark);
+    const said = make("output", {}), slide = make("input", { type: "range", min: 0, max: last, step: 1, value: last, "aria-label": `Day of the title race, ${l.title}` });
+    const show = (i) => {
+      slide.value = String(i);
+      const text = `${date(i)}: ${sides.map(([name, ...p]) => `${name} ${pct(p[i])}`).join(", ")}`;
+      slide.setAttribute("aria-valuetext", text);
+      said.replaceChildren(make("span", {}, i === last ? "Now" : date(i)), ...sides.map(([, ...p], n) => make("b", { class: `its s${n}` }, pct(p[i]))));
+      mark.replaceChildren(drawn("path", { class: "rule", d: `M${x(i)} 0V${H}` }), ...sides.map(([, ...p], n) => drawn("path", { class: `dot s${n}`, d: `M${x(i)} ${y(p[i])}h0` })));
+    };
+    const plot = make("div", { class: "over" }, svg, ...["100%", "50%", "0%"].map((p) => make("span", { "aria-hidden": "true" }, p)), slide);
+    slide.addEventListener("input", () => show(Number(slide.value)));
+    plot.addEventListener("pointermove", (e) => {
+      if (e.pointerType !== "mouse") return;
+      const box = svg.getBoundingClientRect(), want = (e.clientX - box.left) / box.width * W;
+      show(days.reduce((best, _, i) => (Math.abs(x(i) - want) < Math.abs(x(best) - want) ? i : best), 0));
+    });
+    plot.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") show(last); });
+    show(last);
+    return [make("h4", {}, "How the race went"), make("div", { class: "went" }, said, plot, make("div", { class: "ends-of", "aria-hidden": "true" }, make("span", {}, date(0)), make("span", {}, date(last))), make("p", {}, "The chance to finish first, worked out again from only the results known on each day."))];
+  };
   const race = (l) => {
     const some = l.season ? l.season.map((t) => [t[0], t[3]]).sort((a, b) => b[1] - a[1]) : l.cup;
     if (!some) return null;
-    return [make("h4", {}, l.cup ? "Wins the cup" : "Finishes first"), make("ol", { class: "race-of" }, some.slice(0, 3).map(([name, p]) => {
-      const fill = make("i", {});
+    return [make("h4", {}, l.cup ? "Wins the cup" : "Finishes first"), make("ol", { class: "race-of" }, some.slice(0, 3).map(([name, p], n) => {
+      const fill = make("i", { class: l.way ? `s${n}` : null });
       fill.style.width = `${p * 100}%`;
       return make("li", {}, make("span", {}, name), make("span", { class: "rail", "aria-hidden": "true" }, fill), make("b", {}, pct(p)));
     }))];
@@ -122,7 +157,7 @@
   const card = (l, some) => make("section", { class: "league", id: `league-${l.id}`, "aria-labelledby": `name-${l.id}` },
     make("header", {}, make("div", {}, make("h3", { id: `name-${l.id}` }, l.title), make("small", {}, `${l.sport} · results through ${new Date(`${l.through}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`)),
       make("a", { href: `app/index.html#${encodeURIComponent(l.id)}`, "aria-label": `Explore ${l.title}` }, "Explore")),
-    seek ? null : race(l), seek ? null : stake(l), seek || !l.season ? null : more(`table ${l.id}`, "Whole table", (on) => (on ? table(l) : null)),
+    seek ? null : race(l), seek ? null : went(l), seek ? null : stake(l), seek || !l.season ? null : more(`table ${l.id}`, "Whole table", (on) => (on ? table(l) : null)),
     some.length ? [make("h4", {}, seek ? many(some.length, "game") : "Next games"),
       some.length > FIRST ? more(`games ${l.id}`, `All ${some.length} games`, (on) => games(on ? some : some.slice(0, FIRST), `${l.title}, games to come`, true)) : games(some, `${l.title}, games to come`, true)]
       : make("p", { class: "none" }, "No game is set at the moment."));

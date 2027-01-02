@@ -87,6 +87,26 @@ def test_what_hangs_on_a_game_is_told_by_the_seasons_in_which_it_ends_so(tmp_pat
         assert sum(c * p for c, p in ways if p is not None) == pytest.approx(plain[side], abs=0.04)
 
 
+def test_a_title_race_is_told_of_each_day_from_the_results_to_it(tmp_path):
+    sides = ["Ash", "Beech", "Cedar", "Elm"]
+    pairs = [(a, b) for a in sides for b in sides if a != b] * 4
+    past = [game(f"p{n}", f"2026-{5 + n // 12:02}-{n % 12 * 2 + 1:02}", *two, (n * 7) % 4, (n * 5) % 3)._replace(season=2025) for n, two in enumerate(pairs)]
+    now = [game(f"n{n}", f"2026-{10 + n // 9:02}-{n % 9 * 3 + 1:02}", *two, (n * 5) % 4, n % 3) for n, two in enumerate(pairs[:20])]
+    now += [game(f"c{n}", f"2027-01-{n + 3:02}", *two) for n, two in enumerate(pairs[20:24])]
+    path = tmp_path / "x.csv"
+    path.write_text(leagues.written(past + now), "utf-8")
+    told = board.way(path, "3-1-0", sides, [0.4, 0.3, 0.2, 0.1])
+    assert told["days"][0] == "2026-09-30" and [s for s, *_ in told["sides"]] == sides
+    assert [x[-1] for x in told["sides"]] == [0.4, 0.3, 0.2, 0.1] and len(told["days"]) == len(told["sides"][0]) - 1 > 3
+    # Another end of the last game known changes no day before it.
+    other = [g._replace(home_score=9, away_score=0) if g.id == "n19" else g for g in now]
+    path.write_text(leagues.written(past + other), "utf-8")
+    again = board.way(path, "3-1-0", sides, [0.4, 0.3, 0.2, 0.1])
+    assert again == told and told["days"][-2] < now[19].date
+    path.write_text(leagues.written(now), "utf-8")
+    assert board.way(path, "3-1-0", sides, [0.4, 0.3, 0.2, 0.1]) is None  # Too little is known of any day.
+
+
 def test_only_games_that_have_not_begun_are_locked_and_a_lock_is_written_once(real, tmp_path):
     name = track.add(real, NOW, tmp_path)
     (one,), found = track.load(tmp_path)

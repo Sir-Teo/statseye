@@ -5,12 +5,14 @@
 however far ahead, and the season or the cup as it stands.
 """
 
+import csv
 import json
 from concurrent.futures import ProcessPoolExecutor
 from datetime import date, timedelta
 from pathlib import Path
 
 from statseye import any_sport
+from statseye.gui import answer
 from statseye.gui.answer import _day
 
 from .track import _games, _kept
@@ -56,6 +58,30 @@ def stakes(path: Path, points: str, chances: dict[tuple, tuple]) -> list[list]:
     return [x for _, x in sorted(out, key=lambda x: -x[0])[:3]]
 
 
+EVERY, LEAST = 14, 30
+"""Days from one point of a title race to the next, and the scored games without which nothing is told of a day."""
+
+
+def way(path: Path, points: str, sides: list[str], ends: list[float]) -> dict | None:
+    """How likely each of ``sides`` was to end first through the season: as it is told today, from the results to each day alone.
+
+    The first day is the one before the season. ``ends`` are the chances of today, for the last day. None where there are
+    fewer than three days to tell of."""
+    rows = list(csv.DictReader(path.read_text("utf-8").splitlines()))
+    year = max(rows, key=lambda r: r["date"])["season"]
+    own, scored = [r["date"] for r in rows if r["season"] == year], [r["date"] for r in rows if r["home_score"] != ""]
+    day, last, out = date.fromisoformat(min(own)) - timedelta(days=1), date.fromisoformat(max(scored)), []
+    while day <= last - timedelta(days=EVERY // 2):
+        upto = day.isoformat()
+        if sum(d <= upto for d in scored) >= LEAST:
+            known = [r if r["date"] <= upto else r | dict(home_score="", away_score="") for r in rows]
+            first = {t["name"]: t["places"][0] for t in answer.rest(known).end(points)["teams"]}
+            out.append((upto, [round(first[s], 3) for s in sides]))
+        day += timedelta(days=EVERY)
+    out.append((last.isoformat(), [round(x, 3) for x in ends]))
+    return None if len(out) < 3 else {"days": [d for d, _ in out], "sides": [[s, *x] for s, *x in zip(sides, *(x for _, x in out), strict=True)]}
+
+
 def board(leagues: Path) -> list[dict]:
     """All of it, in the order of the leagues."""
     leagues, out, work = Path(leagues), [], []
@@ -85,6 +111,10 @@ def board(leagues: Path) -> list[dict]:
     with ProcessPoolExecutor(4) as pool:
         for (held, *_), told in zip(work, pool.map(stakes, *zip(*(w[1:] for w in work), strict=True)) if work else (), strict=True):
             held["stakes"] = told
+        tops = [sorted(((t[0], t[3]) for t in held["season"]), key=lambda t: -t[1])[:3] for held, *_ in work]
+        ways = [pool.submit(way, leagues / f"{w[0]['id']}.csv", w[2], *map(list, zip(*top, strict=True))) for w, top in zip(work, tops, strict=True)]
+        for (held, *_), told in zip(work, ways, strict=True):
+            held["way"] = told.result()
     return out
 
 
@@ -101,4 +131,4 @@ def played(record: dict) -> dict | None:
                    for g in rows[: -LATEST - 1 : -1]]}  # fmt: skip
 
 
-__all__ = ["board", "played", "stakes"]
+__all__ = ["board", "played", "stakes", "way"]
