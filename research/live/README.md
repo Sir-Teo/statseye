@@ -1,6 +1,6 @@
 # Who wins from here
 
-[`statseye.live`](../../src/statseye/live.py) carries a forecast made before a game on from the score in the
+[`statseye.midgame`](../../src/statseye/midgame.py) carries a forecast made before a game on from the score in the
 middle of it. The [plan](plan.md) was committed before the test half was scored, which was done once, on
 2 January 2027. **It met the rule in the plan**, so the app has a live mode.
 

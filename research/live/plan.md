@@ -2,7 +2,7 @@
 
 Written on 2 January 2027, after the develop half was scored and before the test half was.
 
-- **Model.** [`statseye.live.from_here`](../../src/statseye/live.py), as committed with this plan. It has no
+- **Model.** [`statseye.midgame.from_here`](../../src/statseye/midgame.py), as committed with this plan. It has no
   setting that was tuned. At half-time half of the game is taken to be over.
 - **Games.** Soccer leagues of [`research.small.data`](../small/data.py) with at least 60 games that have
   both a half-time and a final score. Each league's first 30 games only teach.
@@ -14,3 +14,6 @@ Written on 2 January 2027, after the develop half was scored and before the test
 
 Half-time of soccer is all that this can show. Other sports and other minutes are shown in the app as
 untested.
+
+The module was called `statseye.live` when this was committed and scored. That name was taken, so it was
+moved to `statseye.midgame` with nothing else changed.

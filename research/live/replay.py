@@ -18,7 +18,7 @@ from research.small.data import DATA, leagues
 from research.small.replay import brier, interval, lost, outcome
 from statseye.adapt import Live
 from statseye.adaptive import league_days
-from statseye.live import from_here
+from statseye.midgame import from_here
 
 FIRST, LEAST = 30, 60
 

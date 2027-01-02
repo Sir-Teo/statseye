@@ -9,7 +9,7 @@ from statseye.doubt import Wider
 from statseye.gui import answer, samples
 from statseye.gui.desk import Desk
 from statseye.gui.read import read
-from statseye.live import from_here
+from statseye.midgame import from_here
 from statseye.skill import Forecast
 from statseye.table import knock_out, play_out, seeded
 

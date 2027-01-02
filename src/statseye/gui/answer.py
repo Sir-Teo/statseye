@@ -20,7 +20,7 @@ from ..adapt import Fitted, Played, fit
 from ..check import doubts
 from ..doubt import Wider
 from ..doubt import learn as widen
-from ..live import from_here
+from ..midgame import from_here
 from ..race import Field, Race
 from ..race import doubts as race_doubts
 from ..skill import HOME, Contest, Forecast
