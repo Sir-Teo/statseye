@@ -244,10 +244,15 @@
   function realLeagues(note) {
     const some = begin.leagues || [];
     if (!some.length) return null;
+    /* Sports with a single league share a heading, so that none stands alone in a row. */
+    const OTHERS = "Other sports", sports = [...new Set(some.map((l) => l.sport))], lone = some.filter((l) => some.filter((m) => m.sport === l.sport).length === 1);
+    const kinds = lone.length < 2 ? sports.map((s) => [s, some.filter((l) => l.sport === s)])
+      : [...sports.filter((s) => !lone.some((l) => l.sport === s)).map((s) => [s, some.filter((l) => l.sport === s)]), [OTHERS, lone]];
     return [el("h2", { class: "sample-heading" }, "Pick a league"),
-      ...[...new Set(some.map((l) => l.sport))].flatMap((sport) => [el("h3", { class: "sport" }, sport),
-        el("ul", { class: "picks leagues", "aria-label": `${sport} leagues` }, some.filter((l) => l.sport === sport).map((l) => el("li", {},
-          el("button", { type: "button", onclick: () => openLeague(l, note) }, el("b", {}, l.title), el("span", {}, `Results through ${brief(l.through)}`)))))]),
+      ...kinds.flatMap(([title, leagues]) => [el("h3", { class: "sport" }, title),
+        el("ul", { class: "picks leagues", "aria-label": `${title} leagues` }, leagues.map((l) => el("li", {},
+          el("button", { type: "button", onclick: () => openLeague(l, note) }, el("b", {}, l.title),
+            el("span", {}, `${title === OTHERS ? `${l.sport} · ` : ""}Results through ${brief(l.through)}`)))))]),
       el("p", { class: "small gap" }, `Scores from ${listed([...new Set(some.map((l) => `${l.source} (${l.license})`))])}.`)];
   }
   async function openLeague(l, note, first) {
@@ -452,6 +457,8 @@
         icon(s.id), el("b", {}, s.title), el("span", {}, s.what), el("i", { "aria-hidden": "true" }, "→")))));
     main.replaceChildren(top, note);
     const own = !recorded && typedIn().games.length, real = !recorded && realLeagues(note);
+    const soon = el("section", { class: "soon", hidden: true });
+    if (real) { main.append(soon); comingNext(soon, note); }
     if (real) main.append(el("div", { class: "doors" },
       el("button", { type: "button", onclick: () => showPicks() }, el("b", {}, "You against StatsEye"), el("span", {}, "Call the coming games and see who knows better")),
       el("button", { type: "button", onclick: () => showRecord() }, el("b", {}, "Track record"), el("span", {}, "What was said before each game, and what came"))));
@@ -553,6 +560,22 @@
         el("li", {}, "The site is updated by hand, so results can take some days."))));
     box.replaceChildren(...parts);
     announce(a.games ? `${a.games} games scored` : "No game is scored yet");
+  }
+
+  /* The next games of several leagues, on the first page. The record has them, so nothing is learned for it. */
+  async function comingNext(box, note) {
+    try { await loadTrack(); } catch { return; }
+    const of = {}, known = new Set(begin.leagues.map((l) => l.id));
+    const ahead = track.waiting.filter((g) => known.has(g.league) && notBegun(g)).sort((a, b) => ((a.start || a.date) < (b.start || b.date) ? -1 : 1));
+    const some = ahead.filter((g) => (of[g.league] = (of[g.league] || 0) + 1) <= 2).slice(0, 6);
+    if (!some.length) return;
+    const side = (name, p, best) => el("span", { class: best ? "side likely" : "side" }, el("b", {}, name), el("strong", {}, pct(p)));
+    box.append(el("h2", {}, "Coming next"), el("ul", {}, some.map((g) => el("li", {},
+      el("button", { type: "button", onclick: () => openLeague(begin.leagues.find((l) => l.id === g.league), note) },
+        el("small", {}, `${leagueTitle(g.league)} · ${brief(dayOf(g))} ${moment(g)}`),
+        side(g.home, g.chances[0], top3(g.chances) === 0), side(g.away, g.chances[2], top3(g.chances) === 2), splitBar(g.chances),
+        el("small", {}, g.chances[1] > 0.02 ? `Draw ${pct(g.chances[1])}` : "A draw is very unlikely"))))));
+    box.hidden = false;
   }
 
   /* You against StatsEye. What is picked stays in this browser. */
@@ -1474,7 +1497,7 @@
   function viewComing() {
     const box = el("div", {}), tools = el("div", { class: "tools" }, competition(() => ask()));
     const ask = () => answer(box, "coming", { about: open.about }, (t) => {
-      const level = t.games.some((g) => g.level !== null), two = t.games.some((g) => g.about);
+      const level = t.games.some((g) => g.level !== null), two = new Set(t.games.map((g) => g.about)).size > 1;
       const neutral = t.games.some((g) => g.neutral);
       const mixed = neutral && t.games.some((g) => !g.neutral);
       const historical = t.games.some((g) => g.late);
@@ -1504,7 +1527,7 @@
       box.replaceChildren(
         historical ? el("p", { class: "ink gap" }, "Each match uses only results from earlier days. Results on the match date are excluded, even when the file gives start times.") : "",
         fixtureList(t.games, name, head(left("Date"), left(neutral ? "Match" : "At home and away"),
-          two ? left("Competition") : null, one, level ? "Level" : null, other,
+          two ? left("Competition") : null, one, level ? "Draw" : null, other,
           el("th", { scope: "col" }, el("span", { class: "hidden" }, "The same as a bar"))), row),
         el("p", { class: "small gap" }, neutral && !mixed ? "All matches are on neutral ground. " : "",
           "Choose a match for details.", historical ? "" : ` Results through ${day(t.games[0].through)}.`),
@@ -2323,6 +2346,8 @@
       const low = Math.min(0, ...ends), high = Math.max(0, ...ends), at = (x) => `${((x - low) / (high - low || 1)) * 100}%`;
       const level = t.sides.some((s) => s.level), body = el("tbody", {}), more = el("div", { class: "gap" });
       const places = Math.max(t.digits, Math.max(...t.sides.map((s) => Math.abs(s.strength))) < 3 ? 2 : 1), sign = (x) => { const s = num(x, places); return x > 0 && +s ? "+" + s : s; };
+      /* Somebody who went down, or stopped, is still told of. */
+      const gone = (s) => s.last && Date.parse(t.date) - Date.parse(s.last) > 150 * 864e5;
       const ranked = t.sides.map((s, k) => ({ s, k, name: plain(s.name) }));
       const draw = text => previewList(body, text ? ranked.filter(item => item.name.includes(text)) : ranked, more, ({ s, k }) => {
         const reach = (more) => {
@@ -2331,7 +2356,7 @@
           return el("div", { class: `reach ${more}`, "aria-hidden": "true" }, axis, line, dot);
         };
         /* On a narrow page the drawing stands below the name, where all of it is in view. */
-        return el("tr", {}, el("td", { class: "soft left" }, String(k + 1)), el("td", { class: "name" }, s.name, reach("under")), el("td", {}, sign(s.strength)), el("td", { class: "soft" }, `\u00b1${num(HELD * s.doubt, places)}`),
+        return el("tr", {}, el("td", { class: "soft left" }, String(k + 1)), el("td", { class: "name" }, s.name, gone(s) ? el("span", { class: "small" }, ` last played ${brief(s.last)}`) : null, reach("under")), el("td", {}, sign(s.strength)), el("td", { class: "soft" }, `\u00b1${num(HELD * s.doubt, places)}`),
           el("td", { class: "drawn" }, reach("own")), el("td", { class: "soft" }, String(s.games)), el("td", { class: "soft" }, level ? `${s.won}\u2013${s.level}\u2013${s.lost}` : `${s.won}\u2013${s.lost}`), el("td", { class: "soft" }, brief(s.last)));
       });
       draw("");
@@ -2989,6 +3014,9 @@
 
   /* The rest of the season --------------------------------------------------------------------------- */
 
+  /* A season that is named by the year it began in and goes on over New Year. */
+  const seasonNamed = (name, last) => (/^\d{4}$/.test(name) && last && +last.slice(0, 4) === +name + 1 ? `${name}/${last.slice(2, 4)}` : name);
+
   function viewSeason() {
     const f = open.found, box = el("div", {}), some = f.to_come;
     if (!open.points) open.points = f.level ? "3-1-0" : "1-0-0";
@@ -3033,10 +3061,10 @@
         t.worth * t.played < 400 ? el("p", { class: "rough gap" }, "These results together are very unlikely, so the chances below are rough.") : "",
         t.postponed ? el("p", { class: "rough gap" }, t.postponed) : "",
         el("p", { class: "small gap" }, "Season forecast using results through " + day(t.through) + "."),
-        el("p", { class: "gap" }, `${t.season}${t.about ? `, ${t.about}` : ""}: ${many(t.coming, "game")} to come, played out ${t.played.toLocaleString("en")} times.`,
+        el("p", { class: "gap" }, `${seasonNamed(t.season, f.until)}${t.about ? `, ${t.about}` : ""}: ${many(t.coming, "game")} to come, played out ${t.played.toLocaleString("en")} times.`,
           apart && f.unnamed ? ` ${many(f.unnamed, "game")} to come ${f.unnamed === 1 ? "names" : "name"} no competition and ${f.unnamed === 1 ? "is" : "are"} left out.` : ""),
         el("div", { class: "gap" }),
-        scroll("The table at the end, with the chance of each place in percent", el("table", { class: "heat" },
+        scroll("The table at the end, with the chance of each place in percent", el("table", { class: n > 14 ? "heat many" : "heat" },
           head(left("Side"), order.map(([title]) => title)),
           el("tbody", {}, t.teams.map((s) => el("tr", {}, el("th", { scope: "row", class: "name" }, s.name), order.map(([, put]) => put(s))))))),
         el("p", { class: "small gap" }, `The coloured cells are the chance of each place in percent. A dot means that it came in none of the ${t.played.toLocaleString("en")}, not that it cannot.`),

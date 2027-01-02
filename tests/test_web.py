@@ -281,7 +281,7 @@ def test_somebody_pastes_a_league_and_gets_a_forecast(served, browser, width):
     page, errors = browser.new_page(viewport=dict(width=width, height=850)), []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(here + "index.html")
-    page.get_by_role("link", name="Start forecasting").click()
+    page.locator(".hero .button").click()
     page.get_by_text("Use a spreadsheet or CSV file").click()
     page.get_by_text("Or paste from a spreadsheet").click()
     cells = samples.practice()["fixtures"].replace(",", "\t")
@@ -485,6 +485,30 @@ def test_the_record_is_shown_and_somebody_plays_against_it(served, browser, widt
         page.goto(here + "app/index.html#picks=" + broken)
         page.get_by_text("This link is broken").wait_for()
     assert not errors
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+def test_the_next_real_games_lead_the_site_and_the_program(served, browser, width):
+    (here, _), _ = served
+    page = browser.new_page(viewport={"width": width, "height": 900})
+    page.goto(here)
+    games = page.locator("#next li")
+    games.first.wait_for()
+    assert games.count() == 3  # Two at most of each league, and none that has a result.
+    said = games.first.inner_text()
+    assert "Premier League" in said and "Home 1" in said and "50%" in said and "Draw 30%" in said
+    assert "A draw is very unlikely" in games.nth(2).inner_text() and "Lions" in games.nth(2).inner_text()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    games.first.get_by_role("link").click()
+    page.get_by_role("tab", name="Games to come").wait_for()
+    assert page.locator("h1").inner_text() == "Premier League"
+
+    page.get_by_role("button", name="All leagues").click()
+    page.locator(".soon li").first.wait_for()
+    assert page.locator(".soon li").count() == 3
+    page.locator(".soon").get_by_role("button", name="Lions").click()
+    page.get_by_role("tab", name="Games to come").wait_for()
+    assert page.locator("h1").inner_text() == "NFL"
 
 
 @BROWSER

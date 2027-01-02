@@ -27,7 +27,7 @@ STATSEYE_BROWSER=chromium uv run --locked --with playwright==1.62.0 pytest -q te
 
 ## Add the app
 
-`--app` adds StatsEye itself as a page, and puts a **Start forecasting** button on the first page. Visitors pick a real league or type in their own scores, with no file and nothing to install. A CSV or cells from a spreadsheet work too.
+`--app` adds StatsEye itself as a page, and puts the next real games on top of the first page, above the invented examples. Visitors pick a real league or type in their own scores, with no file and nothing to install. A CSV or cells from a spreadsheet work too.
 
 ```sh
 python -m tools.leagues --into "$preview/leagues"
@@ -42,6 +42,8 @@ python -m tools.build_site --into "$preview/statseye" --app --leagues "$preview/
 | [openfootball](https://github.com/openfootball/football.json) | CC0 | Earlier seasons of the Premier League and the Eredivisie. La Liga, Serie A, Ligue 1, Primeira Liga and the Championship once it has newer scores |
 | [International results](https://github.com/martj42/international_results) | CC0 | National teams |
 | [nflverse](https://github.com/nflverse/nflverse-data) | CC BY 4.0 | NFL |
+
+The Champions League and the Europa League are learned from together with the national leagues of their clubs, as [this test](../research/europe/README.md) supports. `tools/europe.py` says in which country each club plays. A new club stops the build until it is added there.
 
 A league whose source has fallen behind is left out and comes back by itself. The NHL is left out because its terms are unclear, and the NBA because this season is [kept for a study](../research/decisions.md).
 

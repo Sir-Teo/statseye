@@ -595,7 +595,7 @@ linear-gradient(rgba(120,170,220,.045) 1px,transparent 1px) 0 0/100% 32px,linear
 .deck #where{margin-left:auto}
 .deck .mast .look{margin:0}
 .deck .mast .word i{box-shadow:0 0 10px var(--glow)}
-.deck :is(.three b,.movers b,.slot b,.heat td,.clock output,.counter input,.meet td){font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+.deck :is(.three b,.movers b,.slot b,.heat td,.clock output,.counter input,.meet td.chance){font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
 .deck .three b{letter-spacing:-.07em}
 .deck .three>div:first-child b{text-shadow:0 0 34px color-mix(in srgb,var(--s1) 55%,transparent)}
 .deck .three>.right b{text-shadow:0 0 34px color-mix(in srgb,var(--s2) 55%,transparent)}
@@ -685,3 +685,23 @@ linear-gradient(rgba(120,170,220,.045) 1px,transparent 1px) 0 0/100% 32px,linear
 .aside>.rough:empty{display:none}
 .picks.leagues b{font-size:15px}
 .picks.leagues button{text-align:left;justify-items:start}
+.soon{margin-top:26px}
+.soon h2{font-size:18px;margin:0}
+.soon ul{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.soon li{display:grid}
+.soon button{display:grid;gap:6px;padding:14px 16px;text-align:left;background:var(--surface);border:1px solid var(--grid);border-radius:4px;font-weight:400}
+.soon button:hover{border-color:var(--accent)}
+.soon small{color:var(--ink-2);font-size:13px}
+.soon .side{display:flex;justify-content:space-between;align-items:baseline;gap:12px;color:var(--ink-2)}
+.soon .side b{font-weight:500;overflow-wrap:anywhere;min-width:0}
+.soon .side strong{font:600 18px/1.2 ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace}
+.soon .likely{color:var(--ink)}
+.soon .likely b{font-weight:680}
+.soon .split{align-self:end}
+@media(max-width:900px){.soon ul{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.soon ul{grid-template-columns:1fr}.soon li:nth-child(n+4){display:none}}
+/* A game takes two lines on a phone: who plays, and the three chances. */
+@media(max-width:780px){.meet tbody tr{padding:11px 0;gap:4px 10px}.meet tbody td.chance{font-size:15px}
+.meet .chance span{display:inline;margin-right:6px;font-family:Inter,system-ui,sans-serif}.meet .bar3{height:5px}}
+/* Twenty places fit beside each other on a wide screen. */
+@media(min-width:1100px){.heat.many{font-size:12px}.heat.many :is(th,td){padding-inline:4px}.heat.many thead th:nth-child(n+6){font-size:10.5px;letter-spacing:-.02em;padding-inline:0}.heat.many td.cell{min-width:25px;padding:0}.heat.many tbody th{white-space:nowrap;padding:0 8px 0 0;font-size:13px}}

@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 404" width="1280" height="404" role="img" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Roboto,'Helvetica Neue',Arial,sans-serif">
 <title>In 100 possible outcomes, Cindervale win 73 and Fennick 27</title>
-<path d="M0 352H1280" stroke="#586e7c" stroke-width="1.5"/>
-<path d="M752.5 32V361" stroke="#eff6fb" stroke-width="1.5"/>
+<path d="M0 352H1280" stroke="#41597a" stroke-width="1.5"/>
+<path d="M752.5 32V361" stroke="#eaf6ff" stroke-width="1.5"/>
 <circle cx="1221.2" cy="328.8" r="14.4" fill="none" stroke="#ff965c" stroke-width="2.1"/>
 <circle cx="1108.8" cy="328.8" r="14.4" fill="none" stroke="#ff965c" stroke-width="2.1"/>
 <circle cx="1071.2" cy="328.8" r="14.4" fill="none" stroke="#ff965c" stroke-width="2.1"/>
@@ -102,13 +102,13 @@
 <circle cx="208.8" cy="328.8" r="14.4" fill="none" stroke="#47ceb1" stroke-width="2.1"/>
 <circle cx="133.8" cy="328.8" r="14.4" fill="none" stroke="#47ceb1" stroke-width="2.1"/>
 <circle cx="58.8" cy="328.8" r="14.4" fill="none" stroke="#47ceb1" stroke-width="2.1"/>
-<text x="0" y="93" font-size="104" fill="#eff6fb" font-weight="700" letter-spacing="-4.2" >73%</text>
+<text x="0" y="93" font-size="104" fill="#eaf6ff" font-weight="700" letter-spacing="-4.2" >73%</text>
 <circle cx="10" cy="135" r="9.9" fill="#47ceb1"/>
-<text x="33" y="146" font-size="34" fill="#eff6fb" >Cindervale win</text>
-<text x="1280" y="93" font-size="104" fill="#eff6fb" font-weight="700" letter-spacing="-4.2" text-anchor="end">27%</text>
+<text x="33" y="146" font-size="34" fill="#eaf6ff" >Cindervale win</text>
+<text x="1280" y="93" font-size="104" fill="#eaf6ff" font-weight="700" letter-spacing="-4.2" text-anchor="end">27%</text>
 <circle cx="1270" cy="135" r="9.9" fill="#ff965c"/>
-<text x="1247" y="146" font-size="34" fill="#eff6fb" text-anchor="end">Fennick win</text>
-<text x="752" y="390" font-size="24" fill="#eff6fb" text-anchor="middle">level</text>
-<text x="0" y="390" font-size="24" fill="#adbfcc" >Fictional match</text>
-<text x="1280" y="390" font-size="24" fill="#adbfcc" text-anchor="end">100 possible outcomes</text>
+<text x="1247" y="146" font-size="34" fill="#eaf6ff" text-anchor="end">Fennick win</text>
+<text x="752" y="390" font-size="24" fill="#eaf6ff" text-anchor="middle">level</text>
+<text x="0" y="390" font-size="24" fill="#9db4c8" >Fictional match</text>
+<text x="1280" y="390" font-size="24" fill="#9db4c8" text-anchor="end">100 possible outcomes</text>
 </svg>

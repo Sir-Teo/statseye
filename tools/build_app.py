@@ -130,6 +130,8 @@ def write(folder: Path, cache: Path = CACHE, leagues: Path | None = None,
     if some:
         now = json.dumps(track.told(record), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
         files["leagues/track.json"] = now.encode()
+        # The first page of the site names them too.
+        files["leagues/leagues.json"] = json.dumps(some, ensure_ascii=False).encode()
     files |= {f"runtime/{k}": v for k, v in runtime(cache).items()}
     (folder / "runtime").mkdir(parents=True, exist_ok=True)
     if some:

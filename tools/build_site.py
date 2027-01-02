@@ -46,15 +46,33 @@ SERVED = "/statseye/"
 FIRST = "Cindervale", "Fennick"
 """The two sides of the game that the first page opens with."""
 BACK = """<footer class="mast" style="border:0;padding-bottom:40px">
-<a href="../index.html">Forecast explorer</a>
+<a href="../index.html">About StatsEye</a>
 <a href="../index.html#what-if">Change a result</a>
 </footer>"""
 """The way back from the demo, which the program's own page does not need."""
-APP = """<div class="own">
-<p><b>Who’s likely to win?</b> Pick a league or type in your own scores. Nothing to install.</p>
-<a class="button" href="app/index.html">Start forecasting</a>
-</div>"""
+APP = """<section class="hero" aria-labelledby="hero-title">
+<h1 id="hero-title">Who wins next?</h1>
+<p>Win chances for the coming games, a season played out 10,000 times, and live odds as a game goes on. Free, and nothing to install.</p>
+<p class="ways"><a class="button" href="app/index.html">Open StatsEye</a> <a href="app/index.html#picks">Play against it</a> <a href="app/index.html#record">See its track record</a></p>
+<div id="next" hidden>
+<h2>Coming next</h2>
+<ul id="next-games"></ul>
+<p class="small" id="next-more"></p>
+</div>
+</section>
+"""
 """The way from the first page to the program in the browser."""
+EXPLORER = """<h1>Forecast explorer</h1>
+<p>See how past results shape the chances of winning.</p>"""
+BELOW = """<h2>See how it works</h2>
+<p>Five small examples with invented teams.</p>"""
+"""What heads the examples, alone and under the real games."""
+OPEN = (
+    ('<a href="demo/index.html" class="action"><span>Open </span>demo', '<a href="app/index.html" class="action">Open<span> StatsEye</span>'),
+    ("<span>StatsEye · Runs locally</span>", "<span>StatsEye · Runs in your browser</span>"),
+    ("<span>Fictional examples · No tracking</span>", "<span>No account · No tracking</span>"),
+)  # fmt: skip
+LAST = '<script src="site.js"></script>'
 NO_INSTALL = (
     '<p>You can <a href="app/index.html">use StatsEye in your browser</a> with nothing to install. '
     "The installed version also has the season explorer and works offline.</p>"
@@ -226,7 +244,9 @@ def faults(
             if goal not in files:
                 out.append(f"{name}: {link} is not there")
             elif parts.fragment and parts.fragment not in pages[goal].places:
-                if not (goal == "demo/index.html" and parts.fragment in SAMPLES):
+                if not (goal == "demo/index.html" and parts.fragment in SAMPLES) and not (
+                    goal == "app/index.html" and parts.fragment in ("picks", "record")
+                ):
                     out.append(f"{name}: {link} names no place in that page")
 
     words = _private() if private is None else private
@@ -336,9 +356,14 @@ def build(
         page.write_text(page.read_text("utf-8").replace("</main>", "</main>\n" + BACK, 1), "utf-8")
         page = folder / "index.html"
         text = page.read_text("utf-8")
-        if any(text.count(marker) != 1 for marker in ("<!-- app -->", "<!-- no install -->")):
+        if any(text.count(marker) != 1 for marker in ("<!-- app -->", "<!-- no install -->", EXPLORER, LAST)):
             raise SystemExit("Check the links to the app in index.html")
         text = text.replace("<!-- app -->", APP).replace("<!-- no install -->", NO_INSTALL)
+        for was, now in OPEN:
+            if text.count(was) != 1:
+                raise SystemExit("Check the head and the foot of index.html")
+            text = text.replace(was, now)
+        text = text.replace(EXPLORER, BELOW).replace(LAST, LAST + '\n<script src="real.js"></script>')
         page.write_text(text, "utf-8")
     if source:
         page = folder / "index.html"
