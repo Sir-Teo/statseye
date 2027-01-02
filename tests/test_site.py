@@ -1001,7 +1001,8 @@ def _check_explorer(page, width):
     page.go_back()
     page.locator("#race").wait_for()
     page.get_by_role("link", name="Evidence").press("Enter")
-    page.locator(".study").wait_for()
+    for name in ("Where Blend helped most", "Title chances happen about as often as told"):
+        page.get_by_role("region", name=name, exact=True).wait_for()
     assert page.evaluate("document.body.scrollHeight") < 1500
     for section in page.locator("summary").all():
         section.press("Enter")
