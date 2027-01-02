@@ -2377,15 +2377,17 @@
       const places = Math.max(t.digits, Math.max(...t.sides.map((s) => Math.abs(s.strength))) < 3 ? 2 : 1), sign = (x) => { const s = num(x, places); return x > 0 && +s ? "+" + s : s; };
       /* Somebody who went down, or stopped, is still told of. */
       const gone = (s) => s.last && Date.parse(t.date) - Date.parse(s.last) > 150 * 864e5;
-      const ranked = t.sides.map((s, k) => ({ s, k, name: plain(s.name) }));
-      const draw = text => previewList(body, text ? ranked.filter(item => item.name.includes(text)) : ranked, more, ({ s, k }) => {
+      /* A real league is learned from many seasons. Who left it is there for whoever looks for them. */
+      const former = open.real ? t.sides.filter(gone) : [], all = former.length && former.length < t.sides.length ? [...t.sides.filter((s) => !gone(s)), ...former] : t.sides;
+      const ranked = all.map((s, k) => ({ s, k, name: plain(s.name) })), here = all === t.sides ? ranked : ranked.slice(0, -former.length);
+      const draw = text => previewList(body, text ? ranked.filter(item => item.name.includes(text)) : here, more, ({ s, k }) => {
         const reach = (more) => {
           const line = el("i", { class: "line" }), dot = el("i", { class: "dot" }), axis = el("i", { class: "axis" });
           axis.style.left = at(0); dot.style.left = at(s.strength); line.style.left = at(s.strength - HELD * s.doubt); line.style.right = `calc(100% - ${at(s.strength + HELD * s.doubt)})`;
           return el("div", { class: `reach ${more}`, "aria-hidden": "true" }, axis, line, dot);
         };
         /* On a narrow page the drawing stands below the name, where all of it is in view. */
-        return el("tr", {}, el("td", { class: "soft left" }, String(k + 1)), el("td", { class: "name" }, s.name, gone(s) ? el("span", { class: "small" }, ` last played ${brief(s.last)}`) : null,
+        return el("tr", {}, el("td", { class: "soft left" }, k < here.length ? String(k + 1) : "\u2013"), el("td", { class: "name" }, s.name, gone(s) ? el("span", { class: "small" }, ` last played ${brief(s.last)}`) : null,
           el("span", { class: "small record" }, `${many(s.games, "game")}, ${level ? `${s.won}\u2013${s.level}\u2013${s.lost}` : `${s.won}\u2013${s.lost}`}`), reach("under")), el("td", {}, sign(s.strength)), el("td", { class: "soft" }, `\u00b1${num(HELD * s.doubt, places)}`),
           el("td", { class: "drawn" }, reach("own")), el("td", { class: "soft" }, String(s.games)), el("td", { class: "soft" }, level ? `${s.won}\u2013${s.level}\u2013${s.lost}` : `${s.won}\u2013${s.lost}`), el("td", { class: "soft" }, brief(s.last)));
       });
@@ -2394,7 +2396,8 @@
       box.replaceChildren(
         el("p", { class: "ink" }, `${t.people ? "Players" : "Sides"} by strength after the last game, ${day(t.date)}. Each dot is an estimate and the line shows its range.`),
         el("p", { class: "gap" }, caution),
-        t.sides.length > 12 ? el("div", { class: "tools gap" }, searched("Find a name", draw)) : "",
+        t.sides.length > 12 || here.length < ranked.length ? el("div", { class: "tools gap" }, searched("Find a name", draw)) : "",
+        here.length < ranked.length ? el("p", { class: "small gap" }, `${many(former.length, "side")} that left the league ${former.length === 1 ? "is" : "are"} not listed. Find ${former.length === 1 ? "it" : "them"} by name.`) : "",
         scroll("Strengths", el("table", { class: "gap sides" }, head(left("#"), left(t.people ? "Player" : "Side"), "Strength", "Doubt", el("th", { scope: "col", class: "drawn" }, el("span", { class: "hidden" }, "The same as a drawing")), "Games", level ? "Won\u2013level\u2013lost" : "Won\u2013lost", "Last game"), body)), more,
         el("ul", { class: "notes gap" },
           el("li", {}, t.margin ? "Strength is in points of margin. Only the gap between two means something: it is about the margin to expect on neutral ground." + (t.ground ? " What a game is played on comes on top of that." : "") : "Ratings use match outcomes, so strength is on a scale of its own. Only the order and the gaps mean something."),

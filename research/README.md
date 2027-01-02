@@ -19,6 +19,7 @@ Run `uv run --locked pytest -q` to collect the engine and research tests togethe
 - [European cups told with the clubs' own leagues, tested once on 1,229 games](europe/README.md) · [Plan](europe/plan.md)
 - [The German Cup told with the clubs' leagues, tested once on 252 games](pokal/README.md) · [Plan](pokal/plan.md)
 - [The German leagues told together, no gain](pyramid/README.md)
+- [More seasons for the soccer leagues, a better forecast](history/README.md)
 - [A better start for leagues with few results, tested once on 100 unseen league-seasons](small/README.md) · [Plan](small/plan.md)
 - [Testing the odds for competitors with no earlier appearances](first_starts/README.md)
 - [Testing forecast confidence on matches and fields](confidence/README.md)

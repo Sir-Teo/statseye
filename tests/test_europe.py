@@ -143,19 +143,6 @@ def test_a_score_that_the_source_has_wrong_is_put_right_once():
         assert righted(other) == other
 
 
-def test_goals_that_are_more_than_the_score_put_it_right():
-    from tools.leagues import counted
-
-    def m(*goals):
-        return {"goals": [{"scoreTeam1": x, "scoreTeam2": y} for x, y in goals]}
-
-    assert counted(m((0, 1), (0, 2), (0, 3)), (0, 0)) == (0, 3)
-    assert counted(m((1, 0), (1, 1)), (1, 2)) == (1, 2)  # A goal is missing from the list.
-    assert counted(m((1, 0), (2, 0), (3, 0)), (1, 1)) == (1, 1)  # They contradict each other.
-    assert counted(m((2, 0), (3, 0)), (1, 0)) == (1, 0)  # The list has a gap.
-    assert counted(m(), (2, 1)) == counted({}, (2, 1)) == (2, 1)
-
-
 def test_two_sources_are_held_against_each_other_by_their_own_names():
     from tools.compare import paired
     from tools.leagues import Game

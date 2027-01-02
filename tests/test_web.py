@@ -599,6 +599,26 @@ def test_a_game_on_the_first_page_opens_in_the_program(served, site, browser):
 
 
 @BROWSER
+def test_a_side_that_left_a_real_league_is_found_by_name_only(served, site, browser):
+    (here, _), _ = served
+    head, rows = (site / "app/leagues/bl1.csv").read_text("utf-8").split("\n", 1)
+    some = list(csv.DictReader(io.StringIO(head + "\n" + rows)))
+    old = "".join(f"2022-10-0{n + 1},2022,Oldtown,{some[n]['home']},2,1,0\n" for n in range(6))
+    page, errors = browser.new_page(), []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.route("**/leagues/bl1.csv", lambda route: route.fulfill(body=f"{head}\n{old}{rows}"))
+    page.route("**/leagues/bl1-*.bin", lambda route: route.fulfill(status=404))
+    page.goto(here + "app/index.html#bl1")
+    page.get_by_role("tab", name="Strengths").click()
+    page.get_by_text("1 side that left the league is not listed").wait_for()
+    sides = page.locator(".sides tbody tr")
+    assert sides.count() and "Oldtown" not in page.locator(".sides").inner_text()
+    page.get_by_label("Find a name").fill("oldt")
+    page.locator(".sides").get_by_text("Oldtown").first.wait_for()
+    assert sides.count() == 1 and sides.first.inner_text().startswith("\u2013") and not errors
+
+
+@BROWSER
 @pytest.mark.parametrize("width", [320, 1280])
 def test_live_what_if_and_cup(served, browser, width):
     (here, _), _ = served

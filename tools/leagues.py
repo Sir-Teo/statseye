@@ -19,7 +19,7 @@ import math
 import re
 import unicodedata
 from collections import Counter
-from collections.abc import Callable, Iterable
+from collections.abc import Iterable
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
@@ -37,7 +37,9 @@ FIELDS = "date", "season", "home", "away", "home_score", "away_score", "neutral"
 LEARNED = "who", "rest", "cup"
 """The work that every visitor would otherwise wait for: the strengths, the rest of the season and a cup."""
 SEASONS = 3
-"""More of them take longer in a browser and hardly change what is forecast."""
+LONG = dict.fromkeys(("bl1", "bl2", "bl3", "pl", "ere"), 7)
+"""Seasons of the soccer leagues whose sources go back so far. What is learned from seven is nearer than from three, as
+``research/history`` found. The cups are learned from three of these leagues too, as that is how they were tested."""
 RECENT = 60
 """Days of finished games that ``games.json`` tells of, so that a lock can go so long without a score."""
 OPEN = {"source": "OpenLigaDB", "license": "ODbL 1.0"}
@@ -72,7 +74,7 @@ LEAGUES = {
 has in the table, where the source has the play-offs in the same season. ``once`` is for a cup of single games, and
 ``phase`` for one with a league phase of 36 sides before its ties."""
 ASKED = {
-    **{k: {y: k for y in (2024, 2025, 2026)} for k in ("bl1", "bl2", "bl3", "dfb")},
+    **{k: {y: k for y in range(2020, 2027)} for k in ("bl1", "bl2", "bl3")}, "dfb": {y: "dfb" for y in (2024, 2025, 2026)},
     "del": {2025: "del", 2026: "del"},
     "ffb1": {2024: "fbl1", 2025: "fbl1", 2026: "ffb1"},
     "ucl": {2024: "ucl24", 2025: "ucl", 2026: "ucl"}, "uel": {2024: "uel24", 2026: "uel2026"},
@@ -114,6 +116,8 @@ CUPS = "ucl", "uel"
 ATHLETIC = 1135, "Athletic Bilbao"
 """The number that Athletic Club had at OpenLigaDB until the season of 2025. It has been Ajax since."""
 WRONG = {
+    ("2020-11-28", "Jahn Regensburg", "Würzburger Kickers"): ((2, 0), (2, 1)),
+    ("2025-02-22", "Hannover 96", "SC Paderborn 07"): ((0, 0), (1, 1)),
     ("2025-05-18", "Eintracht Braunschweig", "1. FC Nürnberg"): ((0, 4), (1, 4)),
     ("2024-10-02", "Sturm Graz", "Club Brugge"): ((2, 1), (0, 1)),
     ("2025-03-04", "Real Madrid", "Atlético Madrid"): ((1, 0), (2, 1)),
@@ -130,7 +134,7 @@ WRONG = {
     ("2025-04-17", "Manchester United", "Lyon"): ((5, 4), (2, 2)),
 }
 """Scores that OpenLigaDB had wrong on 2 January 2027, and those after 90 minutes by openfootball
-(CC0), with which all others of the seasons 2024 and 2025 agree that it has of these cups, the first two
+(CC0), with which all others since 2020 agree that it has of these cups, the first two
 divisions, the Premier League and the Eredivisie. One that is put right at the source is left alone."""
 POKAL = "bl1", "bl2", "bl3"
 """The leagues that the German Cup is told from, see ``research/pokal``."""
@@ -184,32 +188,18 @@ def nfl_games(text: str, since: int) -> list[Game]:
     return sorted(out, key=lambda g: g[2:6])
 
 
-def counted(m: dict, end: tuple[int, int]) -> tuple[int, int]:
-    """The final score, or that of the goals that the source lists where they are more than it.
-
-    Goals are often missing from the list, so fewer of them say nothing. But nobody enters goals that never were:
-    in the four games of league seasons since 2024 that had more, another source agreed with the goals."""
-    goals = [(g["scoreTeam1"], g["scoreTeam2"]) for g in m.get("goals") or []]
-    if not goals or any(x is None for g in goals for x in g):
-        return end
-    last = max(x for x, _ in goals), max(y for _, y in goals)
-    full = len(set(goals)) == sum(last)  # Each goal stands in it, once.
-    return last if full and last[0] >= end[0] and last[1] >= end[1] else end
-
-
-def open_games(seasons: dict[int, list[dict]], once: bool = False, ties: Callable[[dict], bool] = lambda m: False) -> list[Game]:
+def open_games(seasons: dict[int, list[dict]], once: bool = False) -> list[Game]:
     """The games of OpenLigaDB, scored after normal time. A side has the name of its newest season. Where
     the scores entered for a game contradict each other it has none.
 
     ``once`` is for a cup in which each tie is a single game. Extra time then means that it was level, and where
-    the source has the final score in the place of that after 90 minutes, this is put right. ``ties`` says of a game
-    whether it could have gone on after 90 minutes, so that its goals may be more than its score."""
+    the source has the final score in the place of that after 90 minutes, this is put right."""
     names = {m[t]["teamId"]: m[t]["teamName"].strip()
-             for y in sorted(seasons) for m in seasons[y] for t in ("team1", "team2")}  # fmt: skip
+             for y in sorted(seasons) for m in seasons[y] for t in ("team1", "team2") if m[t]["teamName"]}  # fmt: skip
     out = []
     for year, matches in seasons.items():
         for m in matches:
-            if not m["matchDateTime"]:
+            if not m["matchDateTime"] or not {m["team1"]["teamId"], m["team2"]["teamId"]} <= names.keys():
                 continue
             told = [(r["resultTypeKind"], r["resultOrderID"], r["pointsTeam1"], r["pointsTeam2"])
                     for r in m["matchResults"] if r["pointsTeam1"] is not None and r["pointsTeam2"] is not None]  # fmt: skip
@@ -219,8 +209,6 @@ def open_games(seasons: dict[int, list[dict]], once: bool = False, ties: Callabl
                 # The side that lost in extra time had at most as many as it ended with.
                 least = min(x for t in told if t[0] in ("After90Minutes", "AfterExtraTime") for x in t[2:])
                 end = end if end[0] == end[1] else (least, least)
-            elif end != ("", "") and not ties(m):
-                end = counted(m, end)
             stages = tuple(dict.fromkeys(t[1:] for t in sorted(told) if t[0] == "HalfTime"))
             stages = tuple((a, b) for _, a, b in stages)
             if end == ("", "") or len({t[1] for t in told if t[0] == "HalfTime"}) != len(stages):
@@ -274,14 +262,23 @@ def same(older: Iterable[str], newer: Iterable[str]) -> dict[str, str]:
 
 
 def joined(older: list[Game], newer: list[Game]) -> list[Game]:
-    """Two sources of one league under the names of the newer."""
-    names = same(*({n for g in some for n in g[4:6]} for some in (older, newer)))
-    return [g._replace(home=names.get(g.home, g.home), away=names.get(g.away, g.away)) for g in older] + newer
+    """Two sources of one league under the names of the newer. The older may spell a club in another way each season, so
+    they are gone through one by one, from the last. A club that is not in the newer has its last name in the older."""
+    out, had = [], {n for g in newer for n in g[4:6]}
+    for year in sorted({g.season for g in older}, reverse=True):
+        some = [g for g in older if g.season == year]
+        here = {n for g in some for n in g[4:6]}
+        names = same(here - had, had - here)
+        out = [g._replace(home=names.get(g.home, g.home), away=names.get(g.away, g.away)) for g in some] + out
+        had |= {names.get(n, n) for n in here}
+    return out + newer
 
 
 def tidy(games: list[Game], today: date) -> tuple[list[Game], int] | None:
     """The games without those that should be over and have no score, and how many these are. Nothing where
     they are so many that the source has stopped."""
+    now = max((g.season for g in games), default=0)
+    games = [g for g in games if g.home_score != "" or g.season >= now - 1]  # Nobody waits for what never was.
     over = [g for g in games if g.home_score == "" and g.date < f"{today}"]
     season = [g for g in games if g.home_score != "" and g.season == max(x.season for x in games)]
     if len(over) > max(3, len(season) / 8):
@@ -304,9 +301,15 @@ def righted(g: Game) -> Game:
     return g._replace(home_score=now[0], away_score=now[1], stages=()) if was == (g.home_score, g.away_score) else g
 
 
+def recent(games: list[Game]) -> list[Game]:
+    """Those of the last ``SEASONS``."""
+    now = max((g.season for g in games), default=0)
+    return [g for g in games if g.season > now - SEASONS]
+
+
 def _league(league: str, today: date) -> list[Game]:
     now = season_of(today)
-    years = range(now - SEASONS + 1, now + 1)
+    years = range(now - LONG.get(league, SEASONS) + 1, now + 1)
     if league == "nfl":
         return nfl_games(_get(NFL).decode("utf-8-sig"), years[0])
     if league == "world":
@@ -320,8 +323,7 @@ def _league(league: str, today: date) -> list[Game]:
             for side in ("team1", "team2"):
                 if m[side]["teamId"] == ATHLETIC[0]:
                     m[side]["teamName"] = ATHLETIC[1]
-    newer = open_games(seasons, LEAGUES[league].get("once", False),
-                       lambda m: league in ("dfb", "del") or (league in CUPS and "02-05" <= m["matchDateTime"][5:10] < "08-01"))
+    newer = open_games(seasons, LEAGUES[league].get("once", False))
     if league in ABROAD:
         newer = [g._replace(home=CLUBS.get(g.home, g.home), away=CLUBS.get(g.away, g.away)) for g in newer]
     newer = [righted(g) for g in newer]
@@ -355,7 +357,7 @@ def fetch(today: date) -> tuple[dict[str, tuple[list[Game], int]], dict[str, lis
     got = {k: tidy(v, today) for k, v in raw.items()}
     for league in (k for k, v in got.items() if v is None):
         print(f"{LEAGUES[league]['title']} is left out: its source has fallen behind")
-    return {k: v for k, v in got.items() if v}, {land: raw[k] for k, land in europe.HOME.items()} | more
+    return {k: v for k, v in got.items() if v}, {land: recent(raw[k]) for k, land in europe.HOME.items()} | more
 
 
 def _heard(homes: dict[str, list[Game]], today: date) -> str:
@@ -432,7 +434,7 @@ def save(folder: Path, got: dict[str, tuple[list[Game], int]], today: date,
     if homes and (cups := {LEAGUES[k]["title"]: got[k][0] for k in CUPS if k in got}):
         more = dict.fromkeys((k for k in CUPS if k in got), europe.rows(cups, homes))
     if "dfb" in got and all(k in got for k in POKAL):
-        more["dfb"] = pokal_rows(got["dfb"][0], {k: got[k][0] for k in POKAL})
+        more["dfb"] = pokal_rows(got["dfb"][0], {k: recent(got[k][0]) for k in POKAL})
     for name, raw in known(files, more).items():
         (folder / name).write_bytes(raw)
     some = told(files, {k: n for k, (_, n) in got.items()})

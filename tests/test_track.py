@@ -55,6 +55,16 @@ def test_the_first_page_has_the_last_results_well_told_or_not():
     assert board.played({"scored": [], "all": {"games": 0}}) is None
 
 
+def test_a_club_that_the_older_source_spells_in_two_ways_is_one():
+    def g(year, home, away):
+        return leagues.Game("", "", f"{year}-09-01", year, home, away, 1, 0, 0)
+
+    older = [g(2023, "AZ", "Vitesse"), g(2023, "Ajax", "NEC"), g(2024, "AZ Alkmaar", "SBV Vitesse"), g(2024, "Ajax", "NEC Nijmegen")]
+    told = leagues.joined(older, [g(2026, "AZ Alkmaar", "AFC Ajax"), g(2026, "NEC Nijmegen", "PSV")])
+    assert [x.season for x in told] == [2023, 2023, 2024, 2024, 2026, 2026]
+    assert {n for x in told for n in (x.home, x.away)} == {"AZ Alkmaar", "SBV Vitesse", "AFC Ajax", "NEC Nijmegen", "PSV"}
+
+
 def test_only_games_that_have_not_begun_are_locked_and_a_lock_is_written_once(real, tmp_path):
     name = track.add(real, NOW, tmp_path)
     (one,), found = track.load(tmp_path)
