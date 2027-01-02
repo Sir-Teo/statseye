@@ -1523,7 +1523,7 @@
     const ask = () => answer(box, "coming", { about: open.about }, (t) => {
       const wanted = open.wanted;
       open.wanted = null;
-      const asked = wanted && t.games.find((g) => g.date.slice(0, 10) === wanted.date && g.home === wanted.home && g.away === wanted.away);
+      const asked = wanted && t.games.find((g) => g.home === wanted.home && g.away === wanted.away && Math.abs(Date.parse(g.date.slice(0, 10)) - Date.parse(wanted.date)) <= 864e5);   /* A late game is on the next day elsewhere. */
       if (asked) { open.chosen = { about: open.about, n: String(asked.n) }; address(wanted.link); open.pick("game"); return; }
       const level = t.games.some((g) => g.level !== null), two = new Set(t.games.map((g) => g.about)).size > 1;
       const neutral = t.games.some((g) => g.neutral);

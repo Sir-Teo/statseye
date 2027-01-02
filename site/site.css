@@ -126,6 +126,14 @@ linear-gradient(rgba(120,170,220,.05) 1px,transparent 1px) 0 0/100% 32px,linear-
 .rail{height:6px;border-radius:3px;background:var(--grid);overflow:hidden}
 .rail i{display:block;height:100%;background:var(--s1);border-radius:3px}
 .race-of b,.coming td,.standings td{font-variant-numeric:tabular-nums;text-align:right}
+.stake{display:block;margin-top:2px;padding:11px 14px;border:1px solid var(--grid);border-radius:6px;color:var(--ink);text-decoration:none;font-size:15px}
+.stake:is(:hover,:focus-visible){border-color:var(--accent)}
+.stake b,.stake small{display:block}
+.stake small{color:var(--ink-2);font-size:13px}
+.stake dl{display:flex;gap:26px;margin:8px 0 0}
+.stake dl>div{display:flex;flex-direction:column-reverse}
+.stake dt{font-size:13px;color:var(--ink-2)}
+.stake dd{margin:0;font-size:19px;font-weight:680;font-variant-numeric:tabular-nums}
 .unfold{margin-top:10px;min-height:40px;padding:7px 14px;border:1px solid var(--grid);border-radius:6px;background:none;color:var(--accent);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
 .unfold:hover{border-color:var(--accent)}
 .coming,.standings{width:100%;border-collapse:collapse;font-size:15px}

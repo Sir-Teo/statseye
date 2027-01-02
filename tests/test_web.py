@@ -10,7 +10,7 @@ import subprocess
 import sys
 import zipfile
 import zlib
-from datetime import date
+from datetime import date, timedelta
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
@@ -544,6 +544,8 @@ def test_the_first_page_tells_all_leagues_and_all_forecasts(served, site, browse
     cards.first.wait_for()
     assert cards.count() == 3 and "Bundesliga" in cards.first.inner_text() and "Finishes first" in cards.first.inner_text()
     rows = cards.first.locator(".coming tbody tr:not(.day)")
+    stake = told[0]["stakes"][0]
+    assert all(x in cards.first.locator(".stake").inner_text() for x in (stake[1], stake[2], f"Chance of {stake[3]} to finish first", "with a defeat"))
     assert rows.count() == 5 and games[0][1] in rows.first.inner_text()
     fits = "document.documentElement.scrollWidth <= innerWidth"
     assert page.evaluate(fits)
@@ -622,6 +624,9 @@ def test_a_game_on_the_first_page_opens_in_the_program(served, site, browser):
     page.locator(".view").get_by_text(game[1]).first.wait_for()
     assert game[2] in page.locator(".view").inner_text() and "#bl1/" in page.url
     page.reload()
+    page.locator("#tab-game[aria-selected=true]").wait_for()
+    late = date.fromisoformat(game[0][:10]) + timedelta(days=1)  # As where it begins after midnight.
+    page.goto(here + f"app/index.html?late#bl1/{late}/{game[1]}/{game[2]}")
     page.locator("#tab-game[aria-selected=true]").wait_for()
     page.goto(here + "app/index.html#bl1/2001-01-01/No/Such")  # It opens the league alone.
     page.locator("#tab-coming[aria-selected=true]").wait_for()

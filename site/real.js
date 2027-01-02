@@ -18,7 +18,7 @@
   const now = Date.now();
   const leagues = told.leagues.map((l) => Object.assign(l, { level: l.games.some((g) => g[4] > 0.02), games: l.games.map(([when, home, away, win, draw, lose, onward]) => {
     const timed = when.length > 10, time = new Date(timed ? when : `${when}T23:59:00`);
-    return { league: l, date: when.slice(0, 10), time, timed, home, away, chances: [win, draw, lose], onward, seek: plain(`${home} ${away}`), day: time.toLocaleDateString("en-CA") };
+    return { league: l, when, date: when.slice(0, 10), time, timed, home, away, chances: [win, draw, lose], onward, seek: plain(`${home} ${away}`), day: time.toLocaleDateString("en-CA") };
   }).filter((g) => g.time > now).sort((a, b) => a.time - b.time) }));
   const total = leagues.reduce((n, l) => n + l.games.length, 0);
   const day = (g, long) => {
@@ -88,6 +88,17 @@
       return make("li", {}, make("span", {}, name), make("span", { class: "rail", "aria-hidden": "true" }, fill), make("b", {}, pct(p)));
     }))];
   };
+  /* The next game on which the first place hangs most. */
+  const stake = (l) => {
+    for (const [when, home, away, side, win, draw, lose] of l.stakes || []) {
+      const g = l.games.find((x) => x.when === when && x.home === home && x.away === away);
+      if (!g) continue;
+      const way = (name, p) => (p === null ? null : make("div", {}, make("dt", {}, name), make("dd", {}, pct(p))));
+      return [make("h4", {}, "Matters most next"), make("a", { class: "stake", href: link(g) }, make("b", {}, `${home} \u2013 ${away}`), make("small", {}, `${day(g)} · Chance of ${side} to finish first`),
+        make("dl", {}, way("with a win", win), way("with a draw", draw), way("with a defeat", lose)))];
+    }
+    return null;
+  };
   const table = (l) => {
     const wide = l.season[0].length > 4, heads = ["", "Side", "Now", "End", "1st", ...(wide ? ["Top 4", "Last 3"] : [])];
     return make("table", { class: "standings", "aria-label": `${l.title}, the table at the end` }, make("thead", {}, make("tr", {}, heads.map((t) => make("th", { scope: "col" }, t)))),
@@ -111,7 +122,7 @@
   const card = (l, some) => make("section", { class: "league", id: `league-${l.id}`, "aria-labelledby": `name-${l.id}` },
     make("header", {}, make("div", {}, make("h3", { id: `name-${l.id}` }, l.title), make("small", {}, `${l.sport} · results through ${new Date(`${l.through}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`)),
       make("a", { href: `app/index.html#${encodeURIComponent(l.id)}`, "aria-label": `Explore ${l.title}` }, "Explore")),
-    seek ? null : race(l), seek || !l.season ? null : more(`table ${l.id}`, "Whole table", (on) => (on ? table(l) : null)),
+    seek ? null : race(l), seek ? null : stake(l), seek || !l.season ? null : more(`table ${l.id}`, "Whole table", (on) => (on ? table(l) : null)),
     some.length ? [make("h4", {}, seek ? many(some.length, "game") : "Next games"),
       some.length > FIRST ? more(`games ${l.id}`, `All ${some.length} games`, (on) => games(on ? some : some.slice(0, FIRST), `${l.title}, games to come`, true)) : games(some, `${l.title}, games to come`, true)]
       : make("p", { class: "none" }, "No game is set at the moment."));

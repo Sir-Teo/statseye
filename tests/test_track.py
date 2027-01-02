@@ -65,6 +65,28 @@ def test_a_club_that_the_older_source_spells_in_two_ways_is_one():
     assert {n for x in told for n in (x.home, x.away)} == {"AZ Alkmaar", "SBV Vitesse", "AFC Ajax", "NEC Nijmegen", "PSV"}
 
 
+def test_what_hangs_on_a_game_is_told_by_the_seasons_in_which_it_ends_so(tmp_path):
+    real, sides = tmp_path, ["Ash", "Beech", "Cedar", "Elm"]
+    pairs = [(a, b) for a in sides for b in sides if a != b]
+    past = [game(f"p{n}", f"2026-{9 + n // 12:02}-{n % 12 * 2 + 1:02}", *pairs[n % 12], (n * 7) % 4, (n * 5) % 3)._replace(season=2025) for n in range(36)]
+    some = past + [game(f"n{n}", f"2027-01-{n + 3:02}", *two) for n, two in enumerate(pairs[:6])]
+    leagues.save(real, {"bl1": (some, 0)}, date(2027, 1, 2))
+    (league,) = board.board(real)
+    rest = track._kept(real / "bl1-rest.bin")
+    first = lambda e: {t["name"]: t["places"][0] for t in e["teams"]}  # noqa: E731
+    plain, games = first(rest.end("3-1-0")), rest.end("3-1-0")["games"]
+    assert league["stakes"] and len(league["stakes"]) <= 3
+    for when, home, away, side, win, draw, lose in league["stakes"]:
+        n = next(n for n, g in enumerate(games) if (g["home"], g["away"]) == (home, away) and g["date"] == when[:10])
+        assert side in (home, away) and win >= lose + board.MOVES
+        ours = 1 if side == home else -1
+        for came, p in ((ours, win), (0, draw), (-ours, lose)):
+            assert p is None or p == pytest.approx(first(rest.end("3-1-0", f"{n}:{came}"))[side], abs=1e-3)
+        g = next(g for g in league["games"] if g[:3] == [when, home, away])
+        ways = list(zip(g[3:6] if side == home else g[5:2:-1], (win, draw, lose), strict=True))
+        assert sum(c * p for c, p in ways if p is not None) == pytest.approx(plain[side], abs=0.04)
+
+
 def test_only_games_that_have_not_begun_are_locked_and_a_lock_is_written_once(real, tmp_path):
     name = track.add(real, NOW, tmp_path)
     (one,), found = track.load(tmp_path)
