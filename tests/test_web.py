@@ -545,6 +545,9 @@ def test_the_first_page_tells_all_leagues_and_all_forecasts(served, site, browse
     assert rows.count() == 5 and games[0][1] in rows.first.inner_text()
     fits = "document.documentElement.scrollWidth <= innerWidth"
     assert page.evaluate(fits)
+    ended = page.locator("#played").inner_text()
+    assert page.locator("#played li").count() == 1 and "Home 0" in ended and "Home 0 win was given 50%" in ended
+    assert "came in 1 of 1 game." in ended
     soon = page.locator("#soon li")
     assert soon.count() == 3 and games[0][1] in page.locator("#soon").inner_text()
     cards.first.get_by_role("button", name=f"All {len(games)} games").click()

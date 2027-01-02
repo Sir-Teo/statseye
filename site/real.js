@@ -63,6 +63,21 @@
     at("soon").hidden = false;
   };
 
+  /* What came of the last games, whether it was told well or not. */
+  const ended = () => {
+    const p = told.played;
+    if (!p) return;
+    const title = new Map(leagues.map((l) => [l.id, l.title]));
+    at("played-said").textContent = `Every game was forecast before it began. The likeliest result came in ${p.right} of ${many(p.games, "game")}. By its own chances, about ${Math.round(p.expected)} were to be expected.`;
+    at("played").querySelector("ol").append(...p.latest.map(([id, when, home, away, win, draw, lose, one, two]) => {
+      const came = one > two ? win : one === two ? draw : lose, hit = came === Math.max(win, draw, lose);
+      const side = (name, goals, other) => make("span", { class: goals > other ? "side won" : "side" }, make("span", {}, name), make("b", {}, String(goals)));
+      return make("li", {}, make("small", {}, `${title.get(id) || id} · ${new Date(when.length > 10 ? when : `${when}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`),
+        side(home, one, two), side(away, two, one), make("small", { class: hit ? "hit" : null }, `${one === two ? "Draw" : `${one > two ? home : away} win`} was given ${pct(came)}`));
+    }));
+    at("played").hidden = false;
+  };
+
   /* One league -------------------------------------------------------------------------------- */
   const race = (l) => {
     const some = l.season ? l.season.map((t) => [t[0], t[3]]).sort((a, b) => b[1] - a[1]) : l.cup;
@@ -130,5 +145,6 @@
   at("board-made").textContent = `${many(total, "game")} and ${many(leagues.filter((l) => l.season || l.cup).length, "title race")} in ${many(leagues.length, "league")}. Updated ${new Date(told.made).toLocaleString("en-GB", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}, in your time.`;
   draw();
   soon();
+  ended();
   at("forecasts").hidden = false;
 })();

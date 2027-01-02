@@ -49,4 +49,17 @@ def board(leagues: Path) -> list[dict]:
     return out
 
 
-__all__ = ["board"]
+LATEST = 12
+
+
+def played(record: dict) -> dict | None:
+    """The last games that were scored, the newest first, out of what :func:`tools.track.told` tells. None where there is none."""
+    rows, of = record["scored"], record["all"]
+    if not rows:
+        return None
+    return {k: of[k] for k in ("games", "right", "expected")} | {
+        "latest": [[g["league"], g["start"] or g["date"], g["home"], g["away"], *(round(x, 4) for x in g["chances"]), *g["score"]]
+                   for g in rows[: -LATEST - 1 : -1]]}  # fmt: skip
+
+
+__all__ = ["board", "played"]

@@ -6,7 +6,7 @@ from datetime import date
 import pytest
 
 from statseye.skill import Forecast
-from tools import leagues, track
+from tools import board, leagues, track
 
 NOW = "2027-01-02T04:00:00Z"
 
@@ -43,6 +43,16 @@ def after(real, folder, *ends):
             by[id][leagues.Game._fields.index(at)] = what
     (folder / "games.json").write_text(json.dumps(held), "utf-8")
     return folder
+
+
+def test_the_first_page_has_the_last_results_well_told_or_not():
+    row = dict(league="bl1", start="", home="Ash", away="Elm", chances=[0.5, 0.3, 0.2], score=[0, 1])
+    rows = [row | {"date": f"2027-01-{n:02}"} for n in range(1, 20)]
+    told = board.played({"scored": rows, "all": dict(games=19, right=0, expected=9.5, brier=[1, 1])})
+    assert (told["games"], told["right"], told["expected"]) == (19, 0, 9.5)
+    assert [r[1] for r in told["latest"]] == [f"2027-01-{n:02}" for n in range(19, 7, -1)]
+    assert told["latest"][0] == ["bl1", "2027-01-19", "Ash", "Elm", 0.5, 0.3, 0.2, 0, 1]
+    assert board.played({"scored": [], "all": {"games": 0}}) is None
 
 
 def test_only_games_that_have_not_begun_are_locked_and_a_lock_is_written_once(real, tmp_path):

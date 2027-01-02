@@ -132,7 +132,7 @@ def write(folder: Path, cache: Path = CACHE, leagues: Path | None = None,
         now = json.dumps(known, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
         files["leagues/track.json"] = now.encode()
         # The first page of the site shows all of it.
-        files["leagues/forecasts.json"] = json.dumps({"made": known["last"], "leagues": board.board(leagues)}, ensure_ascii=False,
+        files["leagues/forecasts.json"] = json.dumps({"made": known["last"], "leagues": board.board(leagues), "played": board.played(known)}, ensure_ascii=False,
                                                      separators=(",", ":"), allow_nan=False).encode()  # fmt: skip
     files |= {f"runtime/{k}": v for k, v in runtime(cache).items()}
     (folder / "runtime").mkdir(parents=True, exist_ok=True)

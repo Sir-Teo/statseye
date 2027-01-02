@@ -58,6 +58,12 @@ APP = """<section class="hero" aria-labelledby="hero-title">
 </div>
 <section id="soon" aria-labelledby="soon-title" hidden></section>
 </section>
+<section id="played" aria-labelledby="played-title" hidden>
+<h2 id="played-title">Latest results</h2>
+<p id="played-said"></p>
+<ol></ol>
+<a href="app/index.html#record">All results</a>
+</section>
 <section id="forecasts" aria-labelledby="forecasts-title" hidden>
 <h2 id="forecasts-title">All forecasts</h2>
 <p id="board-made"></p>

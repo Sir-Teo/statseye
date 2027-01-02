@@ -63,6 +63,21 @@ linear-gradient(rgba(120,170,220,.05) 1px,transparent 1px) 0 0/100% 32px,linear-
 #soon .split i{flex:0 1 0;min-width:2px;border-radius:2px;background:var(--axis)}
 #soon .split .one{background:var(--s1)}#soon .split .two{background:var(--s2)}
 @media(max-width:600px){#soon li:nth-child(n+4){display:none}}
+#played{margin:34px 0 0}
+#played h2{font-size:clamp(22px,2.4vw,27px)}
+#played p{color:var(--ink-2);margin:6px 0 0;font-size:15px}
+#played ol{list-style:none;margin:14px 0 10px;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#played li{padding:12px 14px;border:1px solid var(--grid);border-radius:8px;background:var(--surface);min-width:0}
+#played li:nth-child(n+9){display:none}
+#played small{display:block;color:var(--ink-2);font-size:13px;line-height:1.4}
+#played .side{display:flex;justify-content:space-between;gap:10px;margin-top:3px;color:var(--ink-2);font-size:15px;line-height:1.35}
+#played .side>span{min-width:0;overflow-wrap:break-word}
+#played .side+small{margin-top:6px}
+#played .won{color:var(--ink);font-weight:650}
+#played .hit{color:var(--accent)}
+#played>a{display:inline-block;padding:8px 0;font-size:15px;font-weight:600}
+@media(max-width:1000px){#played ol{grid-template-columns:repeat(2,minmax(0,1fr))}#played li:nth-child(n+7){display:none}}
+@media(max-width:600px){#played ol{grid-template-columns:minmax(0,1fr)}#played li:nth-child(n+4){display:none}}
 #forecasts{margin:34px 0 64px}
 #forecasts>h2{font-size:clamp(26px,3vw,34px)}
 #board-made,#board-said,.fine{color:var(--ink-2);margin:8px 0 0;font-size:15px}
