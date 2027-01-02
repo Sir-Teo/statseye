@@ -131,14 +131,33 @@ def test_a_single_tie_that_went_to_extra_time_was_level():
     assert {g.id: g.home_score for g in leagues.open_games(told)}["2"] == 2 and leagues.open_games(
         told
     )[0].away_score == 7
+    assert [g.after for g in leagues.open_games(told)] == ["", "", "home", ""]  # Only after a level game.
 
+
+def test_an_ice_hockey_table_has_the_points_of_overtime(tmp_path):
+    from statseye.gui import answer
+    from statseye.gui.read import read
+
+    sides = ["Ash", "Beech", "Cedar", "Elm"]
+    pairs = [(a, b) for a in sides for b in sides if a != b] * 4
+    some = [leagues.Game(f"g{n}", "", f"2026-{9 + n // 14:02}-{n % 14 * 2 + 1:02}", 2026, a, b, *(("", "") if n >= 42 else (n % 3, (n * 5) % 4)), 0, (),
+                         "away" if n < 42 and n % 3 == (n * 5) % 4 else "") for n, (a, b) in enumerate(pairs)]
+    assert any(g.after for g in some)
+    text = leagues.written(some, True)
+    rest = answer.rest(read(text.encode(), "DEL").rows)
+    told = rest.end("3-2-1-0")
+    assert sum(t["now"] for t in told["teams"]) == 3 * 42
+    assert sum(t["mean"] for t in told["teams"]) == pytest.approx(3 * 48)
+    assert sum(t["now"] for t in rest.end("3-1-0")["teams"]) == 3 * 42 - sum(bool(g.after) for g in some)
+    with pytest.raises(SystemExit, match="after_level"):
+        answer.rest(read(leagues.written(some).encode(), "DEL").rows).end("3-2-1-0")
 
 def test_a_score_that_the_source_has_wrong_is_put_right_once():
     from tools.leagues import WRONG, Game, righted
 
     (day, home, away), (was, now) = next(iter(WRONG.items()))
     g = Game("1", "", day, 2024, home, away, *was, 0, ((1, 0),))
-    assert righted(g)[6:] == (*now, 0, ())
+    assert righted(g)[6:] == (*now, 0, (), "")
     for other in (g._replace(home_score=7), g._replace(date="2024-10-03")):
         assert righted(other) == other
 

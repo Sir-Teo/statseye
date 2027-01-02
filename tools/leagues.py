@@ -44,7 +44,7 @@ RECENT = 60
 """Days of finished games that ``games.json`` tells of, so that a lock can go so long without a score."""
 OPEN = {"source": "OpenLigaDB", "license": "ODbL 1.0"}
 ENGLISH = {"source": "openfootball", "license": "CC0"}
-SOCCER, HOCKEY = {"sport": "Soccer", "points": "3-1-0"}, {"sport": "Ice hockey", "points": "3-1-0"}
+SOCCER, HOCKEY = {"sport": "Soccer", "points": "3-1-0"}, {"sport": "Ice hockey", "points": "3-2-1-0"}
 LEAGUES = {
     "bl1": {"title": "Bundesliga", **OPEN, **SOCCER},
     "pl": {"title": "Premier League", **OPEN, **SOCCER},
@@ -68,7 +68,7 @@ LEAGUES = {
     "nfl": {"title": "NFL", "source": "nflverse", "license": "CC BY 4.0", "sport": "American football",
             "points": "2-1-0", "regular": 17},
     "del": {"title": "DEL", **OPEN, **HOCKEY, "regular": 52, "note":
-            "Scores are those after 60 minutes. The table leaves out the extra point for a win after that."},
+            "Scores and chances are for 60 minutes. A win after that gives two points and a loss one. To come, each side is as likely to win it."},
 }  # fmt: skip
 """``table`` is false where no season with one table is being played. ``regular`` is how many games each side
 has in the table, where the source has the play-offs in the same season. ``once`` is for a cup of single games, and
@@ -171,6 +171,8 @@ class Game(NamedTuple):
     neutral: int = 0
     stages: tuple[tuple[int, int], ...] = ()
     """The score at half-time, or after each period but the last."""
+    after: str = ""
+    """Who won after a level game, home or away, where that gives points."""
 
 
 def nfl_games(text: str, since: int) -> list[Game]:
@@ -218,9 +220,11 @@ def open_games(seasons: dict[int, list[dict]], once: bool = False) -> list[Game]
                    for x, y in zip(one, two, strict=True)):  # fmt: skip
                 stages = ()  # Nobody loses a goal, so one of these was entered wrong.
             home, away = (names[m[t]["teamId"]] for t in ("team1", "team2"))
+            later = [x > y for kind, _, x, y in told if kind in ("AfterExtraTime", "AfterPenalties") and x != y]
+            after = ("home" if later[0] else "away") if len(set(later)) == 1 and end != ("", "") and end[0] == end[1] else ""
             if home != away:
                 out.append(Game(str(m["matchID"]), m.get("matchDateTimeUTC") or "", m["matchDateTime"][:10],
-                                year, home, away, *end, 0, stages))  # fmt: skip
+                                year, home, away, *end, 0, stages, after))  # fmt: skip
     return sorted(out, key=lambda g: g[2:6])
 
 
@@ -288,11 +292,12 @@ def tidy(games: list[Game], today: date) -> tuple[list[Game], int] | None:
     return sorted(once.values(), key=lambda g: g[2:6]), len(over)
 
 
-def written(games: Iterable[Game]) -> str:
+def written(games: Iterable[Game], after: bool = False) -> str:
+    """The games as a file, with who won ``after`` a level game where that is asked for."""
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\n")
-    writer.writerow(FIELDS)
-    writer.writerows(g[2:9] for g in games)
+    writer.writerow((*FIELDS, "after_level") if after else FIELDS)
+    writer.writerows((*g[2:9], g.after) if after else g[2:9] for g in games)
     return out.getvalue()
 
 
@@ -428,7 +433,7 @@ def save(folder: Path, got: dict[str, tuple[list[Game], int]], today: date,
     """Write the files of the leagues, and what was learned of each. Gives what the page shows of them.
     With ``homes`` the European cups are learned from them too."""
     folder.mkdir(parents=True, exist_ok=True)
-    files = {k: written(games) for k, (games, _) in got.items()}
+    files = {k: written(games, LEAGUES[k]["points"].count("-") == 3) for k, (games, _) in got.items()}
     for league, text in files.items():
         (folder / f"{league}.csv").write_text(text, encoding="utf-8", newline="")
     more = {}

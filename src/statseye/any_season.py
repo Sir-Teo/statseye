@@ -81,6 +81,21 @@ def worth(points):
     return found
 
 
+def worth_after(points):
+    """As :func:`worth`, and what a win after a level game gives on top: 3-2-1-0 is for a win, a win and a loss after
+    extra time or penalties, and a loss."""
+    parts = points.split("-")
+    if len(parts) != 4:
+        return worth(points), 0.0
+    try:
+        win, after, level, lose = map(float, parts)
+    except ValueError:
+        raise SystemExit("write points as 3-1-0, or as 3-2-1-0 where there is extra time") from None
+    if not win >= after >= level >= lose:
+        raise SystemExit("with four numbers the first is for a win and none is more than the one before it")
+    return [win, level, lose], after - level
+
+
 def _target(pending):
     """One competition and one season with games to come."""
     if not pending:

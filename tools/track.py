@@ -30,6 +30,7 @@ from pathlib import Path
 from statistics import mean
 
 from statseye import any_sport
+from statseye.any_season import worth_after
 from statseye.gui.answer import _day
 from statseye.midgame import chances
 from statseye.skill import Forecast
@@ -48,12 +49,16 @@ ENOUGH = 100
 """Games before anything is said of how good the chances were."""
 
 
+OLD = "3-1-0"
+"""The rule of ice hockey in the locks that do not tell theirs."""
+
+
 def _begun(game: dict, now: str) -> bool:
     return game["start"] <= now if game["start"] else game["date"] <= now[:10]
 
 
 def _games(leagues: Path) -> dict[str, dict[str, dict]]:
-    names = "id", "start", "date", "season", "home", "away", "home_score", "away_score", "neutral", "stages"
+    names = "id", "start", "date", "season", "home", "away", "home_score", "away_score", "neutral", "stages", "after"
     told = json.loads((leagues / "games.json").read_text("utf-8"))
     return {k: {g[0]: dict(zip(names, g, strict=True)) for g in some} for k, some in told.items()}
 
@@ -86,6 +91,7 @@ def lock(leagues: Path, now: str) -> dict:
         if "rest" in league["learned"]:
             end = _kept(leagues / f"{name}-rest.bin").end(league["points"])
             held["season"] = {t["name"]: [round(t["mean"], 2), round(t["places"][0], 4)] for t in end["teams"]}
+            held["rule"] = league["points"]
         if some:
             out[name] = held
     return {"locked": now, "leagues": out}
@@ -129,14 +135,15 @@ def results(locks: list[dict], had: dict, leagues: Path) -> dict:
     return {k: dict(sorted(v.items())) for k, v in sorted(out.items())}
 
 
-def _table(games: list[dict], points: list[float]) -> dict[str, list[float]]:
-    """Points, the sum of the margins and the games of each side."""
+def _table(games: list[dict], rule: str) -> dict[str, list[float]]:
+    """Points by a rule such as 3-1-0 or 3-2-1-0, the sum of the margins and the games of each side."""
+    points, extra = worth_after(rule)
     out = defaultdict(lambda: [0.0, 0, 0])
     for g in games:
         margin = int(g["home_score"]) - int(g["away_score"])
-        for side, by in ((g["home"], margin), (g["away"], -margin)):
+        for side, by, way in ((g["home"], margin, "home"), (g["away"], -margin, "away")):
             row = out[side]
-            row[0] += points[0 if by > 0 else 1 if by == 0 else 2]
+            row[0] += points[0 if by > 0 else 1 if by == 0 else 2] + (extra if by == 0 and g.get("after_level") == way else 0)
             row[1] += by
             row[2] += 1
     return dict(out)
@@ -162,7 +169,8 @@ def monthly(locks: list[dict]) -> dict[tuple[str, str], list[dict]]:
         for league, held in one["leagues"].items():
             if "season" in held:
                 season = f"{season_of(datetime.strptime(one['locked'], WHEN).date())}"
-                out[league, season].setdefault(one["locked"][:7], {"locked": one["locked"], "sides": held["season"]})
+                out[league, season].setdefault(one["locked"][:7], {"locked": one["locked"], "sides": held["season"]}
+                                                | ({"rule": held["rule"]} if "rule" in held else {}))
     return {k: list(v.values()) for k, v in out.items()}
 
 
@@ -171,7 +179,8 @@ def finals(locks: list[dict], had: dict, leagues: Path) -> dict:
 
     A season is over when none of its games is left and all sides have played as many. Where one is missing that is
     not so, and it waits. Play-offs count for nothing here: a side's first games up to ``regular`` make the table. With each
-    table stands what every side would have come to at the pace it had at each lock that counts."""
+    table stands what every side would have come to at the pace it had at each lock that counts. A lock is held to the rule for
+    points it was made by: those before one was written down left out what a win after a level game gives."""
     out = {k: dict(v) for k, v in had.items()}
     told = {x["id"]: x for x in json.loads((leagues / "leagues.json").read_text("utf-8"))}
     for (league, season), some in monthly(locks).items():
@@ -182,20 +191,23 @@ def finals(locks: list[dict], had: dict, leagues: Path) -> dict:
         games = _regular(games, told[league].get("regular", math.inf))
         if not games or any(g["home_score"] == "" for g in games):
             continue
-        points = [float(x) for x in told[league]["points"].split("-")]
-        table = _table(games, points)
+        rule = told[league]["points"]
+        table = _table(games, rule)
         if {row[2] for row in table.values()} != {told[league].get("regular", max(row[2] for row in table.values()))}:
             continue
         paces = {}
         for one in some:
-            then = _table([g for g in games if g["date"] < one["locked"][:10]], points)
+            own = one.get("rule") or (OLD if rule.count("-") == 3 else rule)
+            then, last = _table([g for g in games if g["date"] < one["locked"][:10]], own), _table(games, own)
             played = sum(row[2] for row in then.values())
             usual = sum(row[0] for row in then.values()) / played if played else None
             if usual is not None:
                 paces[one["locked"]] = {
                     "first": _order(then)[0],
                     "points": {s: round(then[s][0] + (row[2] - then[s][2]) * then[s][0] / then[s][2], 2) if s in then
-                               else round(usual * row[2], 2) for s, row in table.items()}}  # fmt: skip
+                               else round(usual * row[2], 2) for s, row in last.items()}}  # fmt: skip
+                if own != rule:
+                    paces[one["locked"]]["table"] = {s: last[s][:2] for s in _order(last)}
         out.setdefault(league, {})[season] = {"ended": max(g["date"] for g in games), "pace": paces,
                                               "table": {s: table[s][:2] for s in _order(table)}}  # fmt: skip
     return {k: dict(sorted(v.items())) for k, v in sorted(out.items())}
@@ -217,7 +229,9 @@ def seasons(locks: list[dict], ends: dict) -> dict:
             if one["sides"].keys() != table.keys() or one["locked"] not in end["pace"]:
                 done.append(dict(league=league, season=season, locked=one["locked"], lost=True))
                 continue
-            first, pace = next(iter(table)), end["pace"][one["locked"]]
+            pace = end["pace"][one["locked"]]
+            table = pace.get("table", end["table"])
+            first = next(iter(table))
             done.append(dict(
                 league=league, season=season, locked=one["locked"], first=first, chance=one["sides"][first][1],
                 likeliest=max(one["sides"], key=lambda s: one["sides"][s][1]), leader=pace["first"],

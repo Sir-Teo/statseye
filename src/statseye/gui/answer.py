@@ -515,6 +515,8 @@ class Rest:
     groups: list[list[str]]
     decided: bool = False
     """Whether somebody always wins."""
+    after: dict[str, int] | None = None
+    """Who won after a level game, by its event: 1 for the home side and -1 for the other. None where the file does not say."""
 
     def fixtures(self) -> list[Contest]:
         """The games to come in the order in which they are numbered."""
@@ -523,9 +525,11 @@ class Rest:
     def end(self, points: str, chosen: str = "") -> dict:
         """The table at the end, as ``statseye season`` tells it. ``chosen`` may say how games to come end,
         as ``3:1,7:0,8:-1``: the home side wins game 3, 7 is level and the away side wins 8."""
-        worth = any_season.worth(points)
-        if not all(map(isfinite, worth)):
+        worth, extra = any_season.worth_after(points)
+        if not all(map(isfinite, (*worth, extra))):
             raise SystemExit("points are ordinary numbers, such as 3-1-0")
+        if extra and self.after is None:
+            raise SystemExit("for four numbers the file has to say in a column after_level who won after a level game: home or away")
         games = self.fixtures()
         try:
             picks = {int(n): int(r) for n, r in (x.split(":") for x in chosen.split(",") if x)}
@@ -535,7 +539,7 @@ class Rest:
         except (ValueError, IndexError):
             raise SystemExit("There is no such result to choose") from None
         end = play_out(self.past, self.coming, self.found, points=worth, wider=self.wider,
-                       settle=settler(self.past, self.found, self.decided), chosen=by)
+                       settle=settler(self.past, self.found, self.decided), chosen=by, bonus=extra, after=self.after)
         chance = {t: [float((end.places[:, i] == k + 1).mean()) for k in range(len(end.teams))]
                   for i, t in enumerate(end.teams)}  # fmt: skip
         teams = []
@@ -570,7 +574,16 @@ def rest(rows: list[dict], about: str = "", tell: Tell = _quiet) -> Rest:
                          "Ask for the games to come instead")  # fmt: skip
     tell("Looking at how unsure strengths were in the past")
     return Rest(past, coming, about, found, widen(past, found.settings),
-                any_season.meet(past, coming), any_sport.decided(duels.as_scores(rows)))  # fmt: skip
+                any_season.meet(past, coming), any_sport.decided(duels.as_scores(rows)), _after(rows, past))  # fmt: skip
+
+
+def _after(rows: list[dict], past: list[Played]) -> dict[str, int] | None:
+    """Who won after a level game, as the column ``after_level`` says. None without one."""
+    if not any("after_level" in r for r in rows):
+        return None
+    ways = {"home": 1, "away": -1}
+    said = {(r["date"], r["home"], r["away"]): ways.get((r.get("after_level") or "").strip().lower()) for r in rows}
+    return {g.contest.event: won for g in past if g.margin == 0 and (won := said.get((_day(g.contest.at), *any_sport.names(g.contest))))}
 
 
 # A cup.

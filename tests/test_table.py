@@ -9,6 +9,7 @@ pytest.importorskip("numpy")
 
 import numpy as np
 
+from statseye import any_season
 from statseye.adapt import Played, fit
 from statseye.doubt import Wider
 from statseye.skill import Contest
@@ -62,6 +63,33 @@ def test_every_season_shares_out_all_places_and_points(played):
         assert each.min() < 3 * len(coming) and each.max() <= 3 * len(coming)
     else:
         assert (end.totals.sum(1) == len(past) - 120 + len(coming)).all()
+
+
+def test_who_wins_after_a_level_game_gets_the_extra_point():
+    games = season(draws=True)
+    past, coming = games[:140], [g.contest for g in games[140:]]
+    found, level = fit(past), [g for g in past if g.contest.season == "2" and g.margin == 0]
+    assert len(level) > 1
+    after = {g.contest.event: -1 if n else 1 for n, g in enumerate(level)}
+    plain = play_out(past, coming, found, points=(3, 1, 0), times=2000)
+    end = play_out(past, coming, found, points=(3, 1, 0), times=2000, bonus=1.0, after=after)
+    more = dict.fromkeys(plain.teams, 0)
+    for n, g in enumerate(level):
+        more[next(iter(g.contest.away if n else g.contest.home)).removeprefix("team:")] += 1
+    assert end.now == {t: plain.now[t] + more[t] for t in plain.teams}
+    # Each game shares out three points, so every season has as many.
+    begun = sum(g.contest.season == "2" for g in past)
+    assert np.allclose(end.totals.sum(1), 3 * (begun + len(coming)))
+    assert plain.totals.sum(1).max() <= 3 * (begun + len(coming)) and plain.totals.sum(1).min() < 3 * (begun + len(coming))
+    told = play_out(past, coming, found, points=(3, 1, 0), times=2000, chosen={coming[0].event: 0}, bonus=1.0, after=after)
+    assert np.allclose(told.totals.sum(1), 3 * (begun + len(coming)))
+
+
+def test_points_may_tell_of_a_win_after_extra_time():
+    assert any_season.worth_after("3-2-1-0") == ([3, 1, 0], 1) and any_season.worth_after("3-1-0") == ([3, 1, 0], 0)
+    for wrong in ("3-1-2-0", "3-2-1-x", "3-2", "3-2-1-0-0"):
+        with pytest.raises(SystemExit):
+            any_season.worth_after(wrong)
 
 
 def test_the_next_game_goes_as_the_filter_tells(played):

@@ -3062,9 +3062,10 @@
       own.replaceChildren(el("label", { for: id }, "Win, level, loss"), el("input", { type: "text", id, value: open.points, placeholder: "3-1-0", inputmode: "text", onfocus: (e) => e.target.select(), onchange: (e) => { open.points = e.target.value.trim(); ask(); } }));
       own.querySelector("input").value = open.points;
     };
-    const known = RULES.some(([v]) => v === open.points);
+    const rules = open.points === "3-2-1-0" ? [...RULES, ["3-2-1-0", "3 for a win, 2 after extra time"]] : RULES;
+    const known = rules.some(([v]) => v === open.points);
     const tools = open.real && some.length < 2 && known ? "" : el("div", { class: "tools" },   /* The rule of a real league is known. */
-      chooser("Points", recorded ? RULES : [...RULES, ["own", "Another rule"]], known ? open.points : "own", (v) => { if (v === "own") { typed(); own.hidden = false; own.querySelector("input").focus(); } else { own.hidden = true; open.points = v; ask(); } }),
+      chooser("Points", recorded ? rules : [...rules, ["own", "Another rule"]], known ? open.points : "own", (v) => { if (v === "own") { typed(); own.hidden = false; own.querySelector("input").focus(); } else { own.hidden = true; open.points = v; ask(); } }),
       own, some.length > 1 ? chooser("Competition", some.map((c) => [c, c]), open.league, (v) => { open.league = v; ask(); }) : null);
     own.hidden = known;
     if (!known) typed();

@@ -77,7 +77,8 @@ class End:
 def play_out(past: Iterable[Played], coming: Iterable[Contest], found: Fitted, *,
              points: Sequence[float] = (1, 0, 0), wider: Wider | None = None, times: int = 10_000,
              seed: int = 1, settle: Callable[[Contest, Forecast], Forecast] | None = None,
-             chosen: Mapping[str, int] | None = None) -> End:
+             chosen: Mapping[str, int] | None = None, bonus: float = 0.0,
+             after: Mapping[str, int] | None = None) -> End:
     """Play out the games ``coming``, which are of one season, on top of those of it in ``past``.
 
     ``points`` are for a win, a level game and a loss. ``found`` is what ``statseye.adapt.fit`` found from
@@ -87,7 +88,10 @@ def play_out(past: Iterable[Played], coming: Iterable[Contest], found: Fitted, *
 
     ``chosen`` says how some of the games to come end, by their event: 1 where the home side wins, 0 where
     it is level and -1 where the away side wins. The seasons told are then those in which these games end
-    so. That gives the points, and it also tells of the sides: whoever wins a game is likelier to be good."""
+    so. That gives the points, and it also tells of the sides: whoever wins a game is likelier to be good.
+
+    ``bonus`` is what the side gets on top that wins after a level game, in extra time or by penalties. ``after`` says
+    who did in past games, by their event: 1 for the home side and -1 for the other. To come, each is as likely to."""
     past, coming = list(past), sorted(coming, key=lambda c: (c.at, c.event))
     if len({(c.season, c.where) for c in coming}) != 1:
         raise ValueError("give the games to come of one season and one competition")
@@ -116,6 +120,8 @@ def play_out(past: Iterable[Played], coming: Iterable[Contest], found: Fitted, *
         a, b = (place[_name(side)] for side in (g.contest.home, g.contest.away))
         one, two = (win, lose) if g.margin > 0 else (lose, win) if g.margin < 0 else (level, level)
         now[a], now[b] = now[a] + one, now[b] + two
+        if bonus and g.margin == 0 and (won := (after or {}).get(g.contest.event)):
+            now[a if won > 0 else b] += bonus
         gaps[a], gaps[b] = gaps[a] + g.margin, gaps[b] - g.margin
     wider = learn(past, s) if wider is None else wider
     model = found.model()
@@ -157,6 +163,9 @@ def play_out(past: Iterable[Played], coming: Iterable[Contest], found: Fitted, *
             totals[:, i] += np.where(came == way, win, np.where(came == 0, level, lose))
             sums[:, i] += way * np.where(came == 0, 0.0, margin)
             left[teams[i]] += 1
+        if bonus:
+            winner = np.where(rng.random(times) < 0.5, a, b)
+            totals[np.arange(times), winner] += bonus * (came == 0)
     worth = 1.0
     if chosen:
         share = np.exp(weigh - weigh.max())

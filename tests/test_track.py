@@ -189,7 +189,7 @@ def test_sources_are_read_and_joined():
         match(4, 1, 3, [end], over=False),
     ]})  # fmt: skip
     by = {g.id: g for g in rows}
-    assert by["1"][6:] == (2, 1, 0, ((1, 0),)) and by["1"].away == "T2"
+    assert by["1"][6:] == (2, 1, 0, ((1, 0),), "") and by["1"].away == "T2"
     assert by["2"].home_score == "" and by["4"].home_score == ""  # Two ends, and none yet.
     assert by["3"][6:] == (2, 1, 0, ())
     told = {"matches": [dict(date="2025-08-16", team1="Aston Villa FC", team2="Arsenal FC", score={"ft": [1, 2], "ht": [0, 1]}),
@@ -249,9 +249,31 @@ def test_a_season_is_scored_by_the_first_lock_of_each_month_once_it_is_over(tmp_
     assert first["off"][0] == round(sum(abs(9 - p) for p, _ in table.values()) / 4, 2)
     # Eleven games were over: the two of the last one had five, and go on to six.
     pace = ends["bl1"]["2026"]["pace"]["2027-01-02T01:00:00Z"]["points"]
-    before = track._table([dict(home=a, away=b, home_score=x, away_score=y) for _, a, b, x, y in season_rows()[:-1]], [3, 1, 0])
+    before = track._table([dict(home=a, away=b, home_score=x, away_score=y) for _, a, b, x, y in season_rows()[:-1]], "3-1-0")
     assert pace == {s: pytest.approx(p * 6 / n, abs=0.01) for s, (p, _, n) in before.items()}
     assert track.finals(locks, ends, open_) == ends  # What is known stays.
+
+
+def test_a_season_is_held_to_the_rule_it_was_locked_by(tmp_path):
+    rows = [dict(home="Ash", away="Elm", home_score=2, away_score=2, after_level="away"), dict(home="Elm", away="Ash", home_score=3, away_score=3, after_level="")]
+    assert track._table(rows, "3-1-0") == {"Ash": [2, 0, 2], "Elm": [2, 0, 2]}
+    assert track._table(rows, "3-2-1-0") == {"Ash": [2, 0, 2], "Elm": [3, 0, 2]}
+    old, new = told_season("2027-01-02T01:00:00Z", Ash=0.6, Elm=0.4), told_season("2027-02-01T01:00:00Z", Ash=0.6, Elm=0.4)
+    new["leagues"]["bl1"]["rule"] = "3-2-1-0"
+    folder = finished(tmp_path / "a", [[d, a, b, 1, 1] if n % 4 == 1 else [d, a, b, x, y] for n, (d, a, b, x, y) in enumerate(season_rows())])
+    lines = (folder / "bl1.csv").read_text("utf-8").splitlines()
+    cells = [line.split(",") for line in lines[1:]]
+    at = lines[0].split(",").index
+    body = [",".join([*c, "away" if c[at("home_score")] == c[at("away_score")] else ""]) for c in cells]
+    (folder / "bl1.csv").write_text("\n".join([lines[0] + ",after_level", *body]) + "\n", "utf-8")
+    told = json.loads((folder / "leagues.json").read_text("utf-8"))
+    (folder / "leagues.json").write_text(json.dumps([x | {"points": "3-2-1-0"} for x in told]), "utf-8")
+    end = track.finals([old, new], {}, folder)["bl1"]["2026"]
+    assert sum(p for p, _ in end["table"].values()) == 3 * len(cells)
+    assert sum(p for p, _ in end["pace"][old["locked"]]["table"].values()) < 3 * len(cells) and "table" not in end["pace"][new["locked"]]
+    one, two = track.seasons([old, new], {"bl1": {"2026": end}})["scored"]
+    assert one["off"][0] == round(sum(abs(9 - p) for p, _ in end["pace"][old["locked"]]["table"].values()) / 4, 2)
+    assert two["off"][0] == round(sum(abs(9 - p) for p, _ in end["table"].values()) / 4, 2)
 
 
 def test_play_offs_are_no_part_of_a_season_and_a_missing_game_makes_it_wait(tmp_path):

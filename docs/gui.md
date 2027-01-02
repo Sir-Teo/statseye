@@ -101,7 +101,7 @@ If your column has another name, choose **Result column** and **How to rank resu
 | [**Track forecasts**](#track-forecasts) | Save four predictions per fixture and score them later | `statseye save-round` and `statseye score-rounds` |
 | **Strengths** | Team ratings and estimated ranges | See [`strengths()`](skill.md) in the Python API |
 | **Cup** | Who wins a knockout between any 2 to 32 sides | | For the DFB-Pokal it opens **as it stands**: from the ties that are set, at the ground of the side named first. Later rounds are drawn anew each time and the final is on neutral ground. Where a round is not drawn yet, or a level game leaves open who went through, it starts with a cup between the strongest sides instead. The Champions League and the Europa League are played out from their league phase, and later from the ties as they are drawn: play-offs, ties of two games and the final. That was [checked on three past cups](../research/europe/README.md#who-wins-the-cup).
-| **Rest of the season** | Final points and the chance of each finishing position | `statseye season games.csv 3-1-0` |
+| **Rest of the season** | Final points and the chance of each finishing position. In ice hockey `3-2-1-0` counts a win after extra time, which a column `after_level` tells with `home` or `away` | `statseye season games.csv 3-1-0` |
 | **Events** or **Races** | Win, top-three and non-finish probabilities, plus expected place | `statseye race results.csv` |
 | [**Check forecasts**](#check-forecasts) | Accuracy on past games and events | Browser only |
 
