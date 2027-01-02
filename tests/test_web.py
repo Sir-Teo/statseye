@@ -545,6 +545,8 @@ def test_the_first_page_tells_all_leagues_and_all_forecasts(served, site, browse
     assert rows.count() == 5 and games[0][1] in rows.first.inner_text()
     fits = "document.documentElement.scrollWidth <= innerWidth"
     assert page.evaluate(fits)
+    soon = page.locator("#soon li")
+    assert soon.count() == 3 and games[0][1] in page.locator("#soon").inner_text()
     cards.first.get_by_role("button", name=f"All {len(games)} games").click()
     assert rows.count() == len(games)
     cards.first.get_by_role("button", name="Whole table").click()
@@ -571,6 +573,26 @@ def test_the_first_page_tells_all_leagues_and_all_forecasts(served, site, browse
     page.locator(".soon").get_by_role("button", name="Lions").click()
     page.get_by_role("tab", name="Games to come").wait_for()
     assert page.locator("h1").inner_text() == "NFL"
+
+
+@BROWSER
+def test_a_game_on_the_first_page_opens_in_the_program(served, site, browser):
+    (here, _), _ = served
+    game = json.loads((site / "app/leagues/forecasts.json").read_text("utf-8"))["leagues"][0]["games"][2]
+    page, errors = browser.new_page(), []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.clock.set_fixed_time(f"{game[0][:10]}T00:00:00Z")
+    page.goto(here)
+    page.locator(".coming a").filter(has_text=game[1]).filter(has_text=game[2]).first.click()
+    page.locator("#tab-game[aria-selected=true]").wait_for()
+    page.locator(".view").get_by_text(game[1]).first.wait_for()
+    assert game[2] in page.locator(".view").inner_text() and "#bl1/" in page.url
+    page.reload()
+    page.locator("#tab-game[aria-selected=true]").wait_for()
+    page.goto(here + "app/index.html#bl1/2001-01-01/No/Such")  # It opens the league alone.
+    page.locator("#tab-coming[aria-selected=true]").wait_for()
+    page.locator(".matchup").first.wait_for()
+    assert not errors
 
 
 @BROWSER

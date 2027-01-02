@@ -18,7 +18,7 @@
   const now = Date.now();
   const leagues = told.leagues.map((l) => Object.assign(l, { level: l.games.some((g) => g[4] > 0.02), games: l.games.map(([when, home, away, win, draw, lose, onward]) => {
     const timed = when.length > 10, time = new Date(timed ? when : `${when}T23:59:00`);
-    return { league: l, time, timed, home, away, chances: [win, draw, lose], onward, seek: plain(`${home} ${away}`), day: time.toLocaleDateString("en-CA") };
+    return { league: l, date: when.slice(0, 10), time, timed, home, away, chances: [win, draw, lose], onward, seek: plain(`${home} ${away}`), day: time.toLocaleDateString("en-CA") };
   }).filter((g) => g.time > now).sort((a, b) => a.time - b.time) }));
   const total = leagues.reduce((n, l) => n + l.games.length, 0);
   const day = (g, long) => {
@@ -27,11 +27,13 @@
     return ahead === 0 ? `Today, ${date}` : ahead === 1 ? `Tomorrow, ${date}` : date;
   };
 
+  const link = (g) => `app/index.html#${[g.league.id, g.date, g.home, g.away].map(encodeURIComponent).join("/")}`;
+
   /* Games ------------------------------------------------------------------------------------- */
   const row = (g) => {
     const best = Math.max(...g.chances), cell = (p) => make("td", { class: p === best ? "best" : null }, pct(p));
     return make("tr", {}, make("td", { class: "at" }, g.timed ? g.time.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : ""),
-      make("th", { scope: "row" }, make("span", { class: g.chances[0] === best ? "best" : null }, g.home), make("span", { class: "versus" }, " against "), make("span", { class: g.chances[2] === best ? "best" : null }, g.away),
+      make("th", { scope: "row" }, make("a", { href: link(g) }, make("span", { class: g.chances[0] === best ? "best" : null }, g.home), make("span", { class: "versus" }, " against "), make("span", { class: g.chances[2] === best ? "best" : null }, g.away)),
         g.onward === undefined ? null : make("small", {}, `Goes through: ${g.onward >= 0.5 ? g.home : g.away} ${pct(Math.max(g.onward, 1 - g.onward))}`)),
       cell(g.chances[0]), g.league.level ? cell(g.chances[1]) : make("td", { class: "none" }, "–"), cell(g.chances[2]));
   };
@@ -44,6 +46,21 @@
       body.push(row(g));
     }
     return make("table", { class: "coming", "aria-label": label }, make("thead", {}, make("tr", {}, make("td", {}), make("td", {}), ...["Home", "Draw", "Away"].map((t) => make("th", { scope: "col" }, t)))), make("tbody", {}, body));
+  };
+
+  /* The next game of each league, at the top of the page. */
+  const soon = () => {
+    const next = leagues.filter((l) => l.games.length).map((l) => l.games[0]).sort((a, b) => a.time - b.time).slice(0, 4);
+    if (!next.length) return;
+    at("soon").append(make("h2", { id: "soon-title" }, "Next up"), make("ol", {}, next.map((g) => {
+      const [win, draw, lose] = g.chances, parts = g.league.level ? [win, draw, lose] : [win, lose];
+      const bar = make("span", { class: "split", "aria-hidden": "true" }, parts.map((p, i) => { const part = make("i", { class: i === 0 ? "one" : i === parts.length - 1 ? "two" : null }); part.style.flexGrow = String(p); return part; }));
+      return make("li", {}, make("a", { href: link(g) },
+        make("small", {}, `${g.league.title} · ${day(g).split(",")[0]}${g.timed ? ` · ${g.time.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : ""}`),
+        make("span", { class: "side" }, make("span", {}, g.home), make("b", {}, pct(win))), make("span", { class: "side" }, make("span", {}, g.away), make("b", {}, pct(lose))), bar,
+        g.league.level ? make("small", {}, `Draw ${pct(draw)}`) : null));
+    })));
+    at("soon").hidden = false;
   };
 
   /* One league -------------------------------------------------------------------------------- */
@@ -112,5 +129,6 @@
   at("board-seek").addEventListener("input", (e) => { seek = plain(e.target.value.trim()); draw(); });
   at("board-made").textContent = `${many(total, "game")} and ${many(leagues.filter((l) => l.season || l.cup).length, "title race")} in ${many(leagues.length, "league")}. Updated ${new Date(told.made).toLocaleString("en-GB", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}, in your time.`;
   draw();
+  soon();
   at("forecasts").hidden = false;
 })();

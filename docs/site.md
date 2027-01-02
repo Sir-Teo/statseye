@@ -43,6 +43,9 @@ python -m tools.build_site --into "$preview/statseye" --app --leagues "$preview/
 | [International results](https://github.com/martj42/international_results) | CC0 | National teams |
 | [nflverse](https://github.com/nflverse/nflverse-data) | CC BY 4.0 | NFL |
 
+A link to one game is the page of the app with the league, the day and the two sides after `#`, as in
+`app/index.html#pl/2027-01-02/Arsenal/Fulham`. The games on the first page have such links. Once a game is over, its link opens the league.
+
 OpenLigaDB is kept by volunteers, and a few of its scores are wrong. `python -m tools.compare` holds the leagues that
 openfootball has too against it. Scores known to be wrong are put right in `tools/leagues.py`, and one that lists more
 goals than it counts is counted again. The leagues that openfootball does not have have no such second look.

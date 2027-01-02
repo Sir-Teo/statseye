@@ -51,9 +51,12 @@ BACK = """<footer class="mast" style="border:0;padding-bottom:40px">
 </footer>"""
 """The way back from the demo, which the program's own page does not need."""
 APP = """<section class="hero" aria-labelledby="hero-title">
+<div>
 <h1 id="hero-title">Who wins next?</h1>
 <p>Every league, every game to come and every title race, forecast on one page.</p>
 <p class="ways"><a class="button" href="app/index.html">Open StatsEye</a> <a href="app/index.html#picks">Play against it</a> <a href="app/index.html#record">See its track record</a></p>
+</div>
+<section id="soon" aria-labelledby="soon-title" hidden></section>
 </section>
 <section id="forecasts" aria-labelledby="forecasts-title" hidden>
 <h2 id="forecasts-title">All forecasts</h2>

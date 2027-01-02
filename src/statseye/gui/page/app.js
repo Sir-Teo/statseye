@@ -255,7 +255,15 @@
             el("span", {}, `${title === OTHERS ? `${l.sport} · ` : ""}Results through ${brief(l.through)}`)))))]),
       el("p", { class: "small gap" }, `Scores from ${listed([...new Set(some.map((l) => `${l.source} (${l.license})`))])}.`)];
   }
-  async function openLeague(l, note, first) {
+  /* A link to one game of a league: its day and the two sides after the league, each put as a part of an address. */
+  const gameOf = (wish) => {
+    try {
+      const [id, date, home, away] = wish.split("/").map(decodeURIComponent);
+      const league = away && begin.leagues?.find((l) => l.id === id);
+      return league ? { league, game: { date, home, away, link: wish } } : null;
+    } catch { return null; }
+  };
+  async function openLeague(l, note, first, wanted) {
     const mine = ++turn;
     reading(note, l.title);
     try {
@@ -269,7 +277,7 @@
           if (kept.ok) await program.known(told.file, what, await kept.blob());
         } catch (why) { console.warn(why); }
       }));
-      if (mine === turn) show({ ...told, real: l }, first);
+      if (mine === turn) show({ ...told, real: l, wanted }, first);
     } catch (why) { if (mine === turn) toldLeague(note, why); }
   }
   const toldLeague = (note, why) => told(note, why instanceof Refused ? why : new Refused({ refused: "The league could not be loaded. Check your connection and try again." }));
@@ -1513,6 +1521,10 @@
   function viewComing() {
     const box = el("div", {}), tools = el("div", { class: "tools" }, competition(() => ask()));
     const ask = () => answer(box, "coming", { about: open.about }, (t) => {
+      const wanted = open.wanted;
+      open.wanted = null;
+      const asked = wanted && t.games.find((g) => g.date.slice(0, 10) === wanted.date && g.home === wanted.home && g.away === wanted.away);
+      if (asked) { open.chosen = { about: open.about, n: String(asked.n) }; address(wanted.link); open.pick("game"); return; }
       const level = t.games.some((g) => g.level !== null), two = new Set(t.games.map((g) => g.about)).size > 1;
       const neutral = t.games.some((g) => g.neutral);
       const mixed = neutral && t.games.some((g) => !g.neutral);
@@ -3441,7 +3453,7 @@
     else return false;
     return true;
   }
-  addEventListener("hashchange", () => { const wish = location.hash.slice(1); if (!begin || recorded) return; if (wish.startsWith(LINKED)) openLinked(wish.slice(LINKED.length)); else if (begin.leagues) elsewhere(wish); });
+  addEventListener("hashchange", () => { const wish = location.hash.slice(1); if (!begin || recorded) return; if (wish.startsWith(LINKED)) openLinked(wish.slice(LINKED.length)); else if (begin.leagues && !elsewhere(wish)) { const one = gameOf(wish); if (one) { showStart(null, true); openLeague(one.league, main.querySelector(".note"), true, one.game); } } });
   addEventListener("dragover", (e) => e.preventDefault());
   addEventListener("drop", (e) => {   /* The browser would open the file in place of the page. */
     e.preventDefault();
@@ -3468,8 +3480,8 @@
     if (!recorded && wish === "mine") return showLeague();
     if (!recorded && wish.startsWith(LINKED)) return openLinked(wish.slice(LINKED.length));
     if (begin.leagues && elsewhere(wish)) return;
-    const league = (begin.leagues || []).find((l) => l.id === wish);
-    if (league) { showStart(null, true); return openLeague(league, main.querySelector(".note"), true); }
+    const one = gameOf(wish), league = one ? one.league : (begin.leagues || []).find((l) => l.id === wish);
+    if (league) { showStart(null, true); return openLeague(league, main.querySelector(".note"), true, one?.game); }
     if (begin.samples.some((s) => s.id === wish)) return openSample(wish, main, true);
     const first = /^[0-9a-f]{16}$/.test(wish) ? wish : begin.first && begin.first.file;
     if (first && !recorded) {
