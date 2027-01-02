@@ -20,7 +20,7 @@ def told(given):
     """For each side: its chances to end first, in the first four and in the last three, whether it did, and whether its range held."""
     league, year, day, rows = given
     order, points = table([r for r in rows if r["season"] == str(year)])
-    known = [r if r["date"] < day else r | dict(home_score="", away_score="") for r in rows]
+    known = [r if r["date"] < day or r["season"] != str(year) else r | dict(home_score="", away_score="") for r in rows]
     out = []
     for t in answer.rest(known).end("3-1-0")["teams"]:
         p, at = t["places"], order.index(t["name"])
