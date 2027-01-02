@@ -145,3 +145,67 @@ def test_a_source_that_has_stopped_is_left_out_and_a_lost_game_is_counted():
     assert n == 1 and "y" in {g.id for g in got} and "x0" not in {g.id for g in got}
     many = [game(f"x{n}", f"2026-12-{n + 1:02}", "Ash", "Elm") for n in range(6)]
     assert leagues.tidy(played + many, today) is None
+
+
+def season_rows(extra=(), last=(3, 0)):
+    """Four sides that play each other twice from August on. ``last`` is the score of the last game."""
+    sides, out = ["Ash", "Beech", "Cedar", "Elm"], []
+    for n, (a, b) in enumerate((a, b) for a in sides for b in sides if a != b):
+        out.append([f"2026-{8 + n // 4:02}-{n % 4 + 10}", a, b, 2, sides.index(b) % 2])
+    out[-1] = ["2027-02-20", *out[-1][1:3], *last]
+    return [*out, *extra]
+
+
+def finished(folder, rows, **more):
+    folder.mkdir()
+    lines = ["date,season,home,away,home_score,away_score,neutral", *(f"{d},2026,{a},{b},{x},{y},0" for d, a, b, x, y in rows)]
+    (folder / "bl1.csv").write_text("\n".join(lines) + "\n", "utf-8")
+    (folder / "leagues.json").write_text(json.dumps([{"id": "bl1", "points": "3-1-0", "lost": 1} | more]), "utf-8")
+    return folder
+
+
+def told_season(when, **chances):
+    sides = {s: [9.0, chances.get(s, 0.0)] for s in ("Ash", "Beech", "Cedar", "Elm")}
+    return {"locked": when, "leagues": {"bl1": {"season": sides, "games": [], "sport": "Soccer", "plain": [0.4, 0.3, 0.3]}}}
+
+
+def test_a_season_is_scored_by_the_first_lock_of_each_month_once_it_is_over(tmp_path):
+    locks = [told_season("2027-01-02T01:00:00Z", Ash=0.6, Elm=0.4), told_season("2027-01-09T01:00:00Z", Ash=0.1, Elm=0.9),
+             told_season("2027-02-01T01:00:00Z", Ash=0.8, Elm=0.2)]  # fmt: skip
+    open_ = finished(tmp_path / "a", season_rows(last=("", "")))
+    assert track.finals(locks, {}, open_) == {}
+    going = track.seasons(locks, {})["going"]
+    assert going == [dict(league="bl1", season="2026", first="Ash", chance=0.8, began=0.6)]
+
+    ends = track.finals(locks, {}, finished(tmp_path / "b", season_rows()))
+    table = ends["bl1"]["2026"]["table"]
+    assert sum(points for points, _ in table.values()) == sum(3 if x != y else 2 for *_, x, y in season_rows())
+    told = track.seasons(locks, ends)
+    assert told["going"] == [] and [x["locked"][:10] for x in told["scored"]] == ["2027-01-02", "2027-02-01"]
+    first = told["scored"][0]
+    assert first["first"] == next(iter(table)) and first["chance"] == {"Ash": 0.6, "Elm": 0.4}.get(first["first"], 0)
+    assert first["off"][0] == round(sum(abs(9 - p) for p, _ in table.values()) / 4, 2)
+    # Eleven games were over: the two of the last one had five, and go on to six.
+    pace = ends["bl1"]["2026"]["pace"]["2027-01-02T01:00:00Z"]["points"]
+    before = track._table([dict(home=a, away=b, home_score=x, away_score=y) for _, a, b, x, y in season_rows()[:-1]], [3, 1, 0])
+    assert pace == {s: pytest.approx(p * 6 / n, abs=0.01) for s, (p, _, n) in before.items()}
+    assert track.finals(locks, ends, open_) == ends  # What is known stays.
+
+
+def test_play_offs_are_no_part_of_a_season_and_a_missing_game_makes_it_wait(tmp_path):
+    locks = [told_season("2027-01-02T01:00:00Z", Ash=1.0)]
+    plain = track.finals(locks, {}, finished(tmp_path / "a", season_rows()))
+    final = [["2027-03-01", "Ash", "Elm", 9, 0], ["2027-03-08", "Elm", "Ash", "", ""]]
+    assert track.finals(locks, {}, finished(tmp_path / "b", season_rows(final), regular=6)) == plain
+    assert track.finals(locks, {}, finished(tmp_path / "c", season_rows()[1:])) == {}
+    assert track.finals(locks, {}, finished(tmp_path / "d", season_rows()[1:], regular=6)) == {}
+
+
+def test_a_table_goes_away_when_the_play_offs_begin():
+    def text(count):
+        rows = [f"2026-{9 + n // 28:02}-{n % 28 + 1:02},2026,Ash,Elm,{'' if n == count - 1 else 1},{'' if n == count - 1 else 0},0" for n in range(count)]
+        return "\n".join(["date,season,home,away,home_score,away_score,neutral", *rows]) + "\n"
+
+    (now,), (later,) = leagues.told({"nfl": text(17)}), leagues.told({"nfl": text(18)})
+    assert now["table"] and "rest" in now["learned"]
+    assert not later["table"] and "rest" not in later["learned"] and "who" in later["learned"]

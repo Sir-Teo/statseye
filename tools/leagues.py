@@ -15,6 +15,7 @@ import argparse
 import csv
 import io
 import json
+import math
 import re
 import unicodedata
 from collections import Counter
@@ -62,11 +63,12 @@ LEAGUES = {
     "world": {"title": "National teams", "source": "martj42/international_results", "license": "CC0",
               **SOCCER, "table": False},
     "nfl": {"title": "NFL", "source": "nflverse", "license": "CC BY 4.0", "sport": "American football",
-            "points": "2-1-0"},
-    "del": {"title": "DEL", **OPEN, **HOCKEY, "note":
+            "points": "2-1-0", "regular": 17},
+    "del": {"title": "DEL", **OPEN, **HOCKEY, "regular": 52, "note":
             "Scores are those after 60 minutes. The table leaves out the extra point for a win after that."},
 }  # fmt: skip
-"""``table`` is false where no season with one table is being played."""
+"""``table`` is false where no season with one table is being played. ``regular`` is how many games each side
+has in the table, where the source has the play-offs in the same season."""
 ASKED = {
     **{k: {y: k for y in (2024, 2025, 2026)} for k in ("bl1", "bl2", "bl3")},
     "del": {2025: "del", 2026: "del"},
@@ -308,8 +310,13 @@ def told(files: dict[str, str], lost: dict[str, int] | None = None) -> list[dict
     for league, text in files.items():
         rows = list(csv.DictReader(io.StringIO(text)))
         over = [r["date"] for r in rows if r["home_score"] != ""]
-        ahead = len(over) < len(rows) and LEAGUES[league].get("table", True)
+        now = max(r["season"] for r in rows)
+        sides = Counter(s for r in rows if r["season"] == now for s in (r["home"], r["away"]))
+        # Once play-offs are in the file their games are no part of a table, and there is none to play out.
+        off = max(sides.values()) > LEAGUES[league].get("regular", math.inf)
+        ahead = len(over) < len(rows) and LEAGUES[league].get("table", True) and not off
         out.append({"id": league, **LEAGUES[league], "through": max(over), "lost": (lost or {}).get(league, 0),
+                    "table": LEAGUES[league].get("table", True) and not off,
                     "learned": [w for w in LEARNED if ahead or w != "rest"]})  # fmt: skip
     return out
 

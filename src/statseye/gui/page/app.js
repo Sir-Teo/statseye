@@ -548,6 +548,16 @@
       put(20);
       parts.push(el("h2", {}, "The latest results"), list, more);
     }
+    const s = t.seasons || { scored: [], going: [] }, over = s.scored.filter((x) => !x.lost);
+    if (over.length) parts.push(el("h2", {}, "Seasons that ended"),
+      el("p", { class: "small gap" }, "What was told at the first lock of each month. Points off is how far the final points of a side were from those told, on average. Beside it stands the same for every side going on at the pace it had then."),
+      scroll("Seasons that ended", el("table", {}, head(left("League"), left("Told on"), left("Came first"), "Its chance", "Points off", "At the same pace"),
+        el("tbody", {}, over.map((x) => el("tr", {}, el("th", { scope: "row", class: "name" }, leagueTitle(x.league)), el("td", { class: "left" }, brief(x.locked.slice(0, 10))),
+          el("td", { class: "left" }, x.first), el("td", {}, pct(x.chance)), el("td", {}, num(x.off[0])), el("td", {}, num(x.off[1]))))))));
+    if (s.going.length) parts.push(el("h2", {}, "Seasons under way"),
+      el("p", { class: "small gap" }, "Who is likeliest to end first, and that chance when this record began. It is scored when the season is over. Play-offs are left out."),
+      el("ul", { class: "calls titles" }, s.going.map((x) => el("li", {}, el("small", {}, leagueTitle(x.league)), el("b", {}, x.first), splitBar([x.chance, 1 - x.chance, 0]),
+        el("span", {}, pct(x.chance) === pct(x.began) ? `${pct(x.chance)} to end first` : `${pct(x.chance)} to end first, ${pct(x.began)} at the start`)))));
     const next = t.waiting.filter(notBegun);
     const list = el("ul", { class: "calls" }, next.slice(0, 12).map((g) => el("li", {}, el("small", {}, `${brief(dayOf(g))} ${moment(g)} · ${leagueTitle(g.league)}`),
       el("b", {}, `${g.home} against ${g.away}`), splitBar(g.chances), el("span", {}, chancesSaid(g)))));
@@ -556,7 +566,7 @@
         el("li", {}, "Each lock is one file, pushed to the public repository of StatsEye before the games begin. Anybody can see there when it came and that it was not changed."),
         el("li", {}, "The last lock before a game counts. A game that is moved keeps its forecast, and every locked game that is played is scored."),
         el("li", {}, "The error is half the Brier score: 0 is perfect. The usual shares are how often the home side wins, loses or draws in that league."),
-        el("li", {}, "The chances of each season are locked too and wait for its end. What if and Cup have no real result to be scored by."),
+        el("li", {}, "The chances of each season are locked too. The first lock of each month is scored when the season ends. What if and Cup have no real result to be scored by."),
         el("li", {}, "The site is updated by hand, so results can take some days."))));
     box.replaceChildren(...parts);
     announce(a.games ? `${a.games} games scored` : "No game is scored yet");

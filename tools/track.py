@@ -9,15 +9,22 @@ once and never changed. ``track/results.json`` holds what came of the games that
 
 Of several locks of a game the last before its start counts. A game is told by the number that its source
 gives it, so one that is moved keeps its forecast. All games that were locked are scored, and none are
-added later. :mod:`tools.publish` pushes each lock to the public repository before the site is built.
+added later.
+
+A season is scored once all of it is played, by the first lock of each month. The points told of each side are
+set beside those it would have had at the pace it had then. ``track/seasons.json`` holds the final tables.
+This was settled on 2 January 2027, before any locked season had ended.
+
+:mod:`tools.publish` pushes each lock to the public repository before the site is built.
 """
 
 import argparse
+import csv
 import json
 import math
 import pickle
 import zlib
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from statistics import mean
@@ -26,6 +33,8 @@ from statseye import any_sport
 from statseye.gui.answer import _day
 from statseye.midgame import chances
 from statseye.skill import Forecast
+
+from .leagues import season_of
 
 FOLDER = Path(__file__).resolve().parents[1] / "track"
 AHEAD = 45
@@ -89,6 +98,11 @@ def load(folder: Path = FOLDER) -> tuple[list[dict], dict]:
     return locks, json.loads(kept.read_text("utf-8")) if kept.exists() else {}
 
 
+def _ends(folder: Path) -> dict:
+    kept = folder / "seasons.json"
+    return json.loads(kept.read_text("utf-8")) if kept.exists() else {}
+
+
 def standing(locks: list[dict]) -> dict[tuple[str, str], dict]:
     """The forecast that counts of each game: the last that was locked before it began. A later lock tells
     a new start, but one that was made after the game began counts for nothing."""
@@ -113,6 +127,104 @@ def results(locks: list[dict], had: dict, leagues: Path) -> dict:
                 "start": g["start"], "date": g["date"], "score": [int(g["home_score"]), int(g["away_score"])],
                 "stages": g["stages"]}  # fmt: skip
     return {k: dict(sorted(v.items())) for k, v in sorted(out.items())}
+
+
+def _table(games: list[dict], points: list[float]) -> dict[str, list[float]]:
+    """Points, the sum of the margins and the games of each side."""
+    out = defaultdict(lambda: [0.0, 0, 0])
+    for g in games:
+        margin = int(g["home_score"]) - int(g["away_score"])
+        for side, by in ((g["home"], margin), (g["away"], -margin)):
+            row = out[side]
+            row[0] += points[0 if by > 0 else 1 if by == 0 else 2]
+            row[1] += by
+            row[2] += 1
+    return dict(out)
+
+
+def _regular(games: list[dict], most: float) -> list[dict]:
+    had, out = Counter(), []
+    for g in sorted(games, key=lambda g: g["date"]):
+        if max(had[g["home"]], had[g["away"]]) < most:
+            had.update((g["home"], g["away"]))
+            out.append(g)
+    return out
+
+
+def _order(table: dict[str, list[float]]) -> list[str]:
+    return sorted(table, key=lambda s: (-table[s][0], -table[s][1], s))
+
+
+def monthly(locks: list[dict]) -> dict[tuple[str, str], list[dict]]:
+    """The chances of each season that count, of the first lock in each month that has any."""
+    out = defaultdict(dict)
+    for one in locks:
+        for league, held in one["leagues"].items():
+            if "season" in held:
+                season = f"{season_of(datetime.strptime(one['locked'], WHEN).date())}"
+                out[league, season].setdefault(one["locked"][:7], {"locked": one["locked"], "sides": held["season"]})
+    return {k: list(v.values()) for k, v in out.items()}
+
+
+def finals(locks: list[dict], had: dict, leagues: Path) -> dict:
+    """The final tables of the seasons that were locked, with what was known before.
+
+    A season is over when none of its games is left and all sides have played as many. Where one is missing that is
+    not so, and it waits. Play-offs count for nothing here: a side's first games up to ``regular`` make the table. With each
+    table stands what every side would have come to at the pace it had at each lock that counts."""
+    out = {k: dict(v) for k, v in had.items()}
+    told = {x["id"]: x for x in json.loads((leagues / "leagues.json").read_text("utf-8"))}
+    for (league, season), some in monthly(locks).items():
+        if season in out.get(league, {}) or league not in told:
+            continue
+        with (leagues / f"{league}.csv").open(encoding="utf-8", newline="") as f:
+            games = [g for g in csv.DictReader(f) if g["season"] == season]
+        games = _regular(games, told[league].get("regular", math.inf))
+        if not games or any(g["home_score"] == "" for g in games):
+            continue
+        points = [float(x) for x in told[league]["points"].split("-")]
+        table = _table(games, points)
+        if {row[2] for row in table.values()} != {told[league].get("regular", max(row[2] for row in table.values()))}:
+            continue
+        paces = {}
+        for one in some:
+            then = _table([g for g in games if g["date"] < one["locked"][:10]], points)
+            played = sum(row[2] for row in then.values())
+            usual = sum(row[0] for row in then.values()) / played if played else None
+            if usual is not None:
+                paces[one["locked"]] = {
+                    "first": _order(then)[0],
+                    "points": {s: round(then[s][0] + (row[2] - then[s][2]) * then[s][0] / then[s][2], 2) if s in then
+                               else round(usual * row[2], 2) for s, row in table.items()}}  # fmt: skip
+        out.setdefault(league, {})[season] = {"ended": max(g["date"] for g in games), "pace": paces,
+                                              "table": {s: table[s][:2] for s in _order(table)}}  # fmt: skip
+    return {k: dict(sorted(v.items())) for k, v in sorted(out.items())}
+
+
+def seasons(locks: list[dict], ends: dict) -> dict:
+    """How the chances of the seasons did, and what is told of those that still go on."""
+    done, going = [], []
+    for (league, season), some in sorted(monthly(locks).items()):
+        end = ends.get(league, {}).get(season)
+        if not end:
+            last = [x["leagues"][league]["season"] for x in locks if "season" in x["leagues"].get(league, {})][-1]
+            best = max(last, key=lambda s: last[s][1])
+            going.append(dict(league=league, season=season, first=best, chance=last[best][1],
+                              began=some[0]["sides"].get(best, [0, 0])[1]))  # fmt: skip
+            continue
+        table = end["table"]
+        for one in some:
+            if one["sides"].keys() != table.keys() or one["locked"] not in end["pace"]:
+                done.append(dict(league=league, season=season, locked=one["locked"], lost=True))
+                continue
+            first, pace = next(iter(table)), end["pace"][one["locked"]]
+            done.append(dict(
+                league=league, season=season, locked=one["locked"], first=first, chance=one["sides"][first][1],
+                likeliest=max(one["sides"], key=lambda s: one["sides"][s][1]), leader=pace["first"],
+                off=[round(mean(abs(x(s) - row[0]) for s, row in table.items()), 2)
+                     for x in (lambda s, one=one: one["sides"][s][0], lambda s, pace=pace: pace["points"][s])],
+            ))  # fmt: skip
+    return {"scored": done, "going": going}
 
 
 def came(home: int, away: int) -> int:
@@ -188,6 +300,7 @@ def told(folder: Path = FOLDER, now: str | None = None) -> dict:
         locks=len(locks), enough=ENOUGH, all=summary(rows), live=live(rows), bands=bands(rows),
         leagues={k: summary(v) for k, v in sorted(by.items())},
         scored=[{k: g[k] for k in (*names, "score", "came")} for g in rows],
+        seasons=seasons(locks, _ends(folder)),
         waiting=sorted(waiting, key=lambda g: (g["date"], g["start"], g["league"], g["id"])),
     )  # fmt: skip
 
@@ -200,6 +313,8 @@ def add(leagues: Path, now: str, folder: Path = FOLDER) -> str:
         f.write(_lines(lock(leagues, now)))
     locks, had = load(folder)
     (folder / "results.json").write_text(json.dumps(results(locks, had, leagues), indent=0) + "\n", "utf-8")
+    (folder / "seasons.json").write_text(
+        json.dumps(finals(locks, _ends(folder), leagues), ensure_ascii=False, indent=0) + "\n", "utf-8")  # fmt: skip
     return name
 
 

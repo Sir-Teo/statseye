@@ -51,7 +51,8 @@ A league whose source has fallen behind is left out and comes back by itself. Th
 
 Each publish first **locks** the chances of every game of the next 45 days that has not begun, in one new file in [`track/locks`](../track/locks), and pushes it to `main`. No lock is changed later. When a source has the result, [`track/results.json`](../track) gets it and [`tools/track.py`](../tools/track.py) scores the last lock before the start, beside how often the home side wins, draws and loses in that league. Every locked game that is played counts.
 
-- **Locked too:** the chances of each season, to be scored when it ends. What if and Cup have no real result to be scored by.
+- **Seasons:** each lock also holds the points and the chance of first place told for every side. When a season is over, the first lock of each month is scored. The points are set beside those at the pace each side had then. The final tables are in `track/seasons.json`. Play-offs are no part of a table, and **Rest of the season** goes away once the source has any.
+- **Not scored:** What if and Cup, as they have no real result.
 - **Live** is scored where the source tells the score on the way, in soccer and ice hockey.
 - **You against StatsEye** uses the same locks. Picks are kept in the visitor's browser. A link to them holds them after the `#`, which is not sent to a server.
 - If a build fails after its lock was pushed, run it again. It makes another lock, and the last one before each game counts.
