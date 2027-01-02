@@ -428,4 +428,3 @@ border-radius:50%;background:var(--s1)}
   .fixture strong,.fixture b{font-size:13px}
 }
 @media(forced-colors:active){.fixture .odds{forced-color-adjust:none}}
-.study+.study{margin-top:16px}

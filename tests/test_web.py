@@ -621,6 +621,9 @@ def test_a_title_race_is_read_off_by_mouse_and_by_keys(served, site, browser, wi
     page.mouse.move(1, 1)
     assert said.inner_text().startswith("Now")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth") and not errors
+    page.get_by_role("link", name="title chances came true about as often as told").click()
+    page.get_by_role("region", name="Title chances told and how often they happened").wait_for()  # Folded up, but not for this link.
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
 @BROWSER
