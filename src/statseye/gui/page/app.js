@@ -896,7 +896,7 @@
     turn++; ready = true; dropped = null;
     const f = told.found, own = begin.samples.find((s) => s.id === told.sample);
     open = { ...told, home: "", away: "", about: "", on: "", neutral: !!f.neutral, long: false, home_players: "", away_players: "", chosen: null, warning: "",
-             single: !!told.real?.once, points: told.real ? told.real.points : f.kind === "games" && (told.sample === "season" || (told.typed && f.level)) ? "3-1-0" : "", tab: "game", checked: new Set() };
+             single: !!told.real?.once, soccer: told.real?.sport === "Soccer", points: told.real ? told.real.points : f.kind === "games" && (told.sample === "season" || (told.typed && f.level)) ? "3-1-0" : "", tab: "game", checked: new Set() };
     address(told.practice ? "practice" : told.linked ? LINKED + told.linked.packed : told.typed ? "mine" : told.real ? told.real.id : told.file);
     document.title = `${f.name}, StatsEye`;
     where.replaceChildren(el("button", { type: "button", class: "plain", onclick: () => (told.typed && !told.linked ? showLeague() : showStart()) },
@@ -3193,7 +3193,8 @@
     open.cup ??= { about: null, sides: null };
     if (open.cup.about !== open.about) open.cup = { about: open.about, sides: null, real: open.single };
     const mine = open.cup;
-    const ask = () => answer(box, "cup", { about: open.about, sides: !mine.real && mine.sides ? mine.sides.join("\n") : "", real: mine.real ? 1 : "" }, (t) => {
+    const ask = () => answer(box, "cup", { about: open.about, sides: !mine.real && mine.sides ? mine.sides.join("\n") : "", real: mine.real ? 1 : "", extra: open.soccer ? 1 : "" }, (t) => {
+      const level = open.soccer ? "After a level game comes half an hour more, and then a lot, as by penalties." : "A level game is decided by lot, as by penalties.";
       const real = t.real, missing = mine.real && !real;
       if (missing) mine.real = false;
       if (!real) mine.sides ||= t.draw.filter((n) => n !== null).sort((a, b) => t.best.indexOf(a) - t.best.indexOf(b));
@@ -3223,8 +3224,8 @@
       const order = [...Array(rounds).keys()].reverse();
       box.replaceChildren(el("h2", {}, lead),
         el("p", { class: "small gap" }, real
-          ? `Played out 10,000 times from the games that are set. Later rounds are drawn anew each time, with the side drawn first at home and the final on neutral ground. A level game is decided by lot, as by penalties. Results through ${day(t.through)}.`
-          : `${missing ? "The next round is not drawn yet, or its source leaves open who went through. So this is a cup between the strongest sides. " : ""}Played out 10,000 times on neutral ground. A level game is decided by lot, as by penalties. Results through ${day(t.through)}.`),
+          ? `Played out 10,000 times from the games that are set. Later rounds are drawn anew each time, with the side drawn first at home and the final on neutral ground. ${level} Results through ${day(t.through)}.`
+          : `${missing ? "The next round is not drawn yet, or its source leaves open who went through. So this is a cup between the strongest sides. " : ""}Played out 10,000 times on neutral ground. ${level} Results through ${day(t.through)}.`),
         scroll("The chance of each side to get so far, in percent", el("table", { class: "heat" }, head(left("Side"), order.map((i) => el("th", { scope: "col", class: "cell" }, title(i)))),
           el("tbody", {}, all.map(([name, p]) => el("tr", {}, el("th", { scope: "row", class: "name" }, name), order.map((i) => el("td", { class: `cell ${shade(p[i])}` }, p[i] === 0 ? "\u00b7" : p[i] < 0.005 ? "<1" : p[i] > 0.995 && p[i] < 1 ? ">99" : String(Math.round(p[i] * 100))))))))),
         el("h2", { class: "draw-title" }, real ? "This round" : "The draw"), el("p", { class: "small gap" }, real ? "The side named first is at home. The number is its chance to go through." : "Choose another side for any place. The number is its chance to win that first game."),

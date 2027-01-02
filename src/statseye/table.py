@@ -24,6 +24,7 @@ import numpy as np
 
 from .adapt import Fitted, Played
 from .doubt import Wider, learn
+from .midgame import chances
 from .skill import DAY, Contest, Forecast
 
 
@@ -220,13 +221,15 @@ def still_in(past: Iterable[Played], coming: Sequence[Contest]) -> list[str | No
 
 def knock_out(past: Iterable[Played], found: Fitted, draw: Sequence[str | None], parts: Mapping[str, Mapping],
               *, wider: Wider | None = None, times: int = 10_000, seed: int = 1, about: str = "",
-              settle: Callable[[Contest, Forecast], Forecast] | None = None, drawn: bool = False) -> dict[str, list[float]]:
+              settle: Callable[[Contest, Forecast], Forecast] | None = None, drawn: bool = False,
+              extra: float = 0.0) -> dict[str, list[float]]:
     """Play a cup out, all on neutral ground on the day after the last game: everybody's chance to win
     the first round, the second and so on to the cup.
 
     ``draw`` names the sides in the order of the bracket, as many as a power of two, with None for a bye.
     ``parts`` tells of each what :class:`~statseye.skill.Contest` calls its side. Each time strengths are
-    drawn once for the whole cup. A level game is decided by lot, as by penalties.
+    drawn once for the whole cup. A level game is decided by lot, as by penalties, or is played on first where
+    ``extra`` tells how long, as a share of a game. It is 1/3 in soccer, see ``research/pokal/through.md``.
 
     With ``drawn`` it is a cup that draws each round anew. ``draw`` is then the round that is known, in pairs of
     which the first is at home. Of later rounds who meets whom and who is at home is drawn each time. Only the
@@ -249,6 +252,7 @@ def knock_out(past: Iterable[Played], found: Fitted, draw: Sequence[str | None],
     off = wider.times * rng.standard_normal((times, n)) @ root.T
     luck, mean, wide = wider.luck(model.luck), np.zeros((n, n)), np.zeros((n, n))
     at_home = np.zeros((n, n)), np.zeros((n, n))
+    on_neutral, on_home = np.full((n, n), 0.5), np.full((n, n), 0.5)  # Who goes through after a level game.
     for a in range(n):
         for b in range(n):
             for (middles, levels), neutral in (((mean, wide), True), (at_home, False)):
@@ -258,19 +262,23 @@ def knock_out(past: Iterable[Played], found: Fitted, draw: Sequence[str | None],
                 told = model.forecast(c)
                 told = settle(c, told) if settle else told
                 middles[a, b], levels[a, b] = told.mean, told.level if s.draws or settle else 0.0
+                if extra:
+                    won, level, _ = chances(told, 0, 1 - extra)
+                    (on_neutral if neutral else on_home)[a, b] = won + level / 2
                 if neutral:
+                    on_neutral[b, a] = 1 - on_neutral[a, b]
                     middles[b, a], levels[b, a] = -middles[a, b], levels[a, b]
     place = {t: i for i, t in enumerate(names)}
     here, all_of = np.array([[-1 if t is None else place[t] for t in draw]] * times), np.arange(times)
     through: dict[str, list[float]] = {t: [] for t in names}
     while here.shape[1] > 1:
         on = []
-        middles, levels = at_home if drawn and here.shape[1] > 2 else (mean, wide)
+        middles, levels, after = (*at_home, on_home) if drawn and here.shape[1] > 2 else (mean, wide, on_neutral)
         for i, j in pairwise(range(0, here.shape[1] + 1, 2)):
             a, b = here[:, i], here[:, j - 1]
             margin = middles[a, b] + off[all_of, a] - off[all_of, b] + luck * rng.standard_normal(times)
             level = np.abs(margin) <= levels[a, b]
-            first = np.where(level, rng.random(times) < 0.5, margin > 0)
+            first = np.where(level, rng.random(times) < after[a, b], margin > 0)
             on.append(np.where(b < 0, a, np.where(a < 0, b, np.where(first, a, b))))
         here = np.stack(on, axis=1)
         if drawn:

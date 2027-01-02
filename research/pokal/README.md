@@ -15,10 +15,18 @@ the two. The [whole output](test.txt) also splits games with and without a club 
 
 **What this does not show**
 
-- **Who goes through.** These are chances for 90 minutes. Extra time and penalties were not looked at.
+- These are chances for 90 minutes. Who goes through is looked at below.
 - **A source put right.** Up to 2023/24 it has final scores in the place of those after 90 minutes. Ties that went to
   extra time are scored as level. The cup of 2017/18 marks its level games in another way, and may still lack some.
 - Leagues below the third division are not in the data. Their clubs share one strength until they have played.
+
+## Who goes through after a level game
+
+By a [second plan](through.md), level ties were carried on for half an hour by the live mode, with a lot only where
+that is level too. On the 56 ties of the test half, scored once, the log loss was 0.6102 against 0.6931 for a
+lot alone (−0.0830, 95%: −0.1360 to −0.0300). The better side went through in 37, and 33.1 were told. On the 43
+of the develop half it was −0.0906. The app's soccer cups use it. Fifty ties are few, and penalties were not
+looked at apart. Outputs: [develop](through-develop.txt), [test](through-test.txt).
 
 ```bash
 python -m research.pokal.replay fetch

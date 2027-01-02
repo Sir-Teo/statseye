@@ -337,6 +337,9 @@ def test_a_real_league_is_one_tap_away_and_needs_no_learning(served, browser):
     page.reload()
     page.get_by_text("Home wins").first.wait_for()
 
+    page.get_by_role("tab", name="Cup").click()
+    page.get_by_text("After a level game comes half an hour more").wait_for(timeout=10_000)
+
     # These sides play more than 17 games, as the NFL's do once the play-offs are in, and there is no table then.
     page.goto(here + "app/index.html?nfl#nfl")
     page.get_by_text("Home wins").first.wait_for()

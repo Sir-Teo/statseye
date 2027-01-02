@@ -166,7 +166,7 @@ Under each win chance, **earlier games** counts completed matches on previous da
 
 **What if?** In **Rest of the season**, open **What if?** and choose how games to come end. The table then counts only the seasons in which they end so. That gives the points and also moves the strengths a little, as a side that wins is likelier to be good. Each change is told against the season without choices.
 
-**Cup.** Choose how many sides take part. The strongest are kept apart, as in a seeded draw. **Draw at random** mixes them, and each place can be given to another side. All games are on neutral ground, and a level one is decided by lot. Up to 32 sides can play, with byes where the number is no power of two.
+**Cup.** Choose how many sides take part. The strongest are kept apart, as in a seeded draw. **Draw at random** mixes them, and each place can be given to another side. All games are on neutral ground, and a level one is decided by lot. In the soccer leagues of the app half an hour more is played first, which [was better than a lot](../research/pokal/README.md) in 56 real ties. Up to 32 sides can play, with byes where the number is no power of two.
 
 **Colours.** The app is dark. **Light** at the top changes it and your browser remembers.
 

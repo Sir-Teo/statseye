@@ -584,11 +584,12 @@ class Cup:
     now: list[str | None] | None = None
     """The round that is being played, where the file is of a cup."""
 
-    def played(self, sides: str, real: bool = False) -> dict:
+    def played(self, sides: str, real: bool = False, extra: bool = False) -> dict:
         """Everybody's chance in each round. ``sides`` are named in order of seeding, one to a line.
         Without any it is between the strongest, as many as a power of two and at most eight.
 
-        With ``real`` the file is of a cup, and it is played on from the round that is known, if one is."""
+        With ``real`` the file is of a cup, and it is played on from the round that is known, if one is.
+        ``extra`` is for soccer, where half an hour is played on after a level game."""
         seen, model = any_sport.last_seen(self.past), self.found.model()
         own = {n for g in any_sport.games_of(self.past, self.about) for n in any_sport.names(g.contest)}
         parts = {n: seen["team:" + n] for n in own}
@@ -604,7 +605,8 @@ class Cup:
         real = real and not sides and bool(self.now) and all(n is None or n in own for n in self.now)
         draw = self.now if real else seeded(named)
         told = knock_out(self.past, self.found, draw, parts, wider=self.wider, about=self.about,
-                         settle=settler(self.past, self.found, self.decided), drawn=real)  # fmt: skip
+                         settle=settler(self.past, self.found, self.decided), drawn=real,
+                         extra=1 / 3 if extra else 0.0)  # fmt: skip
         own_games = any_sport.games_of(self.past, self.about)
         return dict(kind="cup", real=real, draw=draw, chances=told, best=best, most=CUP,
                     through=_day(max(g.contest.at for g in self.past)), rough=_rough(own_games))  # fmt: skip

@@ -186,6 +186,8 @@ def cup_rows(*extra):
     rows = [dict(date=f"2026-{9 + n // 28:02}-{n % 28 + 1:02}", season="2026", competition="League", home=a, away=b,
                  home_score=(7 - i) // 2 + n % 2, away_score=(7 - j) // 2)
             for n, (i, a, j, b) in enumerate((i, a, j, b) for i, a in enumerate(sides) for j, b in enumerate(sides) if i != j)]  # fmt: skip
+    # The cup had seasons before, without which nothing would be learned of it.
+    rows += [dict(r, date=f"{year}{r['date'][4:]}", season=str(year), competition="Cup") for year in (2024, 2025) for r in rows[:56]]
     first = [(s, f"Out {s}", 3, 0) for s in sides]
     quarter = [("Ivy", "Ash"), ("Beech", "Cedar"), ("Elm", "Fir"), ("Gorse", "Hazel")]
     played = {(a, b): (x, y) for a, b, x, y in extra}
@@ -211,3 +213,14 @@ def test_a_side_that_is_through_waits_and_a_level_game_leaves_it_open():
     assert half["draw"] == ["Elm", "Fir", "Gorse", "Hazel", "Ash", None, "Beech", None]
     assert half["chances"]["Ash"][0] == 1 and "Ivy" not in half["chances"] and "Cedar" not in half["chances"]
     assert not answer.cup(cup_rows(("Ivy", "Ash", 1, 1)), "Cup").played("", real=True)["real"]
+
+
+def test_the_better_side_gains_from_half_an_hour_more():
+    cup, who = answer.cup(cup_rows(), "Cup"), answer.who(cup_rows(), "Cup")
+    lot, more = (cup.played("Ash\nElm", extra=x)["chances"]["Ash"][0] for x in (False, True))
+    game = who.game("Ash", "Elm", neutral=True)
+    assert 0.5 < lot < more < 1
+    assert more - lot < (game["level"] or 0) / 2 + 0.02  # Only level games are decided in another way.
+    for real in (False, True):
+        rounds = np.array(list(cup.played("", real=real, extra=True)["chances"].values()))
+        assert rounds.sum(0) == pytest.approx([4, 2, 1])
