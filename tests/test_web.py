@@ -582,6 +582,16 @@ def test_the_first_page_tells_all_leagues_and_all_forecasts(served, site, browse
     assert page.locator("h1").inner_text() == "NFL"
 
 
+def test_a_shared_link_shows_what_the_site_is(tmp_path):
+    site = tmp_path / "site"
+    build_site.build(site, "https://example.com/statseye/", app=True)
+    for name in ("index.html", "app/index.html"):
+        text = (site / name).read_text("utf-8")
+        assert text.count("<title>") == text.count('property="og:title"') == text.count('name="description"') == 1
+        assert "Who wins next?</title>" in text and "CSV" not in text.split("</head>")[0]
+        assert 'property="og:image" content="https://example.com/statseye/preview.png"' in text
+
+
 @BROWSER
 @pytest.mark.parametrize("width", [320, 1280])
 def test_a_team_is_told_in_one_card_and_followed(served, site, browser, width):

@@ -50,6 +50,18 @@ BACK = """<footer class="mast" style="border:0;padding-bottom:40px">
 <a href="../index.html#what-if">Change a result</a>
 </footer>"""
 """The way back from the demo, which the program's own page does not need."""
+HEAD = """<title>StatsEye · Who wins next?</title>
+<meta name="description" content="Free forecasts for every game to come and every title race in soccer, American football and ice hockey. Nothing to install.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="StatsEye">
+<meta property="og:title" content="Who wins next?">
+<meta property="og:description" content="Every game to come and every title race in many leagues, forecast on one page. Free, with nothing to install.">
+<meta property="og:image" content="preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Who wins next? Forecasts for every game to come and every title race.">
+<meta name="twitter:card" content="summary_large_image">"""
+"""What a shared link and a search tell of the site with the app. A link to one game tells the same: what stands after its # is not sent."""
 APP = """<section class="hero" aria-labelledby="hero-title">
 <div>
 <h1 id="hero-title">Who wins next?</h1>
@@ -372,9 +384,12 @@ def build(
     if app:
         build_app.write(folder / "app", leagues=real, record=record)
         page = folder / "app/index.html"
-        page.write_text(page.read_text("utf-8").replace("</main>", "</main>\n" + BACK, 1), "utf-8")
+        inner = page.read_text("utf-8").replace("</main>", "</main>\n" + BACK, 1)
+        page.write_text(inner.replace("<title>StatsEye</title>", HEAD.replace('"preview.png"', '"../preview.png"'), 1), "utf-8")
         page = folder / "index.html"
-        text = page.read_text("utf-8")
+        text, count = re.subn(r"<title>.*<meta name=\"twitter:card\"[^>]*>", lambda _: HEAD, page.read_text("utf-8"), flags=re.S)
+        if count != 1:
+            raise SystemExit("Check the head of index.html")
         if any(text.count(marker) != 1 for marker in ("<!-- app -->", "<!-- no install -->", EXPLORER, LAST)):
             raise SystemExit("Check the links to the app in index.html")
         text = text.replace("<!-- app -->", APP).replace("<!-- no install -->", NO_INSTALL)
@@ -406,11 +421,10 @@ def build(
         )
         page.write_text(text.replace("<!-- source -->", development), "utf-8")
     if address:
-        page = folder / "index.html"
-        text = page.read_text("utf-8")
-        page.write_text(
-            text.replace('content="preview.png"', f'content="{address}preview.png"'), "utf-8"
-        )
+        for page in (folder / "index.html", folder / "app/index.html"):
+            if page.is_file():
+                text = re.sub(r'content="(?:\.\./)?preview\.png"', f'content="{address}preview.png"', page.read_text("utf-8"))
+                page.write_text(text, "utf-8")
     files = sorted(p for p in folder.rglob("*") if p.is_file())
     return {p.relative_to(folder).as_posix(): p.stat().st_size for p in files}
 

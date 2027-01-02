@@ -125,7 +125,7 @@ python -m tools.make_images
 python -m tools.make_images --preview preview.svg
 ```
 
-The first command regenerates the README banners. Render `preview.svg` in Chromium at 1200 × 630 and save it as `site/preview.png`.
+The first command regenerates the README banners. Render `preview.svg` in Chromium at 1200 × 630 and save it as `site/preview.png`. It names no game and no chance, so it stays true while the forecasts change.
 
 Refresh screenshots in light and dark themes with Playwright and Chromium at 2× resolution, then reduce to 96 colours.
 

@@ -128,30 +128,25 @@ def banner(answer: dict, dark: bool) -> str:
 
 
 def preview(answer: dict) -> str:
-    ink, width, ground = colours(False), 1200, 566
-    dots, level, high = spread(answer, 90, ground, width - 180, ink)
+    """The dark picture of a shared link. It names no game and no chance, as it stays the same while those change."""
+    ink = colours(True) | dict(s1="#3d9bff", s2="#ff7a3d")  # The sides as in the hero of the site.
+    width, ground = 1200, 590
+    dots, _, _ = spread(answer, 90, ground, width - 180, ink)
     inside = [
-        f'<g fill="{ink["accent"]}"><rect x="64" y="94" width="12" height="22" rx="3"/>'
-        '<rect x="82" y="82" width="12" height="34" rx="3"/>'
-        '<rect x="100" y="68" width="12" height="48" rx="3"/></g>',
-        text(
-            128,
-            116,
-            "StatsEye",
-            66,
-            ink["ink"],
-            'font-weight="700" letter-spacing="-2.4"',
-        ),
-        text(66, 166, "Forecast a match, a season or a race from past results.", 30, ink["ink-2"]),
-        f'<path d="M64 {ground}H{width - 64}" stroke="{ink["axis"]}" stroke-width="1.5"/>',
-        f'<path d="M{level:.1f} {ground - high - 16:.0f}V{ground + 8}" stroke="{ink["ink"]}" '
-        'stroke-width="1.5"/>',
-        dots,
-        *sides(answer, ink, 64, width - 64, 236, 108),
-        text(level, ground + 32, "level", 22, ink["ink"], 'text-anchor="middle"'),
-        text(64, ground + 32, "100 possible outcomes", 22, ink["ink-2"]),
-    ]
-    return drawing(width, 630, title(answer), inside, ink["plane"])
+        '<defs><pattern id="net" width="40" height="40" patternUnits="userSpaceOnUse">'
+        f'<path d="M40 0H0V40" fill="none" stroke="{ink["grid"]}" stroke-width="1" opacity=".55"/></pattern>'
+        '<linearGradient id="fade" x2="0" y2="1"><stop offset=".3" stop-color="#fff" stop-opacity=".1"/>'
+        '<stop offset="1" stop-color="#fff"/></linearGradient>'
+        f'<mask id="low"><rect y="250" width="{width}" height="380" fill="url(#fade)"/></mask></defs>',
+        f'<rect width="{width}" height="630" fill="url(#net)"/>',
+        f'<g mask="url(#low)">{dots}</g>',
+        f'<g fill="{ink["accent"]}"><rect x="64" y="80" width="10" height="18" rx="3"/>'
+        '<rect x="79" y="70" width="10" height="28" rx="3"/><rect x="94" y="58" width="10" height="40" rx="3"/></g>',
+        text(118, 98, "StatsEye", 46, ink["ink"], 'font-weight="700" letter-spacing="-1.6"'),
+        text(60, 236, "Who wins next?", 124, ink["ink"], 'font-weight="700" letter-spacing="-5"'),
+        text(64, 300, "Forecasts for every game to come and every title race.", 36, ink["ink-2"]),
+    ]  # fmt: skip
+    return drawing(width, 630, "StatsEye: Who wins next?", inside, ink["plane"])
 
 
 def main(argv: list[str] | None = None) -> int:
