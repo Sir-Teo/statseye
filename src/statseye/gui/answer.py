@@ -246,12 +246,14 @@ class Who:
         lines = [g["text"] for g in self.earlier]
         for n, (c, told) in enumerate(self.ahead, len(games)):
             w, (home, away) = told.winner if self.both else told, any_sport.names(c)
+            on = chances(w, 0, 2 / 3) if w.level and self.apart else None  # Half an hour more, as in cups.
             games.append(dict(
                 n=n, date=_day(c.at), home=home, away=away, about=c.where, on=", ".join(c.on),
                 win=w.home, level=w.draw if w.level else None, lose=w.away, mean=w.mean,
                 late=False, neutral=c.neutral, through=_day(self.after), prior=self.prior,
                 appearances=[self.appearances[home], self.appearances[away]],
                 margin=self.apart, rough=self.rough,
+                through_home=w.home + w.draw * (on[0] + on[1] / 2) if on else None,
                 warning=any_sport.pair_warning(self.found, c),
             ))  # fmt: skip
             lines.append(self._line(told, home, away))

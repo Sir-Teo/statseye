@@ -903,7 +903,8 @@
       recorded ? "Try another file" : told.linked ? "Back to the start" : told.typed ? "Add or change scores" : told.real ? "All leagues" : "Open another file"));
     const top = el("div", { class: "head" }, el("h1", {}, told.practice ? "Practice league" : own ? own.title : f.name),
       own ? el("p", {}, "Sample data. Download ", el("a", { href: f.name, download: "" }, f.name), ".") : null,
-      told.linked ? sharedWith(told.linked.kept) : null, fileDetails(f),
+      told.linked ? sharedWith(told.linked.kept) : null,
+      told.real ? el("p", { class: "ink" }, f.ahead ? `${many(f.ahead, unitOf(f))} to come. ` : "No game is set at the moment. ", `Results through ${day(f.to)}.`) : fileDetails(f),
       told.real?.note ? el("p", { class: "small" }, told.real.note) : null,
       told.real?.lost ? el("p", { class: "small" }, `${many(told.real.lost, "earlier game")} ${told.real.lost === 1 ? "has" : "have"} no score and no new date yet, and ${told.real.lost === 1 ? "is" : "are"} left out.`) : null);
     const look = el("div", {}), view = el("div", { class: "view", tabindex: "-1" }), notes = el("div", {});
@@ -1363,9 +1364,14 @@
     const size = 60;
     let text = "", order = "date", newcomers = false, found, start;
     const status = el("p", { class: "small", role: "status" });
-    const previous = el("button", { type: "button", onclick: () => page(start - size) }, "Previous");
-    const next = el("button", { type: "button", onclick: () => page(start + size) }, "Next");
+    const previous = el("button", { type: "button", onclick: () => turnTo(start - size) }, "Previous");
+    const next = el("button", { type: "button", onclick: () => turnTo(start + size) }, "Next");
     const pager = el("div", { class: "fixture-pages" }, previous, next);
+    /* The buttons stand below the list, so a new page begins at its top. */
+    function turnTo(offset) {
+      page(offset);
+      status.scrollIntoView({ block: "start" });
+    }
     function page(offset) {
       start = offset;
       const end = Math.min(start + size, found.length);
@@ -1399,7 +1405,7 @@
         chooser("Order by", choices, order, value => { order = value; draw(); }),
         indexed.some(item => item.debut) && indexed.some(item => !item.debut)
           ? ticked("Only fixtures with a newcomer", false, value => { newcomers = value; draw(); }) : null),
-      el("div", { class: "fixture-count" }, status, pager), table);
+      el("div", { class: "fixture-count" }, status), table, pager);
   }
 
   function previewList(body, items, more, render, first = 60) {
@@ -1518,9 +1524,9 @@
         return;
       }
       const download = share(open.found.late ? "unscored-matches" : "games-to-come", t.text,
-        [["date", "competition", "home", "away", "home wins", "level", "away wins", "margin to expect", "neutral", "results through", "prior results", "skipped", "home earlier games", "away earlier games"],
-          ...t.games.map((g) => [g.date, g.about, g.home, g.away, four(g.win), four(g.level), four(g.lose), g.margin ? four(g.mean) : "", g.neutral ? 1 : 0, g.through, g.prior, "", ...g.appearances]),
-          ...t.skipped.map((g) => [g.date, g.about, g.home, g.away, "", "", "", "", "", "", "", g.reason, "", ""])],
+        [["date", "competition", "home", "away", "home wins", "level", "away wins", "margin to expect", "neutral", "results through", "prior results", "skipped", "home earlier games", "away earlier games", ...(open.single ? ["home goes through"] : [])],
+          ...t.games.map((g) => [g.date, g.about, g.home, g.away, four(g.win), four(g.level), four(g.lose), g.margin ? four(g.mean) : "", g.neutral ? 1 : 0, g.through, g.prior, "", ...g.appearances, ...(open.single ? [four(g.through_home ?? null)] : [])]),
+          ...t.skipped.map((g) => [g.date, g.about, g.home, g.away, "", "", "", "", "", "", "", g.reason, "", "", ...(open.single ? [""] : [])])],
         historical || skipped ? "each forecast uses only earlier dates" : "");
       if (!t.games.length) return box.replaceChildren(skipped, download);
       const [one, other] = neutral ? ["First side wins", "Second side wins"] : ["Home wins", "Away wins"];
@@ -1530,6 +1536,7 @@
             historical ? el("p", { class: "small" }, `Results through ${brief(g.through)}${g.rough ? " · Rough estimate" : ""}`) : null,
             mixed ? el("p", { class: "small" }, g.neutral ? "Neutral ground" : g.home + " at home") : null,
             g.appearances.includes(0) ? el("p", { class: "small" }, newSides(g)) : null,
+            open.single && g.through_home !== null && !g.late ? el("p", { class: "small onward" }, "Goes through: ", el("b", {}, `${g.through_home >= 0.5 ? g.home : g.away} ${pct(Math.max(g.through_home, 1 - g.through_home))}`)) : null,
             g.warning ? el("p", { class: "small" }, g.warning + ".") : null),
           two ? el("td", { class: "soft left competition" }, g.about) : null,
           fixtureChances(g, { showDraw: level, sideLabels: neutral }));
@@ -2366,7 +2373,8 @@
           return el("div", { class: `reach ${more}`, "aria-hidden": "true" }, axis, line, dot);
         };
         /* On a narrow page the drawing stands below the name, where all of it is in view. */
-        return el("tr", {}, el("td", { class: "soft left" }, String(k + 1)), el("td", { class: "name" }, s.name, gone(s) ? el("span", { class: "small" }, ` last played ${brief(s.last)}`) : null, reach("under")), el("td", {}, sign(s.strength)), el("td", { class: "soft" }, `\u00b1${num(HELD * s.doubt, places)}`),
+        return el("tr", {}, el("td", { class: "soft left" }, String(k + 1)), el("td", { class: "name" }, s.name, gone(s) ? el("span", { class: "small" }, ` last played ${brief(s.last)}`) : null,
+          el("span", { class: "small record" }, `${many(s.games, "game")}, ${level ? `${s.won}\u2013${s.level}\u2013${s.lost}` : `${s.won}\u2013${s.lost}`}`), reach("under")), el("td", {}, sign(s.strength)), el("td", { class: "soft" }, `\u00b1${num(HELD * s.doubt, places)}`),
           el("td", { class: "drawn" }, reach("own")), el("td", { class: "soft" }, String(s.games)), el("td", { class: "soft" }, level ? `${s.won}\u2013${s.level}\u2013${s.lost}` : `${s.won}\u2013${s.lost}`), el("td", { class: "soft" }, brief(s.last)));
       });
       draw("");

@@ -275,6 +275,26 @@ def test_nothing_can_be_sent_elsewhere_from_the_page_or_its_workers(served, brow
 
 
 @BROWSER
+@pytest.mark.parametrize("width", [320, 390])
+def test_strengths_and_the_list_fit_a_phone(served, browser, width):
+    (here, _), _ = served
+    page = browser.new_page(viewport=dict(width=width, height=800))
+    page.goto(here + "app/index.html?pl#pl")
+    page.get_by_text("Home wins").first.wait_for()
+    first = page.locator(".meet tbody button").first
+    told = first.inner_text()
+    assert first.bounding_box()["y"] < 800
+    if page.get_by_role("button", name="Next").count() and page.get_by_role("button", name="Next").is_visible():
+        page.get_by_role("button", name="Next").click()
+        assert page.locator(".meet tbody button").first.inner_text() != told
+        assert page.locator(".fixture-count").bounding_box()["y"] >= 0
+    page.get_by_role("tab", name="Strengths").click()
+    page.locator(".sides tbody tr").first.wait_for()
+    assert page.evaluate("[...document.querySelectorAll('.sides')].every(t => t.parentElement.scrollWidth <= t.parentElement.clientWidth)")
+    assert page.locator(".record").first.is_visible()
+
+
+@BROWSER
 @pytest.mark.parametrize("width", [320, 1024])
 def test_somebody_pastes_a_league_and_gets_a_forecast(served, browser, width):
     (here, _), _ = served

@@ -224,3 +224,10 @@ def test_the_better_side_gains_from_half_an_hour_more():
     for real in (False, True):
         rounds = np.array(list(cup.played("", real=real, extra=True)["chances"].values()))
         assert rounds.sum(0) == pytest.approx([4, 2, 1])
+
+
+def test_a_tie_to_come_tells_who_goes_through():
+    who, cup = answer.who(cup_rows(), "Cup"), answer.cup(cup_rows(), "Cup").played("", real=True, extra=True)
+    for g in who.coming()["games"]:
+        assert g["win"] <= g["through_home"] <= g["win"] + (g["level"] or 0)
+        assert g["through_home"] == pytest.approx(cup["chances"][g["home"]][0], abs=0.04)
