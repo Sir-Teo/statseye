@@ -430,9 +430,9 @@ class Application:
                     try:
                         done.set_result(make(tell))
                     except BaseException as why:
-                        done.set_exception(why)
                         with self._lock:
                             self._jobs.pop(key, None)  # Asked again, it is tried again.
+                        done.set_exception(why)  # Only now, as who waits may ask again at once.
 
                 over = [k for k, (f, _) in self._jobs.items() if f.done()]
                 # What a game was worth is soon found again from the day's, and a page is not.

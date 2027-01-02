@@ -678,6 +678,25 @@ def test_what_takes_long_says_how_far_it_is_and_fails_again_when_asked_again(pla
     assert slow._job(("x",), work) == slow._job(("x",), work) == "done" and len(tries) == 2
 
 
+def test_work_that_failed_is_gone_before_anybody_hears_of_it(place, monkeypatch):
+    """Else who asks again at once has the old failure for an answer."""
+    app, there = Application([place], patience=5), []
+
+    class Heard(module.Future):
+        def set_exception(self, why):
+            there.append(("x",) in app._jobs)
+            super().set_exception(why)
+
+    monkeypatch.setattr(module, "Future", Heard)
+
+    def work(tell):
+        raise ValueError("it went wrong")
+
+    with pytest.raises(ValueError, match="went wrong"):
+        app._job(("x",), work)
+    assert there == [False]
+
+
 def test_work_that_ran_out_of_time_itself_is_not_still_being_made(place):
     def work(tell):
         raise TimeoutError("the source did not answer")
