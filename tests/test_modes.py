@@ -231,3 +231,39 @@ def test_a_tie_to_come_tells_who_goes_through():
     for g in who.coming()["games"]:
         assert g["win"] <= g["through_home"] <= g["win"] + (g["level"] or 0)
         assert g["through_home"] == pytest.approx(cup["chances"][g["home"]][0], abs=0.04)
+
+
+def phase_rows(lost=()):
+    """Thirty-six sides, of which the first are the best, with six days of eight played."""
+    sides, rows = [f"Side {n:02}" for n in range(36)], []
+    for day in range(8):
+        # On each day every side meets the one so far along a ring, in turns at home.
+        gap, seen = 2 * day + 1, set()
+        for i in range(36):
+            j = (i + gap) % 36
+            if i % 2 == 0 and i not in seen:
+                seen |= {i, j}
+                home, away = (i, j) if day % 2 else (j, i)
+                margin = (away - home) // 9
+                score = ("", "") if day > 5 else (str(1 + max(0, margin)), str(1 + max(0, -margin)))
+                rows.append(dict(date=f"2026-{9 + day // 2:02}-{10 + day % 2 * 10}", season="2026", home=sides[home], away=sides[away],
+                                 home_score=score[0], away_score=score[1]))  # fmt: skip
+    return [r for n, r in enumerate(rows) if n not in lost]
+
+
+def test_a_european_cup_is_played_out_from_its_league_phase():
+    cup = answer.cup(phase_rows())
+    told = cup.played("", real=True)
+    assert told["phase"] and not told["missing"] and len(cup.phase) == 36
+    rounds = np.array(list(told["chances"].values()))
+    assert rounds.shape == (36, 5) and rounds.sum(0) == pytest.approx([16, 8, 4, 2, 1])
+    assert (np.diff(rounds, axis=1) <= 1e-9).all()
+    assert told["chances"]["Side 00"][4] > told["chances"]["Side 20"][4] and told["chances"]["Side 35"][0] < 0.02
+    assert not cup.played("Side 00\nSide 01", real=True).get("phase")
+
+
+def test_one_lost_game_of_a_league_phase_is_still_played_and_two_are_too_many():
+    one = answer.cup(phase_rows({0}))
+    assert len(one.phase) == 37 and one.played("", real=True)["missing"]
+    assert answer.cup(phase_rows({0, 1})).phase is None
+    assert answer.cup(ROWS).phase is None

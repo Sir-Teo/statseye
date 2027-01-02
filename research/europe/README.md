@@ -38,3 +38,25 @@ python -m research.europe.replay develop
 
 Results are from [openfootball](https://github.com/openfootball), in the public domain. Club names were matched
 by rule and by hand in [`data.py`](data.py).
+
+## Who wins the cup
+
+By a [plan of its own](title.md), `statseye.table.europe_out` played three past cups out from 1 January, with six of
+eight games of the league phase played. It is set beside the same with all sides as strong as each other, which
+knows the table and the format. Mean Brier score of 108 chances each:
+
+| Chance to reach | Told | All as strong | Better in |
+|---|---:|---:|---|
+| Last 16 | 0.1330 | 0.1391 | 2 of 3 cups |
+| Quarter-final | 0.0991 | 0.1244 | 3 of 3 |
+| Semi-final | 0.0663 | 0.0846 | 3 of 3 |
+| Final | 0.0431 | 0.0497 | 3 of 3 |
+
+The rule was met, so the app shows these chances. For the last 16 the gain is small, and by log loss there was none
+(0.4322 against 0.4310). The chances of the sides of one cup hang together, so these are three cases, not 108, and no
+interval is given. Nothing is claimed of how good the chance to win a cup is. The [output](title.txt) has the
+favourites of each. It tells a cup only until its league phase is over.
+
+```bash
+python -m research.europe.title
+```

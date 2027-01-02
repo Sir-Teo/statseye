@@ -40,7 +40,7 @@ def board(leagues: Path) -> list[dict]:
         held = {k: league[k] for k in ("id", "title", "sport", "through")} | {"games": sorted(some, key=lambda g: g[:2])}
         if "rest" in league["learned"]:
             held["season"] = _season(_kept(leagues / f"{name}-rest.bin").end(league["points"]))
-        elif league.get("once"):
+        elif league.get("once") or league.get("phase"):
             cup = _kept(leagues / f"{name}-cup.bin").played("", real=True, extra=league["sport"] == "Soccer")
             if cup["real"]:
                 held["cup"] = sorted(([s, round(p[-1], 4)] for s, p in cup["chances"].items()), key=lambda x: -x[1])

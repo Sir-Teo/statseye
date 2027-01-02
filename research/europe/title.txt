@@ -1,0 +1,16 @@
+cl 2024: Liverpool FC 27%, Arsenal FC 18%, FC Internazionale Milano 11%, FC Bayern München 10%, FC Barcelona 7%, Atalanta BC 5%
+  final: FC Internazionale Milano 22%, or 10% if all were as strong, Paris Saint-Germain FC 5%, or 4% if all were as strong
+el 2024: Athletic Club 17%, SS Lazio 16%, Tottenham Hotspur FC 14%, FC Porto 11%, Olympique Lyonnais 7%, Manchester United FC 6%
+  final: Manchester United FC 13%, or 10% if all were as strong, Tottenham Hotspur FC 25%, or 9% if all were as strong
+cl 2025: Arsenal FC 26%, FC Bayern München 21%, Manchester City FC 14%, Paris Saint-Germain FC 11%, FC Barcelona 5%, Liverpool FC 5%
+  final: Arsenal FC 44%, or 13% if all were as strong, Paris Saint-Germain FC 22%, or 11% if all were as strong
+last 16: 108 sides, Brier 0.1330 against 0.1391, log loss 0.4322 against 0.4310, better in 2 of 3 cups
+quarter-final: 108 sides, Brier 0.0991 against 0.1244, log loss 0.3076 against 0.3798, better in 3 of 3 cups
+semi-final: 108 sides, Brier 0.0663 against 0.0846, log loss 0.2152 against 0.2783, better in 3 of 3 cups
+final: 108 sides, Brier 0.0431 against 0.0497, log loss 0.1436 against 0.1869, better in 3 of 3 cups
+last 16, told and came:
+  0.0-0.2: 38 sides, 0.03 told, 0.03 came
+  0.2-0.4: 12 sides, 0.31 told, 0.33 came
+  0.4-0.6: 16 sides, 0.49 told, 0.62 came
+  0.6-0.8: 17 sides, 0.69 told, 0.65 came
+  0.8-1.0: 25 sides, 0.94 told, 0.88 came

@@ -57,7 +57,7 @@ def told(case):
     # The table is of this phase alone. Other games of the season keep what they taught, under another name.
     keys = [(g["date"], g["home"], g["away"]) for g in rows]
     past = [
-        p if k in where else replace(p, contest=replace(p.contest, where="other"))
+        p if k in where else p._replace(contest=replace(p.contest, where="other"))
         for p, k in zip(file.past, keys, strict=True)
     ]
     coming = file.ahead

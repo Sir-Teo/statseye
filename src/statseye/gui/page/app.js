@@ -896,7 +896,7 @@
     turn++; ready = true; dropped = null;
     const f = told.found, own = begin.samples.find((s) => s.id === told.sample);
     open = { ...told, home: "", away: "", about: "", on: "", neutral: !!f.neutral, long: false, home_players: "", away_players: "", chosen: null, warning: "",
-             single: !!told.real?.once, soccer: told.real?.sport === "Soccer", points: told.real ? told.real.points : f.kind === "games" && (told.sample === "season" || (told.typed && f.level)) ? "3-1-0" : "", tab: "game", checked: new Set() };
+             single: !!told.real?.once, cupped: !!(told.real?.once || told.real?.phase), soccer: told.real?.sport === "Soccer", points: told.real ? told.real.points : f.kind === "games" && (told.sample === "season" || (told.typed && f.level)) ? "3-1-0" : "", tab: "game", checked: new Set() };
     address(told.practice ? "practice" : told.linked ? LINKED + told.linked.packed : told.typed ? "mine" : told.real ? told.real.id : told.file);
     document.title = `${f.name}, StatsEye`;
     where.replaceChildren(el("button", { type: "button", class: "plain", onclick: () => (told.typed && !told.linked ? showLeague() : showStart()) },
@@ -3209,7 +3209,7 @@
   function viewCup() {
     const box = el("div", {}), tools = el("div", { class: "tools" });
     open.cup ??= { about: null, sides: null };
-    if (open.cup.about !== open.about) open.cup = { about: open.about, sides: null, real: open.single };
+    if (open.cup.about !== open.about) open.cup = { about: open.about, sides: null, real: open.cupped };
     const mine = open.cup;
     const ask = () => answer(box, "cup", { about: open.about, sides: !mine.real && mine.sides ? mine.sides.join("\n") : "", real: mine.real ? 1 : "", extra: open.soccer ? 1 : "" }, (t) => {
       const level = open.soccer ? "After a level game comes half an hour more, and then a lot, as by penalties." : "A level game is decided by lot, as by penalties.";
@@ -3218,7 +3218,7 @@
       if (!real) mine.sides ||= t.draw.filter((n) => n !== null).sort((a, b) => t.best.indexOf(a) - t.best.indexOf(b));
       const many_ = real ? 0 : mine.sides.length, sizes = [...new Set([2, 4, 8, 16, 32].filter((n) => n <= t.best.length).concat(Math.min(t.best.length, t.most)))].sort((a, b) => a - b);
       if (!real && !sizes.includes(many_)) sizes.push(many_);
-      const way = open.single && !missing ? el("div", { class: "field" }, el("div", { class: "ways", role: "group", "aria-label": "Which cup" },
+      const way = open.cupped && !missing ? el("div", { class: "field" }, el("div", { class: "ways", role: "group", "aria-label": "Which cup" },
         ...[[true, "As it stands"], [false, "Your own cup"]].map(([on, name]) => el("button", { type: "button", "aria-pressed": String(!!real === on), onclick: () => { if (!!mine.real !== on) { mine.real = on; ask(); } } }, name)))) : "";
       const size = real ? null : chooser("How many sides", sizes.map((n) => [String(n), String(n)]), String(many_), (v) => { mine.sides = t.best.slice(0, +v); ask(); });
       if (real) tools.replaceChildren(way);
@@ -3235,19 +3235,21 @@
       const line = (name) => el("div", { class: "slot" }, slot(name), name === null ? null : el("b", {}, pct(t.chances[name][0])));
       const ties = [];
       for (let i = 0; i < t.draw.length; i += 2) ties.push(el("li", {}, line(t.draw[i]), line(t.draw[i + 1])));
-      const rounds = t.chances[t.draw[0]].length, title = (i) => ["Wins the cup", "Final", "Semi-final", "Quarter-final"][rounds - 1 - i] || `Last ${2 ** (rounds - 1 - i)}`;
+      const rounds = Object.values(t.chances)[0].length, title = (i) => ["Wins the cup", "Final", "Semi-final", "Quarter-final"][rounds - 1 - i] || `Last ${2 ** (rounds - 1 - i)}`;
       const shade = (p) => (p >= 0.5 ? "h6" : p >= 0.35 ? "h5" : p >= 0.2 ? "h4" : p >= 0.1 ? "h3" : p >= 0.05 ? "h2" : p >= 0.005 ? "h1" : "none");
       const all = Object.entries(t.chances).sort((a, b) => b[1][rounds - 1] - a[1][rounds - 1]);
       const lead = `${all[0][0]} ${all.length > 1 ? `win the cup in ${pct(all[0][1][rounds - 1])} of the times it was played, ${all[1][0]} in ${pct(all[1][1][rounds - 1])}` : ""}.`;
       const order = [...Array(rounds).keys()].reverse();
       box.replaceChildren(el("h2", {}, lead),
-        el("p", { class: "small gap" }, real
+        el("p", { class: "small gap" }, t.phase
+          ? `Played out 10,000 times: the rest of the league phase, the play-offs, ties of two games and a final on neutral ground. ${level} ${t.missing ? "One game without a score is taken to be still to come. " : ""}Checked on only three past cups. Results through ${day(t.through)}.`
+          : real
           ? `Played out 10,000 times from the games that are set. Later rounds are drawn anew each time, with the side drawn first at home and the final on neutral ground. ${level} Results through ${day(t.through)}.`
           : `${missing ? "The next round is not drawn yet, or its source leaves open who went through. So this is a cup between the strongest sides. " : ""}Played out 10,000 times on neutral ground. ${level} Results through ${day(t.through)}.`),
         scroll("The chance of each side to get so far, in percent", el("table", { class: "heat" }, head(left("Side"), order.map((i) => el("th", { scope: "col", class: "cell" }, title(i)))),
           el("tbody", {}, all.map(([name, p]) => el("tr", {}, el("th", { scope: "row", class: "name" }, name), order.map((i) => el("td", { class: `cell ${shade(p[i])}` }, p[i] === 0 ? "\u00b7" : p[i] < 0.005 ? "<1" : p[i] > 0.995 && p[i] < 1 ? ">99" : String(Math.round(p[i] * 100))))))))),
-        el("h2", { class: "draw-title" }, real ? "This round" : "The draw"), el("p", { class: "small gap" }, real ? "The side named first is at home. The number is its chance to go through." : "Choose another side for any place. The number is its chance to win that first game."),
-        el("ol", { class: "ties" }, ties),
+        t.phase ? "" : el("h2", { class: "draw-title" }, real ? "This round" : "The draw"), t.phase ? "" : el("p", { class: "small gap" }, real ? "The side named first is at home. The number is its chance to go through." : "Choose another side for any place. The number is its chance to win that first game."),
+        t.phase ? "" : el("ol", { class: "ties" }, ties),
         share("cup", `${lead}\n${all.map(([n, p]) => `${n}: ${pct(p[rounds - 1])}`).join("\n")}`, [["side", ...order.map(title), "results through"], ...all.map(([n, p]) => [n, ...order.map((i) => four(p[i])), t.through])], "results through " + day(t.through)));
       announce(lead);
     });

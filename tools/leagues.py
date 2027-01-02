@@ -49,8 +49,8 @@ LEAGUES = {
     "es1": {"title": "La Liga", **ENGLISH, **SOCCER},
     "it1": {"title": "Serie A", **ENGLISH, **SOCCER},
     "fr1": {"title": "Ligue 1", **ENGLISH, **SOCCER},
-    "ucl": {"title": "Champions League", **OPEN, **SOCCER, "table": False},
-    "uel": {"title": "Europa League", **OPEN, **SOCCER, "table": False},
+    "ucl": {"title": "Champions League", **OPEN, **SOCCER, "table": False, "phase": True},
+    "uel": {"title": "Europa League", **OPEN, **SOCCER, "table": False, "phase": True},
     "dfb": {"title": "DFB-Pokal", **OPEN, **SOCCER, "table": False, "once": True},
     "ere": {"title": "Eredivisie", **OPEN, **SOCCER},
     "pt1": {"title": "Primeira Liga", **ENGLISH, **SOCCER},
@@ -69,7 +69,8 @@ LEAGUES = {
             "Scores are those after 60 minutes. The table leaves out the extra point for a win after that."},
 }  # fmt: skip
 """``table`` is false where no season with one table is being played. ``regular`` is how many games each side
-has in the table, where the source has the play-offs in the same season. ``once`` is for a cup of single games."""
+has in the table, where the source has the play-offs in the same season. ``once`` is for a cup of single games, and
+``phase`` for one with a league phase of 36 sides before its ties."""
 ASKED = {
     **{k: {y: k for y in (2024, 2025, 2026)} for k in ("bl1", "bl2", "bl3", "dfb")},
     "del": {2025: "del", 2026: "del"},

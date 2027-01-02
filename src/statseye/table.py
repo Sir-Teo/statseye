@@ -223,6 +223,28 @@ def _pairs(model, sides: Sequence[Mapping], at: float, season, about: str, neutr
     return middles, levels, after
 
 
+def phase_left(past: Iterable[Played], coming: Sequence[Contest]) -> list[Contest] | None:
+    """What is left of the league phase of a European cup, given its games alone, or None where there is none.
+
+    That is 36 sides with eight games each. Where a single game is missing, as one without a score, its two sides
+    play it on neutral ground."""
+    if not coming or len({c.season for c in coming}) != 1:
+        return None
+    season, had, parts = coming[0].season, {}, {}
+    for c in (*(g.contest for g in past if g.contest.season == season), *coming):
+        for side in (c.home, c.away):
+            had[_name(side)] = had.get(_name(side), 0) + 1
+            parts[_name(side)] = side
+    short = sorted(n for n, games in had.items() if games == 7)
+    if len(had) != 36 or len(short) not in (0, 2) or any(x not in (7, 8) for x in had.values()):
+        return None
+    out = list(coming)
+    if short:
+        one = min(coming, key=lambda c: c.at)
+        out.append(Contest("missing", one.at, season, parts[short[0]], parts[short[1]], True, where=one.where))
+    return out
+
+
 ROUNDS = "last 16", "quarter-final", "semi-final", "final", "cup"
 
 
@@ -362,4 +384,4 @@ def knock_out(past: Iterable[Played], found: Fitted, draw: Sequence[str | None],
     return through
 
 
-__all__ = ["ROUNDS", "End", "europe_out", "knock_out", "play_out", "seeded", "still_in"]
+__all__ = ["ROUNDS", "End", "europe_out", "knock_out", "phase_left", "play_out", "seeded", "still_in"]

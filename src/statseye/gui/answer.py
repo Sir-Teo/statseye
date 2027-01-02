@@ -25,7 +25,7 @@ from ..race import Field, Race
 from ..race import doubts as race_doubts
 from ..skill import HOME, Contest, Forecast
 from ..starter import PART, early, settler
-from ..table import knock_out, play_out, seeded, still_in
+from ..table import europe_out, knock_out, phase_left, play_out, seeded, still_in
 
 DOTS = 100
 """How many ways a game may end are shown. Each is as likely as the next."""
@@ -585,6 +585,8 @@ class Cup:
     decided: bool
     now: list[str | None] | None = None
     """The round that is being played, where the file is of a cup."""
+    phase: list[Contest] | None = None
+    """What is left of its league phase, where it is a European cup."""
 
     def played(self, sides: str, real: bool = False, extra: bool = False) -> dict:
         """Everybody's chance in each round. ``sides`` are named in order of seeding, one to a line.
@@ -604,6 +606,12 @@ class Cup:
         if len(named) > CUP or len(set(named)) != len(named) or len(named) == 1:
             raise SystemExit(f"Name from 2 to {CUP} sides, each once")
         named = named or best[: 8 if len(best) >= 8 else 4 if len(best) >= 4 else 2]
+        if real and not sides and self.phase:
+            told = europe_out(self.past, self.phase, self.found, wider=self.wider,
+                              settle=settler(self.past, self.found, self.decided))  # fmt: skip
+            return dict(kind="cup", real=True, phase=True, draw=[], chances=told, best=best, most=CUP,
+                        missing=any(c.event == "missing" for c in self.phase),
+                        through=_day(max(g.contest.at for g in self.past)), rough=_rough(any_sport.games_of(self.past, self.about)))  # fmt: skip
         real = real and not sides and bool(self.now) and all(n is None or n in own for n in self.now)
         draw = self.now if real else seeded(named)
         told = knock_out(self.past, self.found, draw, parts, wider=self.wider, about=self.about,
@@ -626,9 +634,9 @@ def cup(rows: list[dict], about: str = "", tell: Tell = _quiet) -> Cup:
     if len({n for g in any_sport.games_of(past, about) for n in any_sport.names(g.contest)}) < 2:
         raise SystemExit("A cup needs two sides")
     tell("Looking at how unsure strengths were in the past")
-    return Cup(past, about, found, widen(past, found.settings),
-               any_sport.decided(duels.as_scores(rows)),
-               still_in(any_sport.games_of(past, about), [c for c in file.ahead if not about or c.where == about]))  # fmt: skip
+    own, coming = any_sport.games_of(past, about), [c for c in file.ahead if not about or c.where == about]
+    return Cup(past, about, found, widen(past, found.settings), any_sport.decided(duels.as_scores(rows)),
+               still_in(own, coming), phase_left(own, coming))  # fmt: skip
 
 
 # Races.
