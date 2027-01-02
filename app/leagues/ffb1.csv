@@ -1,0 +1,497 @@
+date,season,home,away,home_score,away_score,neutral
+2024-08-30,2024,1. FFC Turbine Potsdam,FC Bayern München Frauen,0,2,0
+2024-08-31,2024,Eintracht Frankfurt Frauen,FC Carl Zeiss Jena Frauen,2,0,0
+2024-09-01,2024,RB Leipzig Frauen,1. FC Köln Frauen,2,1,0
+2024-09-01,2024,SGS Essen Frauen,TSG 1899 Hoffenheim Frauen,1,2,0
+2024-09-02,2024,VfL Wolfsburg Frauen,SV Werder Bremen Frauen,3,3,0
+2024-09-13,2024,FC Bayern München Frauen,RB Leipzig Frauen,6,2,0
+2024-09-14,2024,FC Carl Zeiss Jena Frauen,VfL Wolfsburg Frauen,0,1,0
+2024-09-14,2024,SV Werder Bremen Frauen,1. FFC Turbine Potsdam,2,0,0
+2024-09-15,2024,1. FC Köln Frauen,SGS Essen Frauen,2,2,0
+2024-09-15,2024,Bayer 04 Leverkusen Frauen,Eintracht Frankfurt Frauen,2,2,0
+2024-09-16,2024,TSG 1899 Hoffenheim Frauen,SC Freiburg Frauen,2,3,0
+2024-09-20,2024,RB Leipzig Frauen,SV Werder Bremen Frauen,2,0,0
+2024-09-21,2024,SC Freiburg Frauen,FC Carl Zeiss Jena Frauen,1,1,0
+2024-09-21,2024,SGS Essen Frauen,Bayer 04 Leverkusen Frauen,0,2,0
+2024-09-22,2024,1. FFC Turbine Potsdam,Eintracht Frankfurt Frauen,0,6,0
+2024-09-22,2024,VfL Wolfsburg Frauen,1. FC Köln Frauen,5,1,0
+2024-09-23,2024,FC Bayern München Frauen,TSG 1899 Hoffenheim Frauen,5,1,0
+2024-09-27,2024,Bayer 04 Leverkusen Frauen,TSG 1899 Hoffenheim Frauen,2,1,0
+2024-09-28,2024,1. FC Köln Frauen,SC Freiburg Frauen,0,2,0
+2024-09-28,2024,1. FFC Turbine Potsdam,RB Leipzig Frauen,0,3,0
+2024-09-29,2024,Eintracht Frankfurt Frauen,VfL Wolfsburg Frauen,3,0,0
+2024-09-29,2024,SV Werder Bremen Frauen,FC Bayern München Frauen,0,4,0
+2024-09-30,2024,FC Carl Zeiss Jena Frauen,SGS Essen Frauen,0,2,0
+2024-10-04,2024,VfL Wolfsburg Frauen,RB Leipzig Frauen,5,0,0
+2024-10-05,2024,FC Bayern München Frauen,1. FC Köln Frauen,1,0,0
+2024-10-05,2024,SC Freiburg Frauen,1. FFC Turbine Potsdam,3,0,0
+2024-10-06,2024,SGS Essen Frauen,Eintracht Frankfurt Frauen,1,3,0
+2024-10-06,2024,TSG 1899 Hoffenheim Frauen,SV Werder Bremen Frauen,1,0,0
+2024-10-07,2024,Bayer 04 Leverkusen Frauen,FC Carl Zeiss Jena Frauen,1,0,0
+2024-10-11,2024,1. FFC Turbine Potsdam,SGS Essen Frauen,0,3,0
+2024-10-12,2024,SV Werder Bremen Frauen,Bayer 04 Leverkusen Frauen,1,1,0
+2024-10-12,2024,VfL Wolfsburg Frauen,FC Bayern München Frauen,2,0,0
+2024-10-13,2024,1. FC Köln Frauen,TSG 1899 Hoffenheim Frauen,0,3,0
+2024-10-13,2024,RB Leipzig Frauen,FC Carl Zeiss Jena Frauen,2,0,0
+2024-10-14,2024,Eintracht Frankfurt Frauen,SC Freiburg Frauen,6,0,0
+2024-10-18,2024,TSG 1899 Hoffenheim Frauen,1. FFC Turbine Potsdam,6,0,0
+2024-10-19,2024,Eintracht Frankfurt Frauen,SV Werder Bremen Frauen,0,1,0
+2024-10-19,2024,FC Carl Zeiss Jena Frauen,1. FC Köln Frauen,2,2,0
+2024-10-20,2024,Bayer 04 Leverkusen Frauen,FC Bayern München Frauen,2,3,0
+2024-10-20,2024,SC Freiburg Frauen,RB Leipzig Frauen,4,1,0
+2024-10-20,2024,SGS Essen Frauen,VfL Wolfsburg Frauen,0,2,0
+2024-11-01,2024,1. FC Köln Frauen,Bayer 04 Leverkusen Frauen,1,2,0
+2024-11-02,2024,1. FFC Turbine Potsdam,FC Carl Zeiss Jena Frauen,0,0,0
+2024-11-02,2024,SV Werder Bremen Frauen,SGS Essen Frauen,1,0,0
+2024-11-03,2024,RB Leipzig Frauen,TSG 1899 Hoffenheim Frauen,3,1,0
+2024-11-03,2024,VfL Wolfsburg Frauen,SC Freiburg Frauen,3,0,0
+2024-11-04,2024,FC Bayern München Frauen,Eintracht Frankfurt Frauen,1,1,0
+2024-11-08,2024,SC Freiburg Frauen,FC Bayern München Frauen,2,2,0
+2024-11-09,2024,Eintracht Frankfurt Frauen,1. FC Köln Frauen,8,0,0
+2024-11-09,2024,TSG 1899 Hoffenheim Frauen,VfL Wolfsburg Frauen,0,3,0
+2024-11-10,2024,Bayer 04 Leverkusen Frauen,1. FFC Turbine Potsdam,3,0,0
+2024-11-10,2024,FC Carl Zeiss Jena Frauen,SV Werder Bremen Frauen,0,1,0
+2024-11-11,2024,SGS Essen Frauen,RB Leipzig Frauen,0,0,0
+2024-11-15,2024,SC Freiburg Frauen,SGS Essen Frauen,1,0,0
+2024-11-16,2024,TSG 1899 Hoffenheim Frauen,Eintracht Frankfurt Frauen,0,1,0
+2024-11-16,2024,VfL Wolfsburg Frauen,1. FFC Turbine Potsdam,3,1,0
+2024-11-17,2024,FC Bayern München Frauen,FC Carl Zeiss Jena Frauen,5,0,0
+2024-11-17,2024,RB Leipzig Frauen,Bayer 04 Leverkusen Frauen,0,1,0
+2024-11-18,2024,1. FC Köln Frauen,SV Werder Bremen Frauen,1,4,0
+2024-12-06,2024,Bayer 04 Leverkusen Frauen,VfL Wolfsburg Frauen,1,0,0
+2024-12-07,2024,1. FFC Turbine Potsdam,1. FC Köln Frauen,0,1,0
+2024-12-07,2024,SGS Essen Frauen,FC Bayern München Frauen,0,2,0
+2024-12-08,2024,SV Werder Bremen Frauen,SC Freiburg Frauen,0,3,0
+2024-12-09,2024,Eintracht Frankfurt Frauen,RB Leipzig Frauen,3,0,0
+2024-12-13,2024,FC Carl Zeiss Jena Frauen,Eintracht Frankfurt Frauen,0,3,0
+2024-12-14,2024,Bayer 04 Leverkusen Frauen,SC Freiburg Frauen,2,0,0
+2024-12-14,2024,SV Werder Bremen Frauen,VfL Wolfsburg Frauen,1,3,0
+2024-12-15,2024,FC Bayern München Frauen,1. FFC Turbine Potsdam,2,0,0
+2024-12-15,2024,TSG 1899 Hoffenheim Frauen,SGS Essen Frauen,1,0,0
+2024-12-16,2024,1. FC Köln Frauen,RB Leipzig Frauen,1,3,0
+2025-01-26,2024,FC Carl Zeiss Jena Frauen,TSG 1899 Hoffenheim Frauen,0,3,0
+2025-01-26,2024,SC Freiburg Frauen,Bayer 04 Leverkusen Frauen,1,2,0
+2025-01-31,2024,Eintracht Frankfurt Frauen,Bayer 04 Leverkusen Frauen,3,2,0
+2025-02-01,2024,1. FFC Turbine Potsdam,SV Werder Bremen Frauen,1,4,0
+2025-02-02,2024,RB Leipzig Frauen,FC Bayern München Frauen,0,1,0
+2025-02-02,2024,SC Freiburg Frauen,TSG 1899 Hoffenheim Frauen,0,3,0
+2025-02-03,2024,VfL Wolfsburg Frauen,FC Carl Zeiss Jena Frauen,3,0,0
+2025-02-07,2024,1. FC Köln Frauen,VfL Wolfsburg Frauen,0,0,0
+2025-02-08,2024,Bayer 04 Leverkusen Frauen,SGS Essen Frauen,1,1,0
+2025-02-08,2024,SV Werder Bremen Frauen,RB Leipzig Frauen,1,4,0
+2025-02-09,2024,Eintracht Frankfurt Frauen,1. FFC Turbine Potsdam,9,0,0
+2025-02-09,2024,TSG 1899 Hoffenheim Frauen,FC Bayern München Frauen,1,3,0
+2025-02-11,2024,SGS Essen Frauen,1. FC Köln Frauen,0,0,0
+2025-02-14,2024,RB Leipzig Frauen,1. FFC Turbine Potsdam,4,1,0
+2025-02-15,2024,SC Freiburg Frauen,1. FC Köln Frauen,2,0,0
+2025-02-15,2024,SGS Essen Frauen,FC Carl Zeiss Jena Frauen,4,1,0
+2025-02-16,2024,FC Bayern München Frauen,SV Werder Bremen Frauen,1,0,0
+2025-02-16,2024,TSG 1899 Hoffenheim Frauen,Bayer 04 Leverkusen Frauen,1,0,0
+2025-02-16,2024,VfL Wolfsburg Frauen,Eintracht Frankfurt Frauen,6,1,0
+2025-03-05,2024,FC Carl Zeiss Jena Frauen,SC Freiburg Frauen,0,2,0
+2025-03-07,2024,Eintracht Frankfurt Frauen,SGS Essen Frauen,2,1,0
+2025-03-08,2024,1. FFC Turbine Potsdam,SC Freiburg Frauen,0,1,0
+2025-03-08,2024,RB Leipzig Frauen,VfL Wolfsburg Frauen,0,2,0
+2025-03-09,2024,1. FC Köln Frauen,FC Bayern München Frauen,0,3,0
+2025-03-09,2024,FC Carl Zeiss Jena Frauen,Bayer 04 Leverkusen Frauen,0,2,0
+2025-03-10,2024,SV Werder Bremen Frauen,TSG 1899 Hoffenheim Frauen,1,0,0
+2025-03-14,2024,FC Bayern München Frauen,VfL Wolfsburg Frauen,3,1,0
+2025-03-15,2024,FC Carl Zeiss Jena Frauen,RB Leipzig Frauen,1,1,0
+2025-03-15,2024,TSG 1899 Hoffenheim Frauen,1. FC Köln Frauen,5,1,0
+2025-03-16,2024,Bayer 04 Leverkusen Frauen,SV Werder Bremen Frauen,6,0,0
+2025-03-16,2024,SGS Essen Frauen,1. FFC Turbine Potsdam,2,1,0
+2025-03-17,2024,SC Freiburg Frauen,Eintracht Frankfurt Frauen,3,2,0
+2025-03-28,2024,1. FC Köln Frauen,FC Carl Zeiss Jena Frauen,0,1,0
+2025-03-29,2024,1. FFC Turbine Potsdam,TSG 1899 Hoffenheim Frauen,0,7,0
+2025-03-29,2024,SV Werder Bremen Frauen,Eintracht Frankfurt Frauen,1,4,0
+2025-03-30,2024,FC Bayern München Frauen,Bayer 04 Leverkusen Frauen,2,0,0
+2025-03-30,2024,RB Leipzig Frauen,SC Freiburg Frauen,1,1,0
+2025-03-30,2024,VfL Wolfsburg Frauen,SGS Essen Frauen,5,1,0
+2025-04-11,2024,SGS Essen Frauen,SV Werder Bremen Frauen,0,1,0
+2025-04-12,2024,Eintracht Frankfurt Frauen,FC Bayern München Frauen,0,3,0
+2025-04-12,2024,FC Carl Zeiss Jena Frauen,1. FFC Turbine Potsdam,1,0,0
+2025-04-13,2024,SC Freiburg Frauen,VfL Wolfsburg Frauen,1,1,0
+2025-04-13,2024,TSG 1899 Hoffenheim Frauen,RB Leipzig Frauen,5,2,0
+2025-04-14,2024,Bayer 04 Leverkusen Frauen,1. FC Köln Frauen,1,1,0
+2025-04-25,2024,1. FFC Turbine Potsdam,Bayer 04 Leverkusen Frauen,1,3,0
+2025-04-26,2024,RB Leipzig Frauen,SGS Essen Frauen,0,3,0
+2025-04-26,2024,SV Werder Bremen Frauen,FC Carl Zeiss Jena Frauen,3,0,0
+2025-04-27,2024,1. FC Köln Frauen,Eintracht Frankfurt Frauen,0,4,0
+2025-04-27,2024,FC Bayern München Frauen,SC Freiburg Frauen,3,1,0
+2025-04-28,2024,VfL Wolfsburg Frauen,TSG 1899 Hoffenheim Frauen,2,1,0
+2025-05-02,2024,SGS Essen Frauen,SC Freiburg Frauen,0,0,0
+2025-05-03,2024,1. FFC Turbine Potsdam,VfL Wolfsburg Frauen,0,4,0
+2025-05-03,2024,Bayer 04 Leverkusen Frauen,RB Leipzig Frauen,1,0,0
+2025-05-04,2024,Eintracht Frankfurt Frauen,TSG 1899 Hoffenheim Frauen,3,1,0
+2025-05-04,2024,SV Werder Bremen Frauen,1. FC Köln Frauen,1,2,0
+2025-05-05,2024,FC Carl Zeiss Jena Frauen,FC Bayern München Frauen,0,1,0
+2025-05-11,2024,1. FC Köln Frauen,1. FFC Turbine Potsdam,4,0,0
+2025-05-11,2024,FC Bayern München Frauen,SGS Essen Frauen,3,0,0
+2025-05-11,2024,RB Leipzig Frauen,Eintracht Frankfurt Frauen,0,2,0
+2025-05-11,2024,SC Freiburg Frauen,SV Werder Bremen Frauen,3,2,0
+2025-05-11,2024,TSG 1899 Hoffenheim Frauen,FC Carl Zeiss Jena Frauen,4,0,0
+2025-05-11,2024,VfL Wolfsburg Frauen,Bayer 04 Leverkusen Frauen,3,1,0
+2025-09-05,2025,Eintracht Frankfurt Frauen,SGS Essen Frauen,5,0,0
+2025-09-06,2025,1. FC Köln Frauen,RB Leipzig Frauen,0,2,0
+2025-09-06,2025,FC Bayern München Frauen,Bayer 04 Leverkusen Frauen,2,0,0
+2025-09-07,2025,1. FC Union Berlin Frauen,1. FC Nürnberg Frauen,1,1,0
+2025-09-07,2025,Hamburger SV Frauen,VfL Wolfsburg Frauen,3,3,0
+2025-09-07,2025,SV Werder Bremen Frauen,SC Freiburg Frauen,1,1,0
+2025-09-08,2025,FC Carl Zeiss Jena Frauen,TSG 1899 Hoffenheim Frauen,1,4,0
+2025-09-12,2025,SC Freiburg Frauen,1. FC Köln Frauen,1,0,0
+2025-09-13,2025,1. FC Nürnberg Frauen,SV Werder Bremen Frauen,1,4,0
+2025-09-13,2025,SGS Essen Frauen,Hamburger SV Frauen,0,0,0
+2025-09-14,2025,RB Leipzig Frauen,FC Bayern München Frauen,0,3,0
+2025-09-14,2025,TSG 1899 Hoffenheim Frauen,Eintracht Frankfurt Frauen,3,0,0
+2025-09-14,2025,VfL Wolfsburg Frauen,FC Carl Zeiss Jena Frauen,3,1,0
+2025-09-15,2025,Bayer 04 Leverkusen Frauen,1. FC Union Berlin Frauen,3,2,0
+2025-09-19,2025,SC Freiburg Frauen,Hamburger SV Frauen,6,2,0
+2025-09-20,2025,1. FC Union Berlin Frauen,SGS Essen Frauen,2,0,0
+2025-09-20,2025,FC Bayern München Frauen,FC Carl Zeiss Jena Frauen,0,0,0
+2025-09-21,2025,1. FC Köln Frauen,VfL Wolfsburg Frauen,1,2,0
+2025-09-21,2025,1. FC Nürnberg Frauen,Bayer 04 Leverkusen Frauen,0,1,0
+2025-09-21,2025,SV Werder Bremen Frauen,TSG 1899 Hoffenheim Frauen,2,1,0
+2025-09-22,2025,Eintracht Frankfurt Frauen,RB Leipzig Frauen,4,3,0
+2025-09-23,2025,FC Bayern München Frauen,SC Freiburg Frauen,4,0,0
+2025-09-23,2025,FC Carl Zeiss Jena Frauen,1. FC Union Berlin Frauen,1,2,0
+2025-09-24,2025,SGS Essen Frauen,1. FC Köln Frauen,1,2,0
+2025-09-24,2025,TSG 1899 Hoffenheim Frauen,1. FC Nürnberg Frauen,1,1,0
+2025-09-24,2025,VfL Wolfsburg Frauen,SV Werder Bremen Frauen,4,2,0
+2025-09-25,2025,Bayer 04 Leverkusen Frauen,Eintracht Frankfurt Frauen,2,1,0
+2025-09-25,2025,RB Leipzig Frauen,Hamburger SV Frauen,0,1,0
+2025-10-03,2025,Eintracht Frankfurt Frauen,FC Carl Zeiss Jena Frauen,3,1,0
+2025-10-04,2025,FC Bayern München Frauen,SV Werder Bremen Frauen,4,0,0
+2025-10-04,2025,SGS Essen Frauen,VfL Wolfsburg Frauen,0,8,0
+2025-10-05,2025,1. FC Nürnberg Frauen,RB Leipzig Frauen,1,1,0
+2025-10-05,2025,1. FC Union Berlin Frauen,SC Freiburg Frauen,0,3,0
+2025-10-06,2025,Hamburger SV Frauen,TSG 1899 Hoffenheim Frauen,1,4,0
+2025-10-10,2025,RB Leipzig Frauen,SGS Essen Frauen,2,1,0
+2025-10-11,2025,SV Werder Bremen Frauen,Hamburger SV Frauen,2,0,0
+2025-10-11,2025,VfL Wolfsburg Frauen,FC Bayern München Frauen,1,3,0
+2025-10-12,2025,1. FC Köln Frauen,1. FC Union Berlin Frauen,2,1,0
+2025-10-12,2025,SC Freiburg Frauen,Eintracht Frankfurt Frauen,3,2,0
+2025-10-12,2025,TSG 1899 Hoffenheim Frauen,Bayer 04 Leverkusen Frauen,0,2,0
+2025-10-13,2025,FC Carl Zeiss Jena Frauen,1. FC Nürnberg Frauen,2,3,0
+2025-10-16,2025,1. FC Köln Frauen,Bayer 04 Leverkusen Frauen,2,2,0
+2025-10-17,2025,SGS Essen Frauen,TSG 1899 Hoffenheim Frauen,0,1,0
+2025-10-18,2025,1. FC Nürnberg Frauen,SC Freiburg Frauen,3,2,0
+2025-10-18,2025,Hamburger SV Frauen,FC Carl Zeiss Jena Frauen,1,1,0
+2025-10-19,2025,1. FC Union Berlin Frauen,RB Leipzig Frauen,5,0,0
+2025-10-19,2025,Bayer 04 Leverkusen Frauen,VfL Wolfsburg Frauen,1,5,0
+2025-10-19,2025,Eintracht Frankfurt Frauen,SV Werder Bremen Frauen,2,0,0
+2025-10-19,2025,FC Bayern München Frauen,1. FC Köln Frauen,5,1,0
+2025-10-31,2025,1. FC Köln Frauen,1. FC Nürnberg Frauen,3,0,0
+2025-11-01,2025,FC Bayern München Frauen,SGS Essen Frauen,4,1,0
+2025-11-01,2025,SV Werder Bremen Frauen,1. FC Union Berlin Frauen,3,0,0
+2025-11-01,2025,VfL Wolfsburg Frauen,TSG 1899 Hoffenheim Frauen,2,1,0
+2025-11-02,2025,FC Carl Zeiss Jena Frauen,Bayer 04 Leverkusen Frauen,2,4,0
+2025-11-02,2025,Hamburger SV Frauen,Eintracht Frankfurt Frauen,0,4,0
+2025-11-03,2025,SC Freiburg Frauen,RB Leipzig Frauen,2,4,0
+2025-11-04,2025,1. FC Nürnberg Frauen,FC Bayern München Frauen,0,6,0
+2025-11-04,2025,1. FC Union Berlin Frauen,VfL Wolfsburg Frauen,1,4,0
+2025-11-05,2025,Bayer 04 Leverkusen Frauen,Hamburger SV Frauen,2,1,0
+2025-11-05,2025,Eintracht Frankfurt Frauen,1. FC Köln Frauen,1,1,0
+2025-11-05,2025,SGS Essen Frauen,SV Werder Bremen Frauen,2,3,0
+2025-11-06,2025,RB Leipzig Frauen,FC Carl Zeiss Jena Frauen,2,0,0
+2025-11-06,2025,TSG 1899 Hoffenheim Frauen,SC Freiburg Frauen,2,1,0
+2025-11-07,2025,FC Bayern München Frauen,1. FC Union Berlin Frauen,4,0,0
+2025-11-08,2025,VfL Wolfsburg Frauen,Eintracht Frankfurt Frauen,2,3,0
+2025-11-09,2025,1. FC Köln Frauen,TSG 1899 Hoffenheim Frauen,1,0,0
+2025-11-09,2025,FC Carl Zeiss Jena Frauen,SGS Essen Frauen,1,1,0
+2025-11-09,2025,Hamburger SV Frauen,1. FC Nürnberg Frauen,1,2,0
+2025-11-09,2025,SV Werder Bremen Frauen,RB Leipzig Frauen,2,1,0
+2025-11-10,2025,SC Freiburg Frauen,Bayer 04 Leverkusen Frauen,2,1,0
+2025-11-21,2025,1. FC Union Berlin Frauen,Hamburger SV Frauen,1,1,0
+2025-11-22,2025,Bayer 04 Leverkusen Frauen,SGS Essen Frauen,0,1,0
+2025-11-22,2025,SC Freiburg Frauen,FC Carl Zeiss Jena Frauen,3,0,0
+2025-11-23,2025,RB Leipzig Frauen,VfL Wolfsburg Frauen,1,3,0
+2025-11-23,2025,SV Werder Bremen Frauen,1. FC Köln Frauen,1,1,0
+2025-11-23,2025,TSG 1899 Hoffenheim Frauen,FC Bayern München Frauen,1,5,0
+2025-12-05,2025,VfL Wolfsburg Frauen,SC Freiburg Frauen,3,1,0
+2025-12-06,2025,Bayer 04 Leverkusen Frauen,RB Leipzig Frauen,3,2,0
+2025-12-06,2025,FC Carl Zeiss Jena Frauen,SV Werder Bremen Frauen,0,1,0
+2025-12-07,2025,Eintracht Frankfurt Frauen,FC Bayern München Frauen,0,5,0
+2025-12-07,2025,SGS Essen Frauen,1. FC Nürnberg Frauen,2,0,0
+2025-12-07,2025,TSG 1899 Hoffenheim Frauen,1. FC Union Berlin Frauen,3,0,0
+2025-12-08,2025,Hamburger SV Frauen,1. FC Köln Frauen,1,4,0
+2025-12-10,2025,1. FC Nürnberg Frauen,Eintracht Frankfurt Frauen,5,3,0
+2025-12-12,2025,SV Werder Bremen Frauen,Bayer 04 Leverkusen Frauen,1,0,0
+2025-12-13,2025,1. FC Nürnberg Frauen,VfL Wolfsburg Frauen,1,6,0
+2025-12-13,2025,SC Freiburg Frauen,SGS Essen Frauen,0,0,0
+2025-12-14,2025,1. FC Köln Frauen,FC Carl Zeiss Jena Frauen,0,1,0
+2025-12-14,2025,FC Bayern München Frauen,Hamburger SV Frauen,6,0,0
+2025-12-14,2025,RB Leipzig Frauen,TSG 1899 Hoffenheim Frauen,2,3,0
+2025-12-15,2025,1. FC Union Berlin Frauen,Eintracht Frankfurt Frauen,2,2,0
+2025-12-19,2025,SGS Essen Frauen,Eintracht Frankfurt Frauen,1,4,0
+2025-12-20,2025,1. FC Nürnberg Frauen,1. FC Union Berlin Frauen,1,2,0
+2025-12-20,2025,TSG 1899 Hoffenheim Frauen,FC Carl Zeiss Jena Frauen,5,1,0
+2025-12-21,2025,RB Leipzig Frauen,1. FC Köln Frauen,0,1,0
+2025-12-21,2025,SC Freiburg Frauen,SV Werder Bremen Frauen,3,0,0
+2025-12-21,2025,VfL Wolfsburg Frauen,Hamburger SV Frauen,3,1,0
+2025-12-22,2025,Bayer 04 Leverkusen Frauen,FC Bayern München Frauen,0,3,0
+2026-01-23,2025,1. FC Union Berlin Frauen,Bayer 04 Leverkusen Frauen,1,2,0
+2026-01-24,2025,1. FC Köln Frauen,SC Freiburg Frauen,1,0,0
+2026-01-25,2025,FC Bayern München Frauen,RB Leipzig Frauen,3,0,0
+2026-01-25,2025,Hamburger SV Frauen,SGS Essen Frauen,2,1,0
+2026-01-25,2025,SV Werder Bremen Frauen,1. FC Nürnberg Frauen,1,1,0
+2026-01-31,2025,Bayer 04 Leverkusen Frauen,1. FC Nürnberg Frauen,4,0,0
+2026-01-31,2025,SGS Essen Frauen,1. FC Union Berlin Frauen,2,4,0
+2026-02-01,2025,Hamburger SV Frauen,SC Freiburg Frauen,0,2,0
+2026-02-01,2025,RB Leipzig Frauen,Eintracht Frankfurt Frauen,2,2,0
+2026-02-01,2025,TSG 1899 Hoffenheim Frauen,SV Werder Bremen Frauen,0,0,0
+2026-02-02,2025,VfL Wolfsburg Frauen,1. FC Köln Frauen,2,1,0
+2026-02-06,2025,SC Freiburg Frauen,FC Bayern München Frauen,1,4,0
+2026-02-07,2025,Eintracht Frankfurt Frauen,Bayer 04 Leverkusen Frauen,1,0,0
+2026-02-08,2025,1. FC Nürnberg Frauen,TSG 1899 Hoffenheim Frauen,0,3,0
+2026-02-08,2025,1. FC Union Berlin Frauen,FC Carl Zeiss Jena Frauen,1,2,0
+2026-02-08,2025,Hamburger SV Frauen,RB Leipzig Frauen,1,3,0
+2026-02-09,2025,1. FC Köln Frauen,SGS Essen Frauen,0,0,0
+2026-02-11,2025,FC Carl Zeiss Jena Frauen,FC Bayern München Frauen,0,6,0
+2026-02-13,2025,Bayer 04 Leverkusen Frauen,1. FC Köln Frauen,2,1,0
+2026-02-14,2025,RB Leipzig Frauen,1. FC Nürnberg Frauen,3,1,0
+2026-02-14,2025,SC Freiburg Frauen,1. FC Union Berlin Frauen,1,1,0
+2026-02-15,2025,FC Carl Zeiss Jena Frauen,Eintracht Frankfurt Frauen,1,4,0
+2026-02-15,2025,TSG 1899 Hoffenheim Frauen,Hamburger SV Frauen,0,4,0
+2026-02-15,2025,VfL Wolfsburg Frauen,SGS Essen Frauen,1,1,0
+2026-02-20,2025,1. FC Union Berlin Frauen,1. FC Köln Frauen,2,1,0
+2026-02-21,2025,1. FC Nürnberg Frauen,FC Carl Zeiss Jena Frauen,5,1,0
+2026-02-21,2025,Hamburger SV Frauen,SV Werder Bremen Frauen,1,1,0
+2026-02-22,2025,Bayer 04 Leverkusen Frauen,TSG 1899 Hoffenheim Frauen,0,1,0
+2026-02-22,2025,FC Bayern München Frauen,VfL Wolfsburg Frauen,4,1,0
+2026-02-22,2025,SGS Essen Frauen,RB Leipzig Frauen,2,2,0
+2026-02-23,2025,Eintracht Frankfurt Frauen,SC Freiburg Frauen,3,0,0
+2026-03-13,2025,SC Freiburg Frauen,1. FC Nürnberg Frauen,2,1,0
+2026-03-14,2025,RB Leipzig Frauen,1. FC Union Berlin Frauen,2,2,0
+2026-03-14,2025,SV Werder Bremen Frauen,Eintracht Frankfurt Frauen,4,2,0
+2026-03-15,2025,1. FC Köln Frauen,FC Bayern München Frauen,0,3,0
+2026-03-15,2025,FC Carl Zeiss Jena Frauen,Hamburger SV Frauen,1,1,0
+2026-03-15,2025,TSG 1899 Hoffenheim Frauen,SGS Essen Frauen,4,0,0
+2026-03-15,2025,VfL Wolfsburg Frauen,Bayer 04 Leverkusen Frauen,2,0,0
+2026-03-18,2025,Eintracht Frankfurt Frauen,TSG 1899 Hoffenheim Frauen,2,0,0
+2026-03-18,2025,FC Carl Zeiss Jena Frauen,VfL Wolfsburg Frauen,0,2,0
+2026-03-20,2025,SGS Essen Frauen,FC Bayern München Frauen,0,5,0
+2026-03-21,2025,Eintracht Frankfurt Frauen,Hamburger SV Frauen,4,1,0
+2026-03-21,2025,TSG 1899 Hoffenheim Frauen,VfL Wolfsburg Frauen,0,1,0
+2026-03-22,2025,1. FC Nürnberg Frauen,1. FC Köln Frauen,1,2,0
+2026-03-22,2025,Bayer 04 Leverkusen Frauen,FC Carl Zeiss Jena Frauen,1,0,0
+2026-03-22,2025,RB Leipzig Frauen,SC Freiburg Frauen,2,0,0
+2026-03-23,2025,1. FC Union Berlin Frauen,SV Werder Bremen Frauen,4,1,0
+2026-03-27,2025,FC Carl Zeiss Jena Frauen,RB Leipzig Frauen,1,1,0
+2026-03-28,2025,1. FC Köln Frauen,Eintracht Frankfurt Frauen,1,2,0
+2026-03-28,2025,FC Bayern München Frauen,1. FC Nürnberg Frauen,2,0,0
+2026-03-29,2025,SC Freiburg Frauen,TSG 1899 Hoffenheim Frauen,1,2,0
+2026-03-29,2025,SV Werder Bremen Frauen,SGS Essen Frauen,2,1,0
+2026-03-29,2025,VfL Wolfsburg Frauen,1. FC Union Berlin Frauen,3,3,0
+2026-03-30,2025,Hamburger SV Frauen,Bayer 04 Leverkusen Frauen,1,3,0
+2026-04-22,2025,1. FC Union Berlin Frauen,FC Bayern München Frauen,2,3,0
+2026-04-22,2025,SV Werder Bremen Frauen,VfL Wolfsburg Frauen,0,0,0
+2026-04-24,2025,1. FC Nürnberg Frauen,Hamburger SV Frauen,0,1,0
+2026-04-25,2025,RB Leipzig Frauen,SV Werder Bremen Frauen,1,1,0
+2026-04-25,2025,SGS Essen Frauen,FC Carl Zeiss Jena Frauen,4,3,0
+2026-04-26,2025,Bayer 04 Leverkusen Frauen,SC Freiburg Frauen,4,1,0
+2026-04-26,2025,Eintracht Frankfurt Frauen,VfL Wolfsburg Frauen,3,1,0
+2026-04-27,2025,TSG 1899 Hoffenheim Frauen,1. FC Köln Frauen,6,2,0
+2026-04-29,2025,SV Werder Bremen Frauen,FC Bayern München Frauen,0,2,0
+2026-05-01,2025,Hamburger SV Frauen,1. FC Union Berlin Frauen,0,1,0
+2026-05-02,2025,1. FC Köln Frauen,SV Werder Bremen Frauen,3,0,0
+2026-05-02,2025,VfL Wolfsburg Frauen,RB Leipzig Frauen,3,2,0
+2026-05-03,2025,FC Carl Zeiss Jena Frauen,SC Freiburg Frauen,1,5,0
+2026-05-03,2025,SGS Essen Frauen,Bayer 04 Leverkusen Frauen,0,4,0
+2026-05-04,2025,Eintracht Frankfurt Frauen,1. FC Nürnberg Frauen,4,1,0
+2026-05-06,2025,FC Bayern München Frauen,TSG 1899 Hoffenheim Frauen,1,1,0
+2026-05-08,2025,1. FC Nürnberg Frauen,SGS Essen Frauen,3,0,0
+2026-05-09,2025,1. FC Köln Frauen,Hamburger SV Frauen,2,1,0
+2026-05-09,2025,FC Bayern München Frauen,Eintracht Frankfurt Frauen,2,0,0
+2026-05-09,2025,SC Freiburg Frauen,VfL Wolfsburg Frauen,2,4,0
+2026-05-10,2025,1. FC Union Berlin Frauen,TSG 1899 Hoffenheim Frauen,0,2,0
+2026-05-10,2025,SV Werder Bremen Frauen,FC Carl Zeiss Jena Frauen,7,0,0
+2026-05-11,2025,RB Leipzig Frauen,Bayer 04 Leverkusen Frauen,1,3,0
+2026-05-17,2025,Bayer 04 Leverkusen Frauen,SV Werder Bremen Frauen,1,3,0
+2026-05-17,2025,Eintracht Frankfurt Frauen,1. FC Union Berlin Frauen,4,2,0
+2026-05-17,2025,FC Carl Zeiss Jena Frauen,1. FC Köln Frauen,0,3,0
+2026-05-17,2025,Hamburger SV Frauen,FC Bayern München Frauen,0,1,0
+2026-05-17,2025,SGS Essen Frauen,SC Freiburg Frauen,1,1,0
+2026-05-17,2025,TSG 1899 Hoffenheim Frauen,RB Leipzig Frauen,0,0,0
+2026-05-17,2025,VfL Wolfsburg Frauen,1. FC Nürnberg Frauen,3,1,0
+2026-08-21,2026,1. FC Union Berlin Frauen,FC Bayern München Frauen,1,4,0
+2026-08-22,2026,1. FC Nürnberg Frauen,VfL Wolfsburg Frauen,2,8,0
+2026-08-22,2026,Eintracht Frankfurt Frauen,1. FC Köln Frauen,2,0,0
+2026-08-23,2026,Hamburger SV Frauen,SC Freiburg Frauen,1,1,0
+2026-08-23,2026,RB Leipzig Frauen,Bayer 04 Leverkusen Frauen,0,2,0
+2026-08-23,2026,TSG 1899 Hoffenheim Frauen,VfB Stuttgart Frauen,1,2,0
+2026-08-24,2026,1. FSV Mainz 05 Frauen,SV Werder Bremen Frauen,1,2,0
+2026-08-28,2026,1. FC Köln Frauen,TSG 1899 Hoffenheim Frauen,1,0,0
+2026-08-29,2026,SC Freiburg Frauen,1. FC Union Berlin Frauen,1,0,0
+2026-08-29,2026,VfB Stuttgart Frauen,Hamburger SV Frauen,2,1,0
+2026-08-30,2026,Bayer 04 Leverkusen Frauen,VfL Wolfsburg Frauen,1,2,0
+2026-08-30,2026,Eintracht Frankfurt Frauen,1. FC Nürnberg Frauen,1,1,0
+2026-08-30,2026,SV Werder Bremen Frauen,RB Leipzig Frauen,2,0,0
+2026-08-31,2026,FC Bayern München Frauen,1. FSV Mainz 05 Frauen,2,0,0
+2026-09-04,2026,TSG 1899 Hoffenheim Frauen,Bayer 04 Leverkusen Frauen,1,2,0
+2026-09-05,2026,1. FSV Mainz 05 Frauen,1. FC Köln Frauen,0,4,0
+2026-09-05,2026,Hamburger SV Frauen,RB Leipzig Frauen,1,1,0
+2026-09-06,2026,1. FC Nürnberg Frauen,VfB Stuttgart Frauen,3,3,0
+2026-09-06,2026,FC Bayern München Frauen,SC Freiburg Frauen,4,1,0
+2026-09-06,2026,VfL Wolfsburg Frauen,SV Werder Bremen Frauen,3,2,0
+2026-09-07,2026,1. FC Union Berlin Frauen,Eintracht Frankfurt Frauen,0,1,0
+2026-09-11,2026,SV Werder Bremen Frauen,Hamburger SV Frauen,1,0,0
+2026-09-12,2026,1. FC Köln Frauen,1. FC Union Berlin Frauen,3,0,0
+2026-09-12,2026,RB Leipzig Frauen,1. FC Nürnberg Frauen,2,1,0
+2026-09-13,2026,Eintracht Frankfurt Frauen,TSG 1899 Hoffenheim Frauen,4,2,0
+2026-09-13,2026,SC Freiburg Frauen,1. FSV Mainz 05 Frauen,3,0,0
+2026-09-13,2026,VfB Stuttgart Frauen,VfL Wolfsburg Frauen,0,2,0
+2026-09-14,2026,Bayer 04 Leverkusen Frauen,FC Bayern München Frauen,2,3,0
+2026-09-18,2026,1. FSV Mainz 05 Frauen,Eintracht Frankfurt Frauen,2,3,0
+2026-09-18,2026,TSG 1899 Hoffenheim Frauen,VfL Wolfsburg Frauen,2,1,0
+2026-09-19,2026,FC Bayern München Frauen,1. FC Köln Frauen,5,2,0
+2026-09-20,2026,1. FC Union Berlin Frauen,RB Leipzig Frauen,3,2,0
+2026-09-20,2026,Hamburger SV Frauen,1. FC Nürnberg Frauen,5,1,0
+2026-09-20,2026,SC Freiburg Frauen,Bayer 04 Leverkusen Frauen,1,2,0
+2026-09-21,2026,SV Werder Bremen Frauen,VfB Stuttgart Frauen,1,1,0
+2026-10-02,2026,Bayer 04 Leverkusen Frauen,SV Werder Bremen Frauen,3,2,0
+2026-10-03,2026,1. FC Köln Frauen,SC Freiburg Frauen,0,1,0
+2026-10-03,2026,Eintracht Frankfurt Frauen,FC Bayern München Frauen,0,1,0
+2026-10-03,2026,RB Leipzig Frauen,1. FSV Mainz 05 Frauen,5,0,0
+2026-10-04,2026,1. FC Nürnberg Frauen,TSG 1899 Hoffenheim Frauen,1,2,0
+2026-10-04,2026,VfB Stuttgart Frauen,1. FC Union Berlin Frauen,0,4,0
+2026-10-04,2026,VfL Wolfsburg Frauen,Hamburger SV Frauen,2,1,0
+2026-10-15,2026,SC Freiburg Frauen,RB Leipzig Frauen,0,3,0
+2026-10-17,2026,1. FC Köln Frauen,Hamburger SV Frauen,3,1,0
+2026-10-17,2026,Bayer 04 Leverkusen Frauen,Eintracht Frankfurt Frauen,1,1,0
+2026-10-18,2026,1. FC Union Berlin Frauen,1. FC Nürnberg Frauen,2,1,0
+2026-10-18,2026,1. FSV Mainz 05 Frauen,VfL Wolfsburg Frauen,0,5,0
+2026-10-19,2026,FC Bayern München Frauen,VfB Stuttgart Frauen,5,0,0
+2026-10-23,2026,RB Leipzig Frauen,FC Bayern München Frauen,1,5,0
+2026-10-24,2026,VfB Stuttgart Frauen,Eintracht Frankfurt Frauen,0,3,0
+2026-10-24,2026,VfL Wolfsburg Frauen,1. FC Köln Frauen,3,0,0
+2026-10-25,2026,1. FC Nürnberg Frauen,Bayer 04 Leverkusen Frauen,2,0,0
+2026-10-25,2026,Hamburger SV Frauen,1. FC Union Berlin Frauen,4,4,0
+2026-10-25,2026,SV Werder Bremen Frauen,SC Freiburg Frauen,4,3,0
+2026-10-25,2026,TSG 1899 Hoffenheim Frauen,1. FSV Mainz 05 Frauen,3,1,0
+2026-10-29,2026,SV Werder Bremen Frauen,TSG 1899 Hoffenheim Frauen,3,0,0
+2026-11-06,2026,Eintracht Frankfurt Frauen,VfL Wolfsburg Frauen,1,3,0
+2026-11-06,2026,FC Bayern München Frauen,SV Werder Bremen Frauen,3,1,0
+2026-11-07,2026,Bayer 04 Leverkusen Frauen,Hamburger SV Frauen,2,0,0
+2026-11-07,2026,SC Freiburg Frauen,1. FC Nürnberg Frauen,0,4,0
+2026-11-08,2026,1. FC Union Berlin Frauen,TSG 1899 Hoffenheim Frauen,1,1,0
+2026-11-08,2026,1. FSV Mainz 05 Frauen,VfB Stuttgart Frauen,1,3,0
+2026-11-09,2026,1. FC Köln Frauen,RB Leipzig Frauen,3,1,0
+2026-11-13,2026,Hamburger SV Frauen,1. FSV Mainz 05 Frauen,6,1,0
+2026-11-14,2026,SV Werder Bremen Frauen,1. FC Union Berlin Frauen,2,0,0
+2026-11-14,2026,TSG 1899 Hoffenheim Frauen,SC Freiburg Frauen,1,0,0
+2026-11-14,2026,VfL Wolfsburg Frauen,FC Bayern München Frauen,1,4,0
+2026-11-15,2026,1. FC Nürnberg Frauen,1. FC Köln Frauen,0,1,0
+2026-11-15,2026,RB Leipzig Frauen,Eintracht Frankfurt Frauen,1,5,0
+2026-11-16,2026,VfB Stuttgart Frauen,Bayer 04 Leverkusen Frauen,2,3,0
+2026-11-20,2026,1. FC Union Berlin Frauen,Bayer 04 Leverkusen Frauen,0,3,0
+2026-11-21,2026,1. FC Köln Frauen,SV Werder Bremen Frauen,2,2,0
+2026-11-21,2026,Eintracht Frankfurt Frauen,Hamburger SV Frauen,2,0,0
+2026-11-22,2026,1. FSV Mainz 05 Frauen,1. FC Nürnberg Frauen,1,0,0
+2026-11-22,2026,RB Leipzig Frauen,VfL Wolfsburg Frauen,1,2,0
+2026-11-22,2026,SC Freiburg Frauen,VfB Stuttgart Frauen,2,0,0
+2026-11-23,2026,FC Bayern München Frauen,TSG 1899 Hoffenheim Frauen,1,0,0
+2026-12-11,2026,FC Bayern München Frauen,1. FC Nürnberg Frauen,5,0,0
+2026-12-12,2026,SV Werder Bremen Frauen,Eintracht Frankfurt Frauen,1,2,0
+2026-12-12,2026,TSG 1899 Hoffenheim Frauen,Hamburger SV Frauen,5,0,0
+2026-12-13,2026,1. FC Union Berlin Frauen,1. FSV Mainz 05 Frauen,0,0,0
+2026-12-13,2026,SC Freiburg Frauen,VfL Wolfsburg Frauen,0,2,0
+2026-12-13,2026,VfB Stuttgart Frauen,RB Leipzig Frauen,1,1,0
+2026-12-14,2026,Bayer 04 Leverkusen Frauen,1. FC Köln Frauen,1,1,0
+2026-12-18,2026,Eintracht Frankfurt Frauen,SC Freiburg Frauen,3,0,0
+2026-12-19,2026,1. FC Köln Frauen,VfB Stuttgart Frauen,2,0,0
+2026-12-19,2026,1. FC Nürnberg Frauen,SV Werder Bremen Frauen,2,1,0
+2026-12-20,2026,1. FSV Mainz 05 Frauen,Bayer 04 Leverkusen Frauen,2,1,0
+2026-12-20,2026,Hamburger SV Frauen,FC Bayern München Frauen,1,3,0
+2026-12-20,2026,RB Leipzig Frauen,TSG 1899 Hoffenheim Frauen,1,0,0
+2026-12-21,2026,VfL Wolfsburg Frauen,1. FC Union Berlin Frauen,4,1,0
+2027-01-15,2026,Bayer 04 Leverkusen Frauen,RB Leipzig Frauen,,,0
+2027-01-16,2026,SV Werder Bremen Frauen,1. FSV Mainz 05 Frauen,,,0
+2027-01-16,2026,VfL Wolfsburg Frauen,1. FC Nürnberg Frauen,,,0
+2027-01-17,2026,1. FC Köln Frauen,Eintracht Frankfurt Frauen,,,0
+2027-01-17,2026,FC Bayern München Frauen,1. FC Union Berlin Frauen,,,0
+2027-01-17,2026,SC Freiburg Frauen,Hamburger SV Frauen,,,0
+2027-01-18,2026,VfB Stuttgart Frauen,TSG 1899 Hoffenheim Frauen,,,0
+2027-01-22,2026,1. FSV Mainz 05 Frauen,FC Bayern München Frauen,,,0
+2027-01-23,2026,TSG 1899 Hoffenheim Frauen,1. FC Köln Frauen,,,0
+2027-01-23,2026,VfL Wolfsburg Frauen,Bayer 04 Leverkusen Frauen,,,0
+2027-01-24,2026,1. FC Nürnberg Frauen,Eintracht Frankfurt Frauen,,,0
+2027-01-24,2026,1. FC Union Berlin Frauen,SC Freiburg Frauen,,,0
+2027-01-24,2026,Hamburger SV Frauen,VfB Stuttgart Frauen,,,0
+2027-01-25,2026,RB Leipzig Frauen,SV Werder Bremen Frauen,,,0
+2027-01-29,2026,Eintracht Frankfurt Frauen,1. FC Union Berlin Frauen,,,0
+2027-01-30,2026,1. FC Köln Frauen,1. FSV Mainz 05 Frauen,,,0
+2027-01-30,2026,SV Werder Bremen Frauen,VfL Wolfsburg Frauen,,,0
+2027-01-31,2026,RB Leipzig Frauen,Hamburger SV Frauen,,,0
+2027-01-31,2026,SC Freiburg Frauen,FC Bayern München Frauen,,,0
+2027-01-31,2026,VfB Stuttgart Frauen,1. FC Nürnberg Frauen,,,0
+2027-02-01,2026,Bayer 04 Leverkusen Frauen,TSG 1899 Hoffenheim Frauen,,,0
+2027-02-05,2026,1. FSV Mainz 05 Frauen,SC Freiburg Frauen,,,0
+2027-02-06,2026,1. FC Union Berlin Frauen,1. FC Köln Frauen,,,0
+2027-02-06,2026,FC Bayern München Frauen,Bayer 04 Leverkusen Frauen,,,0
+2027-02-07,2026,Hamburger SV Frauen,SV Werder Bremen Frauen,,,0
+2027-02-07,2026,TSG 1899 Hoffenheim Frauen,Eintracht Frankfurt Frauen,,,0
+2027-02-07,2026,VfL Wolfsburg Frauen,VfB Stuttgart Frauen,,,0
+2027-02-08,2026,1. FC Nürnberg Frauen,RB Leipzig Frauen,,,0
+2027-02-12,2026,1. FC Nürnberg Frauen,Hamburger SV Frauen,,,0
+2027-02-13,2026,Bayer 04 Leverkusen Frauen,SC Freiburg Frauen,,,0
+2027-02-13,2026,VfB Stuttgart Frauen,SV Werder Bremen Frauen,,,0
+2027-02-14,2026,1. FC Köln Frauen,FC Bayern München Frauen,,,0
+2027-02-14,2026,Eintracht Frankfurt Frauen,1. FSV Mainz 05 Frauen,,,0
+2027-02-14,2026,RB Leipzig Frauen,1. FC Union Berlin Frauen,,,0
+2027-02-15,2026,VfL Wolfsburg Frauen,TSG 1899 Hoffenheim Frauen,,,0
+2027-02-19,2026,TSG 1899 Hoffenheim Frauen,1. FC Nürnberg Frauen,,,0
+2027-02-20,2026,Hamburger SV Frauen,VfL Wolfsburg Frauen,,,0
+2027-02-20,2026,SC Freiburg Frauen,1. FC Köln Frauen,,,0
+2027-02-21,2026,1. FC Union Berlin Frauen,VfB Stuttgart Frauen,,,0
+2027-02-21,2026,1. FSV Mainz 05 Frauen,RB Leipzig Frauen,,,0
+2027-02-21,2026,SV Werder Bremen Frauen,Bayer 04 Leverkusen Frauen,,,0
+2027-02-22,2026,FC Bayern München Frauen,Eintracht Frankfurt Frauen,,,0
+2027-03-14,2026,1. FC Nürnberg Frauen,1. FC Union Berlin Frauen,,,0
+2027-03-14,2026,Eintracht Frankfurt Frauen,Bayer 04 Leverkusen Frauen,,,0
+2027-03-14,2026,Hamburger SV Frauen,1. FC Köln Frauen,,,0
+2027-03-14,2026,RB Leipzig Frauen,SC Freiburg Frauen,,,0
+2027-03-14,2026,TSG 1899 Hoffenheim Frauen,SV Werder Bremen Frauen,,,0
+2027-03-14,2026,VfB Stuttgart Frauen,FC Bayern München Frauen,,,0
+2027-03-14,2026,VfL Wolfsburg Frauen,1. FSV Mainz 05 Frauen,,,0
+2027-03-21,2026,1. FC Köln Frauen,VfL Wolfsburg Frauen,,,0
+2027-03-21,2026,1. FC Union Berlin Frauen,Hamburger SV Frauen,,,0
+2027-03-21,2026,1. FSV Mainz 05 Frauen,TSG 1899 Hoffenheim Frauen,,,0
+2027-03-21,2026,Bayer 04 Leverkusen Frauen,1. FC Nürnberg Frauen,,,0
+2027-03-21,2026,Eintracht Frankfurt Frauen,VfB Stuttgart Frauen,,,0
+2027-03-21,2026,FC Bayern München Frauen,RB Leipzig Frauen,,,0
+2027-03-21,2026,SC Freiburg Frauen,SV Werder Bremen Frauen,,,0
+2027-03-28,2026,1. FC Nürnberg Frauen,SC Freiburg Frauen,,,0
+2027-03-28,2026,Hamburger SV Frauen,Bayer 04 Leverkusen Frauen,,,0
+2027-03-28,2026,RB Leipzig Frauen,1. FC Köln Frauen,,,0
+2027-03-28,2026,SV Werder Bremen Frauen,FC Bayern München Frauen,,,0
+2027-03-28,2026,TSG 1899 Hoffenheim Frauen,1. FC Union Berlin Frauen,,,0
+2027-03-28,2026,VfB Stuttgart Frauen,1. FSV Mainz 05 Frauen,,,0
+2027-03-28,2026,VfL Wolfsburg Frauen,Eintracht Frankfurt Frauen,,,0
+2027-04-11,2026,1. FC Köln Frauen,1. FC Nürnberg Frauen,,,0
+2027-04-11,2026,1. FC Union Berlin Frauen,SV Werder Bremen Frauen,,,0
+2027-04-11,2026,1. FSV Mainz 05 Frauen,Hamburger SV Frauen,,,0
+2027-04-11,2026,Bayer 04 Leverkusen Frauen,VfB Stuttgart Frauen,,,0
+2027-04-11,2026,Eintracht Frankfurt Frauen,RB Leipzig Frauen,,,0
+2027-04-11,2026,FC Bayern München Frauen,VfL Wolfsburg Frauen,,,0
+2027-04-11,2026,SC Freiburg Frauen,TSG 1899 Hoffenheim Frauen,,,0
+2027-05-02,2026,1. FC Nürnberg Frauen,1. FSV Mainz 05 Frauen,,,0
+2027-05-02,2026,Bayer 04 Leverkusen Frauen,1. FC Union Berlin Frauen,,,0
+2027-05-02,2026,Hamburger SV Frauen,Eintracht Frankfurt Frauen,,,0
+2027-05-02,2026,SV Werder Bremen Frauen,1. FC Köln Frauen,,,0
+2027-05-02,2026,TSG 1899 Hoffenheim Frauen,FC Bayern München Frauen,,,0
+2027-05-02,2026,VfB Stuttgart Frauen,SC Freiburg Frauen,,,0
+2027-05-02,2026,VfL Wolfsburg Frauen,RB Leipzig Frauen,,,0
+2027-05-09,2026,1. FC Köln Frauen,Bayer 04 Leverkusen Frauen,,,0
+2027-05-09,2026,1. FC Nürnberg Frauen,FC Bayern München Frauen,,,0
+2027-05-09,2026,1. FSV Mainz 05 Frauen,1. FC Union Berlin Frauen,,,0
+2027-05-09,2026,Eintracht Frankfurt Frauen,SV Werder Bremen Frauen,,,0
+2027-05-09,2026,Hamburger SV Frauen,TSG 1899 Hoffenheim Frauen,,,0
+2027-05-09,2026,RB Leipzig Frauen,VfB Stuttgart Frauen,,,0
+2027-05-09,2026,VfL Wolfsburg Frauen,SC Freiburg Frauen,,,0
+2027-05-23,2026,1. FC Union Berlin Frauen,VfL Wolfsburg Frauen,,,0
+2027-05-23,2026,Bayer 04 Leverkusen Frauen,1. FSV Mainz 05 Frauen,,,0
+2027-05-23,2026,FC Bayern München Frauen,Hamburger SV Frauen,,,0
+2027-05-23,2026,SC Freiburg Frauen,Eintracht Frankfurt Frauen,,,0
+2027-05-23,2026,SV Werder Bremen Frauen,1. FC Nürnberg Frauen,,,0
+2027-05-23,2026,TSG 1899 Hoffenheim Frauen,RB Leipzig Frauen,,,0
+2027-05-23,2026,VfB Stuttgart Frauen,1. FC Köln Frauen,,,0

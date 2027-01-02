@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<title>StatsEye · Who wins next?</title>
+<meta name="description" content="Free forecasts for every game to come and every title race in soccer, American football and ice hockey. Nothing to install.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="StatsEye">
+<meta property="og:title" content="Who wins next?">
+<meta property="og:description" content="Every game to come and every title race in many leagues, forecast on one page. Free, with nothing to install.">
+<meta property="og:image" content="https://teozeng.dev/statseye/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Who wins next? Forecasts for every game to come and every title race.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="demo/kit.css">
+<link rel="stylesheet" href="demo/spread.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body class="viz-root">
+<a class="skip" href="#main">Go to the content</a>
+<svg class="symbols" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<g id="shield"><path fill="currentColor" d="M24 1 46 8v17q-1 18-22 28Q3 43 2 25V8Z"/><path fill="none" stroke="white" stroke-width="1.3" opacity=".85" d="M24 5 42 11v14q-1 15-18 23Q7 40 6 25V11Z"/></g>
+<g id="Cindervale"><use href="#shield"/><path fill="white" d="m9 32 10-17 7 11 4-7 9 13H26l-7-11-6 11Z"/><circle fill="white" cx="26" cy="14" r="2.4"/></g>
+<g id="Fennick"><use href="#shield"/><path fill="white" d="M10 13 21 20h6l11-7-3 15-11 11-11-11Zm4 10 5 7h3l-3-6Zm20 0-5 7h-3l3-6Z" fill-rule="evenodd"/></g>
+<g id="Aldermoor"><use href="#shield"/><path fill="white" d="m24 10 9 14h-4l7 10H12l7-10h-4Zm-2 24h4v5h-4Z"/></g>
+<g id="Brackwell"><use href="#shield"/><path fill="none" stroke="white" stroke-width="4" d="M12 13v18h24V13M24 12v19M12 20h24"/></g>
+<g id="Dunmarrow"><use href="#shield"/><path fill="white" d="m24 10 4 10 11 1-8 7 2 11-9-6-9 6 2-11-8-7 11-1Z"/></g>
+<g id="Eastquay"><use href="#shield"/><path fill="white" d="M22 10 11 28h11Zm3 5v13h10ZM11 31l5 5h16l5-5Z"/></g>
+<g id="Gullhaven"><use href="#shield"/><path fill="white" d="m8 18 12 3 4 5 5-9 11-4-9 9-7 13-7-10Z"/></g>
+<g id="Hollowmere"><use href="#shield"/><path fill="none" stroke="white" stroke-width="4" d="m11 23 13-9 13 9M11 33l13-9 13 9"/></g>
+</defs>
+</svg>
+<header class="mast">
+<div class="wrap">
+<a class="word" href="index.html" aria-label="StatsEye home"><img src="icon.svg" width="25" height="25" alt="">StatsEye</a>
+<nav aria-label="Pages">
+<a href="evidence.html">Evidence</a>
+<a href="#begin">Install</a>
+<a href="app/index.html" class="action">Open<span> StatsEye</span> <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 15 15 5M5 5h10v10"/></svg></a>
+</nav>
+</div>
+</header>
+<main class="wrap" id="main" tabindex="-1">
+<section class="hero" aria-labelledby="hero-title">
+<div>
+<h1 id="hero-title">Who wins next?</h1>
+<p>Every league, every game to come and every title race, forecast on one page.</p>
+<p class="ways"><a class="button" href="app/index.html">Open StatsEye</a> <a href="app/index.html#picks">Play against it</a> <a href="app/index.html#record">See its track record</a></p>
+</div>
+<section id="soon" aria-labelledby="soon-title" hidden></section>
+</section>
+<section id="played" aria-labelledby="played-title" hidden>
+<h2 id="played-title">Latest results</h2>
+<p id="played-said"></p>
+<ol></ol>
+<a href="app/index.html#record">All results</a>
+</section>
+<section id="mine" aria-label="Your team" hidden></section>
+<section id="forecasts" aria-labelledby="forecasts-title" hidden>
+<h2 id="forecasts-title">All forecasts</h2>
+<p id="board-made"></p>
+<div class="controls">
+<div class="chips" id="board-sports" role="group" aria-label="Sport"></div>
+<div class="chips" id="board-ways" role="group" aria-label="Order"></div>
+<input type="search" id="board-seek" placeholder="Find a team" aria-label="Find a team" autocomplete="off">
+</div>
+<nav id="board-jump" aria-label="Leagues"></nav>
+<p id="board-said" role="status"></p>
+<div id="board-teams"></div>
+<div id="board-list"></div>
+<p class="fine">Each percentage is the chance of that result. In soccer and ice hockey it is for regular time. Title races are played out 10,000 times from the latest results. In 50 past soccer seasons, <a href="evidence.html#seasons-held">title chances came true about as often as told</a>.</p>
+</section>
+
+<div class="intro">
+<h2>See how it works</h2>
+<p>Five small examples with invented teams.</p>
+</div>
+
+<div class="board">
+<nav class="modes" aria-label="Forecast views">
+<a href="#stage" aria-current="location"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V8m8 11V4m8 15v-7"/></svg>Match</a>
+<a href="#round"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5H3v16h18V5h-3M8 3h8v5H8zM8 14l3 3 5-6"/></svg>Round</a>
+<a href="#what-if"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-4c0-4 4-5 7-5s7-1 7-5V3m-4 4 4-4 4 4M1 7l4-4 4 4M5 3v5m10 6 4 4v2"/></svg>What if?</a>
+<a href="#season"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v4a6 6 0 0 1-12 0zM6 6H2q0 6 6 6m10-6h4q0 6-6 6m-4 2v6m-5 0h10"/></svg>Season</a>
+<a href="#race"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V4c6-4 10 4 16 0v10c-6 4-10-4-16 0"/></svg>Race</a>
+</nav>
+<section id="stage" class="panel columns" aria-label="Match forecast">
+<div class="matchup">
+<h2>Win probability</h2>
+<div class="teams">
+<div class="team">
+<svg class="crest" aria-hidden="true" viewBox="0 0 48 54"><use id="home-badge" href="#Cindervale"/></svg>
+<div class="choice"><label for="home">Home</label><select id="home" autocomplete="off"><option>Cindervale</option></select></div>
+<strong id="win"></strong>
+</div>
+<div class="divider"><button type="button" id="swap" aria-label="Swap home and away" title="Swap home and away"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20V4l-4 4M16 4v16l4-4"/></svg></button></div>
+<div class="team">
+<svg class="crest" aria-hidden="true" viewBox="0 0 48 54"><use id="away-badge" href="#Fennick"/></svg>
+<div class="choice"><label for="away">Away</label><select id="away" autocomplete="off"><option>Fennick</option></select></div>
+<strong id="lose"></strong>
+</div>
+</div>
+<div class="balance" aria-hidden="true"><div id="share"></div></div>
+<p class="caption">Based on <a href="demo/league.csv" download>504 fictional games</a>.</p>
+</div>
+<div class="distribution">
+<div class="chart-head"><h2>Winning margin</h2><span>100 outcomes</span></div>
+<div class="legend"><span id="home-key"></span><span id="away-key"></span></div>
+<div class="plot" id="plot"></div>
+<p class="caption" id="read">Each dot represents one possible result.</p>
+</div>
+<p class="hidden" id="said" role="status"></p>
+</section>
+
+<section class="panel columns" id="round" hidden aria-labelledby="round-title">
+<div>
+<h2 id="round-title">Check a saved round</h2>
+<p class="caption">Try three results files for the same fictional soccer fixtures. The forecasts stay fixed.</p>
+<div class="scores" role="group" aria-label="Practice results">
+<button type="button" data-results="pending">Before play</button>
+<button type="button" data-results="partial">Date change</button>
+<button type="button" data-results="final">All on time</button>
+</div>
+<div id="round-summary" role="status" aria-atomic="true">
+<strong id="round-count"></strong>
+<p id="round-note"></p>
+<p class="caption" id="round-error"></p>
+</div>
+</div>
+<div>
+<div class="chart-head"><h2 id="round-day"></h2>
+<label>Model <select id="round-method" autocomplete="off">
+<option value="quick">Quick</option><option value="adaptive">Adaptive</option>
+<option value="blend">Blend</option><option value="challenger">Debut</option>
+</select></label></div>
+<p class="caption" id="round-cutoff"></p>
+<div id="round-fixtures"></div>
+</div>
+</section>
+
+<section class="panel columns" id="what-if" hidden aria-labelledby="story-heading">
+<div>
+<h2 id="story-heading">Change one result</h2>
+<p class="caption" id="fixture"></p>
+<h3 id="choose-score"></h3>
+<div class="scores" role="group" aria-labelledby="choose-score">
+<button type="button" data-score="0-1">0–1 loss</button>
+<button type="button" data-score="0-0">0–0 draw</button>
+<button type="button" data-score="1-0">1–0 win</button>
+</div>
+<dl class="steps">
+<div><dt>Original draw</dt><dd id="original"></dd></div>
+<div><dt>Change from standings</dt><dd id="standings"></dd></div>
+<div><dt>Change from refitting</dt><dd id="learned"></dd></div>
+</dl>
+</div>
+<div class="outcome">
+<h2>Chance of winning the title</h2>
+<div class="story-total">
+<div><span id="club"></span><strong id="title-chance"></strong></div>
+<div><span>Other clubs</span><strong id="other-chance"></strong></div>
+</div>
+<div id="titles" aria-hidden="true"></div>
+<p id="title-count" role="status" aria-atomic="true"></p>
+<a href="demo/index.html#season">Explore the original season →</a>
+</div>
+</section>
+
+<section class="panel" id="season" hidden aria-labelledby="standings-title">
+<div class="chart-head"><h2 id="standings-title">Final standings</h2><a href="demo/index.html#season">Explore season →</a></div>
+<p class="caption">Average points and chance of each finishing position across 10,000 simulated seasons. Stronger colors mean higher chances.<span class="swipe"> Scroll across for all ten places.</span></p>
+<div class="scroll" id="places" tabindex="0" role="region" aria-label="Chance of each finishing position, in percent"></div>
+<details class="preview">
+<summary>What moved a team’s title chances?</summary>
+<p>The installed season explorer traces a change in probability back to the results that caused it.</p>
+<picture>
+<source media="(max-width:700px) and (prefers-color-scheme:dark)" srcset="pictures/chance-narrow-dark.png" width="800" height="771">
+<source media="(max-width:700px)" srcset="pictures/chance-narrow-light.png" width="800" height="771">
+<source media="(prefers-color-scheme:dark)" srcset="pictures/chance-dark.png">
+<img src="pictures/chance-light.png" width="2240" height="1429" loading="lazy" alt="The application: the chance that an invented team, Brinmouth, wins the title, as a line that goes from 24.2% on October 20 to 80.2% on November 17, and under it the games that moved it most.">
+</picture>
+</details>
+</section>
+
+<section class="panel" id="race" hidden aria-labelledby="race-title">
+<div class="chart-head"><h2 id="race-title">Race favorites</h2><a href="demo/index.html#races">See all riders →</a></div>
+<p class="caption">The six favorites in a field of 14 riders.</p>
+<div class="scroll" id="riders" tabindex="0" role="region" aria-label="Rider probabilities"></div>
+</section>
+<noscript>Enable JavaScript to try the forecasts. You can still read the evidence and install StatsEye.</noscript>
+</div>
+
+<details class="more" id="good">
+<summary>How accurate is StatsEye?</summary>
+<div class="contents">
+<p>Try <b>Check forecasts</b> in the demo to replay past games using only earlier dates. The season study covered <b>93 seasons</b> of 13 leagues. Final points were easier to predict than champions.</p>
+<h3>Comparison with closing prices</h3>
+<p>These percentages show how much of the log-loss gap between an equal-strength forecast and the market each model closed. They do not measure how often it picked a winner.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="How far toward the closing price, by sport">
+<table class="way">
+<thead><tr><th scope="col">Sport</th><th scope="col"><i class="dot alone"></i>Past scores alone</th><th scope="col"><i class="dot"></i>Tuned, with past prices</th><th class="railed" scope="col"><span>knowing nothing</span><span>closing price</span></th></tr></thead>
+<tbody>
+<tr><th scope="row">Soccer</th><td>&ndash;</td><td>94%</td><td class="railed"><i style="--at:94%"></i></td></tr>
+<tr><th scope="row">NBA</th><td>72%, 84%</td><td>93%</td><td class="railed"><i class="alone" style="--at:72%"></i><i class="alone" style="--at:84%"></i><i style="--at:93%"></i></td></tr>
+<tr><th scope="row">NFL</th><td>68%</td><td>91%</td><td class="railed"><i class="alone" style="--at:68%"></i><i style="--at:91%"></i></td></tr>
+<tr><th scope="row">Ice hockey</th><td>81%</td><td>&ndash;</td><td class="railed"><i class="alone" style="--at:81%"></i></td></tr>
+<tr><th scope="row">Women&rsquo;s tennis</th><td>50%, 61%</td><td>78%</td><td class="railed"><i class="alone" style="--at:50%"></i><i class="alone" style="--at:61%"></i><i style="--at:78%"></i></td></tr>
+<tr><th scope="row">College football</th><td>77%</td><td>&ndash;</td><td class="railed"><i class="alone" style="--at:77%"></i></td></tr>
+<tr><th scope="row">Men&rsquo;s tennis</th><td>58%</td><td>&ndash;</td><td class="railed"><i class="alone" style="--at:58%"></i></td></tr>
+<tr><th scope="row">Baseball</th><td>53%</td><td>&ndash;</td><td class="railed"><i class="alone" style="--at:53%"></i></td></tr>
+</tbody>
+</table>
+</div>
+<p>Two values indicate separate periods. No study here has demonstrated a betting advantage. <a href="evidence.html">Read the evidence →</a></p>
+</div>
+</details>
+
+<details class="more" id="begin">
+<summary>Use your own results</summary>
+<div class="contents install">
+<div>
+<p>You can <a href="app/index.html">use StatsEye in your browser</a> with nothing to install. The installed version also has the season explorer and works offline.</p>
+<h2>Install StatsEye</h2>
+<p>Use Python 3.11 or newer in a virtual environment. <a href="https://github.com/Sir-Teo/statseye/releases/download/v0.2.0/StatsEye-0.2.0.zip">Download StatsEye 0.2.0 (ZIP)</a> and extract it. Run these commands in the extracted folder.</p>
+<p>Open a CSV with at least two completed games including one win, or ten races. Your data stays on your computer.</p>
+</div>
+<pre tabindex="0"><code>python -m pip install "./statseye-0.2.0-py3-none-any.whl[fit]"
+statseye gui</code></pre>
+<details class="source"><summary>Install from source</summary><p>Get the <a href="https://github.com/Sir-Teo/statseye">development version</a> for the new round controls and early comparisons.</p><pre tabindex="0"><code>git clone https://github.com/Sir-Teo/statseye
+cd statseye
+python -m pip install ".[fit]"
+statseye gui</code></pre></details>
+</div>
+</details>
+</main>
+
+<footer class="foot wrap">
+<span>StatsEye · Runs in your browser</span>
+<span>No account · No tracking</span>
+</footer>
+<script src="invented.js"></script>
+<script src="demo/spread.js"></script>
+<script src="site.js"></script>
+<script src="real.js"></script>
+</body>
+</html>

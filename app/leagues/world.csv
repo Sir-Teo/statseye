@@ -1,0 +1,3210 @@
+date,season,home,away,home_score,away_score,neutral
+2024-01-04,2024,Saudi Arabia,Lebanon,1,0,1
+2024-01-04,2024,Tajikistan,Hong Kong,2,1,1
+2024-01-05,2024,Indonesia,Libya,1,2,1
+2024-01-05,2024,Iran,Burkina Faso,2,1,0
+2024-01-05,2024,Kyrgyzstan,Syria,1,1,1
+2024-01-05,2024,Qatar,Jordan,1,2,0
+2024-01-05,2024,Togo,Algeria,0,3,0
+2024-01-06,2024,Bahrain,Australia,0,2,1
+2024-01-06,2024,DR Congo,Angola,0,0,1
+2024-01-06,2024,Iraq,South Korea,0,1,1
+2024-01-06,2024,Ivory Coast,Sierra Leone,5,1,0
+2024-01-06,2024,Mali,Guinea-Bissau,6,2,0
+2024-01-06,2024,Mozambique,Lesotho,2,0,1
+2024-01-06,2024,Tunisia,Mauritania,0,0,0
+2024-01-06,2024,United Arab Emirates,Oman,0,1,0
+2024-01-07,2024,Egypt,Tanzania,2,0,0
+2024-01-07,2024,Uzbekistan,Palestine,1,0,1
+2024-01-08,2024,Botswana,Mozambique,1,1,1
+2024-01-08,2024,Ghana,Namibia,0,0,0
+2024-01-08,2024,Nigeria,Guinea,0,2,1
+2024-01-08,2024,Senegal,Niger,1,0,0
+2024-01-08,2024,Syria,Malaysia,2,2,1
+2024-01-09,2024,Burundi,Algeria,0,4,1
+2024-01-09,2024,Equatorial Guinea,Djibouti,1,1,0
+2024-01-09,2024,Indonesia,Iran,0,5,1
+2024-01-09,2024,Japan,Jordan,6,1,1
+2024-01-09,2024,Kyrgyzstan,Vietnam,2,1,1
+2024-01-09,2024,Saudi Arabia,Palestine,0,0,1
+2024-01-09,2024,Zambia,Cameroon,1,1,1
+2024-01-10,2024,Bahrain,Angola,0,3,1
+2024-01-10,2024,DR Congo,Burkina Faso,1,2,1
+2024-01-10,2024,Saudi Arabia,Hong Kong,2,0,1
+2024-01-10,2024,South Africa,Lesotho,0,0,0
+2024-01-10,2024,Tunisia,Cape Verde,2,0,0
+2024-01-11,2024,Morocco,Sierra Leone,3,1,1
+2024-01-12,2024,Kuwait,Libya,1,3,1
+2024-01-12,2024,Qatar,Lebanon,3,0,0
+2024-01-12,2024,Sweden,Estonia,2,1,1
+2024-01-13,2024,Australia,India,2,0,1
+2024-01-13,2024,China,Tajikistan,0,0,1
+2024-01-13,2024,Guatemala,Iceland,0,1,1
+2024-01-13,2024,Ivory Coast,Guinea-Bissau,2,0,0
+2024-01-13,2024,Uzbekistan,Syria,0,0,1
+2024-01-14,2024,Egypt,Mozambique,2,2,1
+2024-01-14,2024,Ghana,Cape Verde,1,2,1
+2024-01-14,2024,Iran,Palestine,4,1,1
+2024-01-14,2024,Japan,Vietnam,4,2,1
+2024-01-14,2024,Nigeria,Equatorial Guinea,1,1,1
+2024-01-14,2024,United Arab Emirates,Hong Kong,3,1,1
+2024-01-15,2024,Algeria,Angola,1,1,1
+2024-01-15,2024,Cameroon,Guinea,1,1,1
+2024-01-15,2024,Indonesia,Iraq,1,3,1
+2024-01-15,2024,Malaysia,Jordan,0,4,1
+2024-01-15,2024,Senegal,Gambia,3,0,1
+2024-01-15,2024,South Korea,Bahrain,3,1,1
+2024-01-16,2024,Burkina Faso,Mauritania,1,0,1
+2024-01-16,2024,Mali,South Africa,2,0,1
+2024-01-16,2024,Saudi Arabia,Oman,2,1,1
+2024-01-16,2024,Thailand,Kyrgyzstan,2,0,1
+2024-01-16,2024,Tunisia,Namibia,0,1,1
+2024-01-17,2024,DR Congo,Zambia,1,1,1
+2024-01-17,2024,Honduras,Iceland,0,2,1
+2024-01-17,2024,Lebanon,China,0,0,1
+2024-01-17,2024,Morocco,Tanzania,3,0,1
+2024-01-17,2024,Qatar,Tajikistan,1,0,0
+2024-01-18,2024,Egypt,Ghana,2,2,1
+2024-01-18,2024,Equatorial Guinea,Guinea-Bissau,4,2,1
+2024-01-18,2024,India,Uzbekistan,0,3,1
+2024-01-18,2024,Ivory Coast,Nigeria,0,1,0
+2024-01-18,2024,Palestine,United Arab Emirates,1,1,1
+2024-01-18,2024,Syria,Australia,0,1,1
+2024-01-19,2024,Cape Verde,Mozambique,3,0,1
+2024-01-19,2024,Guinea,Gambia,1,0,1
+2024-01-19,2024,Hong Kong,Iran,0,1,1
+2024-01-19,2024,Iraq,Japan,2,1,1
+2024-01-19,2024,Kuwait,Uganda,0,2,1
+2024-01-19,2024,Senegal,Cameroon,3,1,1
+2024-01-19,2024,Vietnam,Indonesia,0,1,1
+2024-01-20,2024,Algeria,Burkina Faso,2,2,1
+2024-01-20,2024,Bahrain,Malaysia,1,0,1
+2024-01-20,2024,Jordan,South Korea,2,2,1
+2024-01-20,2024,Mauritania,Angola,2,3,1
+2024-01-20,2024,Tunisia,Mali,1,1,1
+2024-01-20,2024,United States,Slovenia,0,1,0
+2024-01-21,2024,Kyrgyzstan,Saudi Arabia,0,2,1
+2024-01-21,2024,Morocco,DR Congo,1,1,1
+2024-01-21,2024,Oman,Thailand,0,0,1
+2024-01-21,2024,South Africa,Namibia,4,0,1
+2024-01-21,2024,Zambia,Tanzania,1,1,1
+2024-01-22,2024,Cape Verde,Egypt,2,2,1
+2024-01-22,2024,Guinea-Bissau,Nigeria,0,1,1
+2024-01-22,2024,Ivory Coast,Equatorial Guinea,0,4,0
+2024-01-22,2024,Mozambique,Ghana,2,2,1
+2024-01-22,2024,Qatar,China,1,0,0
+2024-01-22,2024,Tajikistan,Lebanon,2,1,1
+2024-01-23,2024,Angola,Burkina Faso,2,0,1
+2024-01-23,2024,Australia,Uzbekistan,1,1,1
+2024-01-23,2024,Gambia,Cameroon,2,3,1
+2024-01-23,2024,Guinea,Senegal,0,2,1
+2024-01-23,2024,Hong Kong,Palestine,0,3,1
+2024-01-23,2024,Iran,United Arab Emirates,2,1,1
+2024-01-23,2024,Mauritania,Algeria,1,0,1
+2024-01-23,2024,Syria,India,1,0,1
+2024-01-24,2024,Iraq,Vietnam,3,2,1
+2024-01-24,2024,Japan,Indonesia,3,1,1
+2024-01-24,2024,Namibia,Mali,0,0,1
+2024-01-24,2024,South Africa,Tunisia,0,0,1
+2024-01-24,2024,Tanzania,DR Congo,0,0,1
+2024-01-24,2024,Zambia,Morocco,0,1,1
+2024-01-25,2024,Jordan,Bahrain,0,1,1
+2024-01-25,2024,Kyrgyzstan,Oman,1,1,1
+2024-01-25,2024,Saudi Arabia,Thailand,0,0,1
+2024-01-25,2024,South Korea,Malaysia,3,3,1
+2024-01-27,2024,Angola,Namibia,3,0,1
+2024-01-27,2024,Nigeria,Cameroon,2,0,1
+2024-01-28,2024,Australia,Indonesia,4,0,1
+2024-01-28,2024,Egypt,DR Congo,1,1,1
+2024-01-28,2024,Equatorial Guinea,Guinea,0,1,1
+2024-01-28,2024,Tajikistan,United Arab Emirates,1,1,1
+2024-01-29,2024,Cape Verde,Mauritania,1,0,1
+2024-01-29,2024,Iraq,Jordan,2,3,1
+2024-01-29,2024,Ivory Coast,Senegal,1,1,0
+2024-01-29,2024,Qatar,Palestine,2,1,0
+2024-01-30,2024,Mali,Burkina Faso,2,1,1
+2024-01-30,2024,Morocco,South Africa,0,2,1
+2024-01-30,2024,Saudi Arabia,South Korea,1,1,1
+2024-01-30,2024,Uzbekistan,Thailand,2,1,1
+2024-01-31,2024,Bahrain,Japan,1,3,1
+2024-01-31,2024,Iran,Syria,1,1,1
+2024-02-02,2024,Australia,South Korea,1,2,1
+2024-02-02,2024,DR Congo,Guinea,3,1,1
+2024-02-02,2024,Nigeria,Angola,1,0,1
+2024-02-02,2024,Tajikistan,Jordan,0,1,1
+2024-02-03,2024,Cape Verde,South Africa,0,0,1
+2024-02-03,2024,Costa Rica,El Salvador,2,0,0
+2024-02-03,2024,Iran,Japan,2,1,1
+2024-02-03,2024,Ivory Coast,Mali,2,1,0
+2024-02-03,2024,Qatar,Uzbekistan,1,1,0
+2024-02-06,2024,Jordan,South Korea,2,0,1
+2024-02-07,2024,Ivory Coast,DR Congo,1,0,0
+2024-02-07,2024,Nigeria,South Africa,1,1,1
+2024-02-07,2024,Qatar,Iran,3,2,0
+2024-02-10,2024,Qatar,Jordan,3,1,0
+2024-02-10,2024,South Africa,DR Congo,0,0,1
+2024-02-11,2024,Ivory Coast,Nigeria,2,1,0
+2024-03-01,2024,Trinidad and Tobago,Jamaica,0,1,0
+2024-03-03,2024,Trinidad and Tobago,Jamaica,0,0,0
+2024-03-14,2024,Kazakhstan,Turkmenistan,2,0,1
+2024-03-18,2024,Solomon Islands,Fiji,2,1,0
+2024-03-20,2024,Bonaire,El Salvador,1,1,1
+2024-03-20,2024,Djibouti,Liberia,0,2,1
+2024-03-20,2024,San Marino,Saint Kitts and Nevis,1,3,0
+2024-03-20,2024,Somalia,Eswatini,0,3,1
+2024-03-20,2024,Tonga,Samoa,1,4,0
+2024-03-21,2024,Afghanistan,India,0,0,1
+2024-03-21,2024,Australia,Lebanon,2,0,0
+2024-03-21,2024,Bahrain,Nepal,5,0,0
+2024-03-21,2024,Belize,Puerto Rico,1,1,0
+2024-03-21,2024,Bosnia and Herzegovina,Ukraine,1,2,0
+2024-03-21,2024,Cape Verde,Guyana,1,0,1
+2024-03-21,2024,Cyprus,Latvia,1,1,0
+2024-03-21,2024,Ecuador,Guatemala,2,0,1
+2024-03-21,2024,Ethiopia,Lesotho,1,2,0
+2024-03-21,2024,Georgia,Luxembourg,2,0,0
+2024-03-21,2024,Gibraltar,Lithuania,0,1,1
+2024-03-21,2024,Greece,Kazakhstan,5,0,0
+2024-03-21,2024,Guinea,Vanuatu,6,0,1
+2024-03-21,2024,Hong Kong,Uzbekistan,0,2,0
+2024-03-21,2024,Indonesia,Vietnam,1,0,0
+2024-03-21,2024,Iran,Turkmenistan,5,0,0
+2024-03-21,2024,Iraq,Philippines,1,0,0
+2024-03-21,2024,Israel,Iceland,1,4,1
+2024-03-21,2024,Japan,North Korea,1,0,0
+2024-03-21,2024,Malta,Slovenia,2,2,0
+2024-03-21,2024,Montenegro,Belarus,2,0,1
+2024-03-21,2024,Myanmar,Syria,1,1,0
+2024-03-21,2024,Oman,Malaysia,2,0,0
+2024-03-21,2024,Pakistan,Jordan,0,3,0
+2024-03-21,2024,Palestine,Bangladesh,5,0,1
+2024-03-21,2024,Panama,Mexico,0,3,1
+2024-03-21,2024,Poland,Estonia,5,1,0
+2024-03-21,2024,Portugal,Sweden,5,2,0
+2024-03-21,2024,Qatar,Kuwait,3,0,0
+2024-03-21,2024,Saudi Arabia,Tajikistan,1,0,0
+2024-03-21,2024,Singapore,China,2,2,0
+2024-03-21,2024,Solomon Islands,Fiji,0,2,0
+2024-03-21,2024,South Africa,Andorra,1,1,1
+2024-03-21,2024,South Korea,Thailand,1,1,0
+2024-03-21,2024,Taiwan,Kyrgyzstan,0,2,0
+2024-03-21,2024,United Arab Emirates,Yemen,2,1,0
+2024-03-21,2024,United States,Jamaica,3,1,0
+2024-03-21,2024,Venezuela,Italy,1,2,1
+2024-03-21,2024,Wales,Finland,4,1,0
+2024-03-22,2024,Albania,Chile,0,3,1
+2024-03-22,2024,Algeria,Bolivia,3,2,0
+2024-03-22,2024,Anguilla,Turks and Caicos Islands,0,0,0
+2024-03-22,2024,Argentina,El Salvador,3,0,1
+2024-03-22,2024,Armenia,Kosovo,0,1,0
+2024-03-22,2024,Azerbaijan,Mongolia,1,0,0
+2024-03-22,2024,Brunei,Bermuda,0,2,1
+2024-03-22,2024,Bulgaria,Tanzania,1,0,1
+2024-03-22,2024,Burkina Faso,Libya,1,2,1
+2024-03-22,2024,Central African Republic,Bhutan,6,0,1
+2024-03-22,2024,Chad,Mauritius,1,0,1
+2024-03-22,2024,Comoros,Uganda,4,0,1
+2024-03-22,2024,Egypt,New Zealand,1,0,0
+2024-03-22,2024,Equatorial Guinea,Cambodia,2,0,1
+2024-03-22,2024,Hungary,Turkey,1,0,0
+2024-03-22,2024,Liechtenstein,Faroe Islands,0,4,1
+2024-03-22,2024,Mauritania,Mali,0,2,1
+2024-03-22,2024,Morocco,Angola,1,0,0
+2024-03-22,2024,Netherlands,Scotland,4,0,0
+2024-03-22,2024,Niger,Togo,1,2,1
+2024-03-22,2024,Nigeria,Ghana,2,1,1
+2024-03-22,2024,North Macedonia,Moldova,1,1,1
+2024-03-22,2024,Norway,Czech Republic,1,2,0
+2024-03-22,2024,Peru,Nicaragua,2,0,0
+2024-03-22,2024,Romania,Northern Ireland,1,1,0
+2024-03-22,2024,Senegal,Gabon,3,0,1
+2024-03-22,2024,Spain,Colombia,0,1,1
+2024-03-22,2024,Sri Lanka,Papua New Guinea,0,0,0
+2024-03-22,2024,São Tomé and Príncipe,South Sudan,1,1,1
+2024-03-22,2024,United States Virgin Islands,British Virgin Islands,1,1,0
+2024-03-23,2024,Canada,Trinidad and Tobago,2,0,1
+2024-03-23,2024,Costa Rica,Honduras,3,1,1
+2024-03-23,2024,Denmark,Switzerland,0,0,0
+2024-03-23,2024,Dominican Republic,Aruba,2,0,0
+2024-03-23,2024,England,Brazil,0,1,0
+2024-03-23,2024,France,Germany,0,2,0
+2024-03-23,2024,Ivory Coast,Benin,2,2,1
+2024-03-23,2024,Republic of Ireland,Belgium,0,0,0
+2024-03-23,2024,Samoa,Cook Islands,1,0,1
+2024-03-23,2024,Slovakia,Austria,0,2,0
+2024-03-23,2024,Tunisia,Croatia,0,0,1
+2024-03-24,2024,Belize,Puerto Rico,3,0,0
+2024-03-24,2024,Ecuador,Italy,0,2,1
+2024-03-24,2024,Ethiopia,Lesotho,2,1,0
+2024-03-24,2024,Guatemala,Venezuela,0,0,1
+2024-03-24,2024,Jamaica,Panama,1,0,1
+2024-03-24,2024,San Marino,Saint Kitts and Nevis,0,0,0
+2024-03-24,2024,Suriname,Martinique,1,1,1
+2024-03-24,2024,United States,Mexico,2,0,0
+2024-03-25,2024,Azerbaijan,Bulgaria,1,1,0
+2024-03-25,2024,Bermuda,Guinea,1,5,1
+2024-03-25,2024,Bolivia,Andorra,1,0,1
+2024-03-25,2024,Cape Verde,Equatorial Guinea,1,0,1
+2024-03-25,2024,Central African Republic,Papua New Guinea,4,0,1
+2024-03-25,2024,Comoros,Angola,0,0,1
+2024-03-25,2024,Cyprus,Serbia,0,1,0
+2024-03-25,2024,Gabon,Congo,1,1,1
+2024-03-25,2024,Montenegro,North Macedonia,1,0,1
+2024-03-25,2024,Sri Lanka,Bhutan,2,0,0
+2024-03-25,2024,Sweden,Albania,1,0,0
+2024-03-25,2024,Tanzania,Mongolia,3,0,1
+2024-03-26,2024,Algeria,South Africa,3,3,0
+2024-03-26,2024,Argentina,Costa Rica,3,1,1
+2024-03-26,2024,Australia,Lebanon,5,0,0
+2024-03-26,2024,Austria,Turkey,6,1,0
+2024-03-26,2024,Bahrain,Nepal,3,0,0
+2024-03-26,2024,Bangladesh,Palestine,0,1,0
+2024-03-26,2024,British Virgin Islands,United States Virgin Islands,0,0,0
+2024-03-26,2024,Brunei,Vanuatu,3,2,1
+2024-03-26,2024,Cambodia,Guyana,1,4,1
+2024-03-26,2024,China,Singapore,4,1,0
+2024-03-26,2024,Colombia,Romania,3,2,1
+2024-03-26,2024,Czech Republic,Armenia,2,1,0
+2024-03-26,2024,Denmark,Faroe Islands,2,0,0
+2024-03-26,2024,Egypt,Croatia,2,4,0
+2024-03-26,2024,El Salvador,Honduras,1,1,1
+2024-03-26,2024,England,Belgium,2,2,0
+2024-03-26,2024,Eswatini,Somalia,2,2,1
+2024-03-26,2024,Finland,Estonia,2,1,0
+2024-03-26,2024,France,Chile,3,2,0
+2024-03-26,2024,Georgia,Greece,0,0,0
+2024-03-26,2024,Germany,Netherlands,2,1,0
+2024-03-26,2024,Hungary,Kosovo,2,0,0
+2024-03-26,2024,India,Afghanistan,1,2,0
+2024-03-26,2024,Ivory Coast,Uruguay,2,1,1
+2024-03-26,2024,Jordan,Pakistan,7,0,0
+2024-03-26,2024,Kuwait,Qatar,1,2,0
+2024-03-26,2024,Kyrgyzstan,Taiwan,5,1,0
+2024-03-26,2024,Latvia,Liechtenstein,1,1,1
+2024-03-26,2024,Liberia,Djibouti,0,0,0
+2024-03-26,2024,Lithuania,Gibraltar,1,0,0
+2024-03-26,2024,Malaysia,Oman,0,2,0
+2024-03-26,2024,Malta,Belarus,0,0,0
+2024-03-26,2024,Mauritius,Chad,1,2,0
+2024-03-26,2024,Morocco,Mauritania,0,0,0
+2024-03-26,2024,New Zealand,Tunisia,0,0,1
+2024-03-26,2024,Nicaragua,Cuba,0,1,0
+2024-03-26,2024,Norway,Slovakia,1,1,0
+2024-03-26,2024,Peru,Dominican Republic,4,1,0
+2024-03-26,2024,Philippines,Iraq,0,5,0
+2024-03-26,2024,Republic of Ireland,Switzerland,0,1,0
+2024-03-26,2024,Scotland,Northern Ireland,0,1,0
+2024-03-26,2024,Senegal,Benin,1,0,1
+2024-03-26,2024,Slovenia,Portugal,2,0,0
+2024-03-26,2024,South Sudan,São Tomé and Príncipe,0,0,1
+2024-03-26,2024,Spain,Brazil,3,3,0
+2024-03-26,2024,Syria,Myanmar,7,0,1
+2024-03-26,2024,Tajikistan,Saudi Arabia,1,1,0
+2024-03-26,2024,Thailand,South Korea,0,3,0
+2024-03-26,2024,Tonga,Cook Islands,0,1,0
+2024-03-26,2024,Turkmenistan,Iran,0,1,0
+2024-03-26,2024,Turks and Caicos Islands,Anguilla,1,1,0
+2024-03-26,2024,Ukraine,Iceland,2,1,1
+2024-03-26,2024,Uzbekistan,Hong Kong,3,0,0
+2024-03-26,2024,Vietnam,Indonesia,0,3,0
+2024-03-26,2024,Wales,Poland,0,0,0
+2024-03-26,2024,Yemen,United Arab Emirates,0,3,1
+2024-04-06,2024,Northern Mariana Islands,Guam,2,2,0
+2024-04-07,2024,Northern Mariana Islands,Guam,2,1,0
+2024-04-14,2024,Trinidad and Tobago,Guyana,2,1,0
+2024-04-16,2024,Trinidad and Tobago,Guyana,2,0,0
+2024-04-26,2024,Grenada,Saint Vincent and the Grenadines,0,3,0
+2024-04-26,2024,Guatemala,Nicaragua,1,1,1
+2024-05-21,2024,Basque Country,Uruguay,1,1,0
+2024-05-21,2024,Galicia,Panama,0,2,0
+2024-05-31,2024,Bolivia,Mexico,0,1,1
+2024-05-31,2024,Costa Rica,Uruguay,0,0,0
+2024-06-01,2024,Greenland,Turkmenistan,0,5,1
+2024-06-02,2024,Indonesia,Tanzania,0,0,0
+2024-06-03,2024,Albania,Liechtenstein,3,0,1
+2024-06-03,2024,Croatia,North Macedonia,3,0,0
+2024-06-03,2024,England,Bosnia and Herzegovina,3,0,0
+2024-06-03,2024,Germany,Ukraine,0,0,0
+2024-06-03,2024,Gibraltar,Scotland,0,2,1
+2024-06-04,2024,Austria,Serbia,2,1,0
+2024-06-04,2024,Italy,Turkey,0,0,0
+2024-06-04,2024,Portugal,Finland,4,2,0
+2024-06-04,2024,Republic of Ireland,Hungary,2,1,0
+2024-06-04,2024,Romania,Bulgaria,0,0,0
+2024-06-04,2024,Slovenia,Armenia,2,1,0
+2024-06-04,2024,Switzerland,Estonia,4,0,0
+2024-06-05,2024,Antigua and Barbuda,Bermuda,1,1,0
+2024-06-05,2024,Belgium,Montenegro,2,0,0
+2024-06-05,2024,Central African Republic,Chad,1,0,1
+2024-06-05,2024,Curaçao,Barbados,4,1,0
+2024-06-05,2024,Denmark,Sweden,2,1,0
+2024-06-05,2024,France,Luxembourg,3,0,0
+2024-06-05,2024,Guatemala,Dominica,6,0,0
+2024-06-05,2024,Mexico,Uruguay,0,4,1
+2024-06-05,2024,Namibia,Liberia,1,1,1
+2024-06-05,2024,Nicaragua,Montserrat,4,1,0
+2024-06-05,2024,Norway,Kosovo,3,0,0
+2024-06-05,2024,San Marino,Slovakia,0,4,1
+2024-06-05,2024,Sierra Leone,Djibouti,2,1,1
+2024-06-05,2024,Spain,Andorra,5,0,0
+2024-06-05,2024,Suriname,Saint Vincent and the Grenadines,4,1,0
+2024-06-05,2024,Togo,South Sudan,1,1,0
+2024-06-05,2024,Trinidad and Tobago,Grenada,2,2,0
+2024-06-05,2024,Tunisia,Equatorial Guinea,1,0,0
+2024-06-06,2024,Afghanistan,Qatar,0,0,1
+2024-06-06,2024,Algeria,Guinea,1,2,0
+2024-06-06,2024,Bahrain,Yemen,0,0,0
+2024-06-06,2024,Bangladesh,Australia,0,2,0
+2024-06-06,2024,Benin,Rwanda,1,0,1
+2024-06-06,2024,China,Thailand,1,1,0
+2024-06-06,2024,Costa Rica,Saint Kitts and Nevis,4,0,0
+2024-06-06,2024,Egypt,Burkina Faso,2,1,0
+2024-06-06,2024,El Salvador,Puerto Rico,0,0,0
+2024-06-06,2024,Gibraltar,Wales,0,0,1
+2024-06-06,2024,Guinea-Bissau,Ethiopia,0,0,0
+2024-06-06,2024,Haiti,Saint Lucia,2,1,1
+2024-06-06,2024,Honduras,Cuba,3,1,0
+2024-06-06,2024,Hong Kong,Iran,2,4,0
+2024-06-06,2024,India,Kuwait,0,0,0
+2024-06-06,2024,Indonesia,Iraq,0,2,0
+2024-06-06,2024,Jamaica,Dominican Republic,1,0,0
+2024-06-06,2024,Jordan,Tajikistan,3,0,0
+2024-06-06,2024,Kyrgyzstan,Malaysia,1,1,0
+2024-06-06,2024,Libya,Mauritius,2,1,0
+2024-06-06,2024,Malawi,São Tomé and Príncipe,3,1,0
+2024-06-06,2024,Mali,Ghana,1,2,0
+2024-06-06,2024,Mauritania,Sudan,0,2,0
+2024-06-06,2024,Myanmar,Japan,0,5,0
+2024-06-06,2024,Nepal,United Arab Emirates,0,4,1
+2024-06-06,2024,Netherlands,Canada,4,0,0
+2024-06-06,2024,North Korea,Syria,1,0,1
+2024-06-06,2024,Pakistan,Saudi Arabia,0,3,0
+2024-06-06,2024,Palestine,Lebanon,0,0,1
+2024-06-06,2024,Panama,Guyana,2,0,0
+2024-06-06,2024,Senegal,DR Congo,1,1,0
+2024-06-06,2024,Singapore,South Korea,0,7,0
+2024-06-06,2024,Taiwan,Oman,0,3,0
+2024-06-06,2024,Uzbekistan,Turkmenistan,3,1,0
+2024-06-06,2024,Vietnam,Philippines,3,2,0
+2024-06-07,2024,Albania,Azerbaijan,3,1,1
+2024-06-07,2024,Angola,Eswatini,1,0,0
+2024-06-07,2024,Armenia,Kazakhstan,2,1,0
+2024-06-07,2024,Belarus,Russia,0,4,0
+2024-06-07,2024,Cambodia,Mongolia,2,0,0
+2024-06-07,2024,Czech Republic,Malta,7,1,1
+2024-06-07,2024,England,Iceland,0,1,0
+2024-06-07,2024,Germany,Greece,2,1,0
+2024-06-07,2024,Ivory Coast,Gabon,1,0,0
+2024-06-07,2024,Kenya,Burundi,1,1,1
+2024-06-07,2024,Madagascar,Comoros,2,1,1
+2024-06-07,2024,Morocco,Zambia,2,1,0
+2024-06-07,2024,Mozambique,Somalia,2,1,0
+2024-06-07,2024,Nigeria,South Africa,1,1,0
+2024-06-07,2024,Peru,Paraguay,0,0,0
+2024-06-07,2024,Poland,Ukraine,3,1,0
+2024-06-07,2024,Romania,Liechtenstein,0,0,0
+2024-06-07,2024,Scotland,Finland,2,2,0
+2024-06-07,2024,Uganda,Botswana,1,0,0
+2024-06-07,2024,Zimbabwe,Lesotho,0,2,1
+2024-06-08,2024,Anguilla,Suriname,0,4,0
+2024-06-08,2024,Aruba,Curaçao,0,2,0
+2024-06-08,2024,Bahamas,Trinidad and Tobago,1,7,1
+2024-06-08,2024,Belgium,Luxembourg,3,0,0
+2024-06-08,2024,Belize,Nicaragua,0,4,0
+2024-06-08,2024,British Virgin Islands,Guatemala,0,3,0
+2024-06-08,2024,Brunei,Sri Lanka,1,0,0
+2024-06-08,2024,Cameroon,Cape Verde,4,1,0
+2024-06-08,2024,Cayman Islands,Antigua and Barbuda,1,0,0
+2024-06-08,2024,Denmark,Norway,3,1,0
+2024-06-08,2024,Estonia,Faroe Islands,4,1,0
+2024-06-08,2024,Gambia,Seychelles,5,1,1
+2024-06-08,2024,Hungary,Israel,3,0,0
+2024-06-08,2024,Latvia,Lithuania,0,2,0
+2024-06-08,2024,Mexico,Brazil,2,3,1
+2024-06-08,2024,Moldova,Cyprus,3,2,0
+2024-06-08,2024,Portugal,Croatia,1,2,0
+2024-06-08,2024,Slovenia,Bulgaria,1,1,0
+2024-06-08,2024,Spain,Northern Ireland,5,1,0
+2024-06-08,2024,Sweden,Serbia,0,3,0
+2024-06-08,2024,Switzerland,Austria,1,1,0
+2024-06-08,2024,United States,Colombia,1,5,0
+2024-06-09,2024,Argentina,Ecuador,1,0,1
+2024-06-09,2024,Barbados,Haiti,1,3,0
+2024-06-09,2024,Bermuda,Honduras,1,6,0
+2024-06-09,2024,DR Congo,Togo,1,0,0
+2024-06-09,2024,Djibouti,Ethiopia,1,1,1
+2024-06-09,2024,Dominica,Jamaica,2,3,0
+2024-06-09,2024,France,Canada,0,0,0
+2024-06-09,2024,Grenada,Costa Rica,0,3,0
+2024-06-09,2024,Italy,Bosnia and Herzegovina,1,0,0
+2024-06-09,2024,Mauritania,Senegal,0,1,0
+2024-06-09,2024,Montenegro,Georgia,1,3,0
+2024-06-09,2024,Montserrat,Panama,1,3,1
+2024-06-09,2024,Namibia,Tunisia,0,0,1
+2024-06-09,2024,Saint Vincent and the Grenadines,El Salvador,1,3,1
+2024-06-09,2024,Slovakia,Wales,4,0,0
+2024-06-09,2024,São Tomé and Príncipe,Liberia,0,1,1
+2024-06-10,2024,Benin,Nigeria,2,1,1
+2024-06-10,2024,Burkina Faso,Sierra Leone,2,2,1
+2024-06-10,2024,Czech Republic,North Macedonia,2,1,0
+2024-06-10,2024,Equatorial Guinea,Malawi,1,0,0
+2024-06-10,2024,Ghana,Central African Republic,4,3,0
+2024-06-10,2024,Guinea,Mozambique,0,1,1
+2024-06-10,2024,Guinea-Bissau,Egypt,1,1,0
+2024-06-10,2024,Netherlands,Iceland,4,0,0
+2024-06-10,2024,Poland,Turkey,2,1,0
+2024-06-10,2024,Somalia,Botswana,1,3,1
+2024-06-10,2024,Uganda,Algeria,1,2,0
+2024-06-11,2024,Andorra,Northern Ireland,0,2,1
+2024-06-11,2024,Angola,Cameroon,1,1,0
+2024-06-11,2024,Australia,Palestine,5,0,0
+2024-06-11,2024,Azerbaijan,Kazakhstan,3,2,1
+2024-06-11,2024,Brunei,Sri Lanka,1,0,0
+2024-06-11,2024,Cape Verde,Libya,1,0,0
+2024-06-11,2024,Chad,Comoros,0,2,1
+2024-06-11,2024,Chile,Paraguay,3,0,0
+2024-06-11,2024,Cuba,Cayman Islands,3,0,0
+2024-06-11,2024,Dominican Republic,British Virgin Islands,4,0,0
+2024-06-11,2024,Gabon,Gambia,3,2,0
+2024-06-11,2024,Greece,Malta,2,0,1
+2024-06-11,2024,Guyana,Belize,3,1,1
+2024-06-11,2024,Indonesia,Philippines,2,0,0
+2024-06-11,2024,Iran,Uzbekistan,0,0,0
+2024-06-11,2024,Iraq,Vietnam,3,1,0
+2024-06-11,2024,Israel,Belarus,4,0,1
+2024-06-11,2024,Japan,Syria,5,0,0
+2024-06-11,2024,Kenya,Ivory Coast,0,0,1
+2024-06-11,2024,Kuwait,Afghanistan,1,0,0
+2024-06-11,2024,Latvia,Faroe Islands,1,0,0
+2024-06-11,2024,Lebanon,Bangladesh,4,0,1
+2024-06-11,2024,Lesotho,Rwanda,0,1,1
+2024-06-11,2024,Lithuania,Estonia,1,1,0
+2024-06-11,2024,Madagascar,Mali,0,0,1
+2024-06-11,2024,Malaysia,Taiwan,3,1,0
+2024-06-11,2024,Mauritius,Eswatini,2,1,0
+2024-06-11,2024,Moldova,Ukraine,0,4,0
+2024-06-11,2024,Mongolia,Cambodia,2,1,0
+2024-06-11,2024,Morocco,Congo,6,0,0
+2024-06-11,2024,North Korea,Myanmar,4,1,1
+2024-06-11,2024,Oman,Kyrgyzstan,1,1,0
+2024-06-11,2024,Portugal,Republic of Ireland,3,0,0
+2024-06-11,2024,Puerto Rico,Anguilla,8,0,0
+2024-06-11,2024,Qatar,India,2,1,0
+2024-06-11,2024,Saint Kitts and Nevis,Bahamas,1,0,0
+2024-06-11,2024,Saint Lucia,Aruba,2,2,1
+2024-06-11,2024,San Marino,Cyprus,1,4,0
+2024-06-11,2024,Saudi Arabia,Jordan,1,2,0
+2024-06-11,2024,Seychelles,Burundi,1,3,1
+2024-06-11,2024,South Africa,Zimbabwe,3,1,0
+2024-06-11,2024,South Korea,China,1,0,0
+2024-06-11,2024,South Sudan,Sudan,0,3,0
+2024-06-11,2024,Tajikistan,Pakistan,3,0,0
+2024-06-11,2024,Thailand,Singapore,3,1,0
+2024-06-11,2024,Turkmenistan,Hong Kong,0,0,0
+2024-06-11,2024,United Arab Emirates,Bahrain,1,1,0
+2024-06-11,2024,Yemen,Nepal,2,2,1
+2024-06-11,2024,Zambia,Tanzania,0,1,0
+2024-06-12,2024,Ecuador,Bolivia,3,1,1
+2024-06-12,2024,United States,Brazil,1,1,0
+2024-06-14,2024,Argentina,Guatemala,4,1,1
+2024-06-14,2024,El Salvador,Peru,0,1,1
+2024-06-14,2024,Germany,Scotland,5,1,0
+2024-06-15,2024,Colombia,Bolivia,3,0,1
+2024-06-15,2024,Hungary,Switzerland,1,3,1
+2024-06-15,2024,Italy,Albania,2,1,1
+2024-06-15,2024,Spain,Croatia,3,0,1
+2024-06-15,2024,Vanuatu,Solomon Islands,1,0,0
+2024-06-16,2024,Ecuador,Honduras,2,1,1
+2024-06-16,2024,Fiji,Papua New Guinea,5,1,0
+2024-06-16,2024,Panama,Paraguay,0,1,0
+2024-06-16,2024,Poland,Netherlands,1,2,1
+2024-06-16,2024,Serbia,England,0,1,1
+2024-06-16,2024,Slovenia,Denmark,1,1,1
+2024-06-16,2024,Tahiti,Samoa,2,0,1
+2024-06-17,2024,Austria,France,0,1,1
+2024-06-17,2024,Belgium,Slovakia,0,1,1
+2024-06-17,2024,Romania,Ukraine,3,0,1
+2024-06-18,2024,New Zealand,Solomon Islands,3,0,1
+2024-06-18,2024,Portugal,Czech Republic,2,1,1
+2024-06-18,2024,Turkey,Georgia,3,1,1
+2024-06-19,2024,Croatia,Albania,2,2,1
+2024-06-19,2024,Fiji,Samoa,9,1,0
+2024-06-19,2024,Germany,Hungary,2,0,0
+2024-06-19,2024,Papua New Guinea,Tahiti,1,1,1
+2024-06-19,2024,Scotland,Switzerland,1,1,1
+2024-06-20,2024,Argentina,Canada,2,0,1
+2024-06-20,2024,Denmark,England,1,1,1
+2024-06-20,2024,Slovenia,Serbia,1,1,1
+2024-06-20,2024,Spain,Italy,1,0,1
+2024-06-21,2024,Netherlands,France,0,0,1
+2024-06-21,2024,Peru,Chile,0,0,1
+2024-06-21,2024,Poland,Austria,1,3,1
+2024-06-21,2024,Slovakia,Ukraine,1,2,1
+2024-06-21,2024,Vanuatu,New Zealand,0,4,0
+2024-06-22,2024,Belgium,Romania,2,0,1
+2024-06-22,2024,Ecuador,Venezuela,1,2,1
+2024-06-22,2024,Fiji,Tahiti,1,0,0
+2024-06-22,2024,Georgia,Czech Republic,1,1,1
+2024-06-22,2024,Mexico,Jamaica,1,0,1
+2024-06-22,2024,Samoa,Papua New Guinea,1,2,1
+2024-06-22,2024,Turkey,Portugal,0,3,1
+2024-06-23,2024,Germany,Switzerland,1,1,0
+2024-06-23,2024,Scotland,Hungary,0,1,1
+2024-06-23,2024,United States,Bolivia,2,0,0
+2024-06-23,2024,Uruguay,Panama,3,1,1
+2024-06-24,2024,Albania,Spain,0,1,1
+2024-06-24,2024,Brazil,Costa Rica,0,0,1
+2024-06-24,2024,Colombia,Paraguay,2,1,1
+2024-06-24,2024,Croatia,Italy,1,1,1
+2024-06-25,2024,Chile,Argentina,0,1,1
+2024-06-25,2024,Denmark,Serbia,0,0,1
+2024-06-25,2024,England,Slovenia,0,0,1
+2024-06-25,2024,France,Poland,1,1,1
+2024-06-25,2024,Netherlands,Austria,2,3,1
+2024-06-25,2024,Peru,Canada,0,1,1
+2024-06-26,2024,Czech Republic,Turkey,1,2,1
+2024-06-26,2024,Ecuador,Jamaica,3,1,1
+2024-06-26,2024,Georgia,Portugal,2,0,1
+2024-06-26,2024,Slovakia,Romania,1,1,1
+2024-06-26,2024,Ukraine,Belgium,0,0,1
+2024-06-26,2024,Venezuela,Mexico,1,0,1
+2024-06-27,2024,New Zealand,Tahiti,5,0,1
+2024-06-27,2024,United States,Panama,1,2,0
+2024-06-27,2024,Uruguay,Bolivia,5,0,1
+2024-06-27,2024,Vanuatu,Fiji,2,1,0
+2024-06-28,2024,Colombia,Costa Rica,3,0,1
+2024-06-28,2024,Paraguay,Brazil,1,4,1
+2024-06-29,2024,Argentina,Peru,2,0,1
+2024-06-29,2024,Canada,Chile,0,0,1
+2024-06-29,2024,Germany,Denmark,2,0,0
+2024-06-29,2024,Switzerland,Italy,2,0,1
+2024-06-30,2024,England,Slovakia,2,1,1
+2024-06-30,2024,Jamaica,Venezuela,0,3,1
+2024-06-30,2024,Mexico,Ecuador,0,0,1
+2024-06-30,2024,Spain,Georgia,4,1,1
+2024-06-30,2024,Tahiti,Fiji,2,1,1
+2024-06-30,2024,Vanuatu,New Zealand,0,3,0
+2024-07-01,2024,Bolivia,Panama,1,3,1
+2024-07-01,2024,France,Belgium,1,0,1
+2024-07-01,2024,Portugal,Slovenia,0,0,1
+2024-07-01,2024,United States,Uruguay,0,1,0
+2024-07-02,2024,Austria,Turkey,1,2,1
+2024-07-02,2024,Brazil,Colombia,1,1,1
+2024-07-02,2024,Costa Rica,Paraguay,2,1,1
+2024-07-02,2024,Romania,Netherlands,0,3,1
+2024-07-04,2024,Argentina,Ecuador,1,1,1
+2024-07-05,2024,Germany,Spain,1,2,0
+2024-07-05,2024,Portugal,France,0,0,1
+2024-07-05,2024,Venezuela,Canada,1,1,1
+2024-07-06,2024,Colombia,Panama,5,0,1
+2024-07-06,2024,England,Switzerland,1,1,1
+2024-07-06,2024,Netherlands,Turkey,2,1,1
+2024-07-06,2024,Uruguay,Brazil,0,0,1
+2024-07-09,2024,Argentina,Canada,2,0,1
+2024-07-09,2024,Spain,France,2,1,1
+2024-07-10,2024,Netherlands,England,1,2,1
+2024-07-10,2024,Uruguay,Colombia,0,1,1
+2024-07-13,2024,Canada,Uruguay,2,2,1
+2024-07-14,2024,Argentina,Colombia,1,0,1
+2024-07-14,2024,Spain,England,2,1,1
+2024-07-27,2024,Guatemala,El Salvador,0,1,1
+2024-07-27,2024,Jordan,North Korea,0,0,0
+2024-08-29,2024,Jordan,North Korea,2,1,0
+2024-09-01,2024,Guatemala,Uruguay,1,1,1
+2024-09-02,2024,Fiji,Solomon Islands,1,0,0
+2024-09-03,2024,India,Mauritius,0,0,0
+2024-09-04,2024,Cayman Islands,British Virgin Islands,1,0,0
+2024-09-04,2024,Comoros,Gambia,1,1,1
+2024-09-04,2024,Gibraltar,Andorra,1,0,0
+2024-09-04,2024,Lebanon,Tajikistan,1,0,1
+2024-09-04,2024,Libya,Rwanda,1,1,0
+2024-09-04,2024,Malaysia,Philippines,2,1,0
+2024-09-04,2024,Sudan,Niger,1,0,1
+2024-09-04,2024,Tanzania,Ethiopia,0,0,0
+2024-09-04,2024,Turks and Caicos Islands,Anguilla,0,2,0
+2024-09-04,2024,United States Virgin Islands,Bahamas,3,3,0
+2024-09-05,2024,Algeria,Equatorial Guinea,2,0,0
+2024-09-05,2024,Argentina,Chile,3,0,0
+2024-09-05,2024,Australia,Bahrain,0,1,0
+2024-09-05,2024,Azerbaijan,Sweden,1,3,0
+2024-09-05,2024,Belarus,Bulgaria,0,0,1
+2024-09-05,2024,Bhutan,Bangladesh,0,1,0
+2024-09-05,2024,Bolivia,Venezuela,4,0,0
+2024-09-05,2024,Bonaire,Saint Vincent and the Grenadines,1,1,0
+2024-09-05,2024,Central African Republic,Lesotho,3,1,1
+2024-09-05,2024,Congo,South Sudan,1,0,0
+2024-09-05,2024,Costa Rica,Guadeloupe,3,0,0
+2024-09-05,2024,Denmark,Switzerland,2,0,0
+2024-09-05,2024,Estonia,Slovakia,0,1,0
+2024-09-05,2024,Ghana,Angola,0,1,0
+2024-09-05,2024,Guatemala,Martinique,3,1,0
+2024-09-05,2024,Guinea-Bissau,Eswatini,1,0,0
+2024-09-05,2024,Guyana,Suriname,1,3,0
+2024-09-05,2024,Hong Kong,Solomon Islands,3,0,1
+2024-09-05,2024,Iran,Kyrgyzstan,1,0,0
+2024-09-05,2024,Iraq,Oman,1,0,0
+2024-09-05,2024,Japan,China,7,0,0
+2024-09-05,2024,Jordan,Kuwait,1,1,0
+2024-09-05,2024,Malawi,Burundi,2,3,0
+2024-09-05,2024,Montserrat,El Salvador,1,4,1
+2024-09-05,2024,Northern Ireland,Luxembourg,2,0,0
+2024-09-05,2024,Portugal,Croatia,2,1,0
+2024-09-05,2024,Qatar,United Arab Emirates,1,3,0
+2024-09-05,2024,San Marino,Liechtenstein,1,0,0
+2024-09-05,2024,Saudi Arabia,Indonesia,1,1,0
+2024-09-05,2024,Scotland,Poland,2,3,0
+2024-09-05,2024,Serbia,Spain,0,0,0
+2024-09-05,2024,South Korea,Palestine,0,0,0
+2024-09-05,2024,Sri Lanka,Cambodia,0,0,0
+2024-09-05,2024,Timor-Leste,Mongolia,4,1,1
+2024-09-05,2024,Tunisia,Madagascar,1,0,0
+2024-09-05,2024,Uzbekistan,North Korea,1,0,0
+2024-09-05,2024,Vietnam,Russia,0,3,0
+2024-09-06,2024,Belgium,Israel,3,1,1
+2024-09-06,2024,Brazil,Ecuador,1,0,0
+2024-09-06,2024,Brunei,Macau,3,0,0
+2024-09-06,2024,Cook Islands,Tonga,1,3,1
+2024-09-06,2024,DR Congo,Guinea,1,0,0
+2024-09-06,2024,Egypt,Cape Verde,3,0,0
+2024-09-06,2024,France,Italy,1,3,0
+2024-09-06,2024,French Guiana,Nicaragua,0,1,0
+2024-09-06,2024,Grenada,Saint Martin,2,0,0
+2024-09-06,2024,Honduras,Trinidad and Tobago,4,0,0
+2024-09-06,2024,Iceland,Montenegro,2,0,0
+2024-09-06,2024,Ivory Coast,Zambia,2,0,0
+2024-09-06,2024,Jamaica,Cuba,0,0,0
+2024-09-06,2024,Kazakhstan,Norway,0,0,0
+2024-09-06,2024,Kenya,Zimbabwe,0,0,1
+2024-09-06,2024,Kosovo,Romania,0,3,0
+2024-09-06,2024,Lithuania,Cyprus,0,1,0
+2024-09-06,2024,Mali,Mozambique,1,1,0
+2024-09-06,2024,Morocco,Gabon,4,1,0
+2024-09-06,2024,Peru,Colombia,1,1,0
+2024-09-06,2024,Puerto Rico,Haiti,1,4,0
+2024-09-06,2024,Saint Lucia,Curaçao,2,1,1
+2024-09-06,2024,Samoa,American Samoa,2,0,0
+2024-09-06,2024,Senegal,Burkina Faso,1,1,0
+2024-09-06,2024,Sierra Leone,Chad,0,0,1
+2024-09-06,2024,Sint Maarten,Aruba,2,0,1
+2024-09-06,2024,Slovenia,Austria,1,1,0
+2024-09-06,2024,South Africa,Uganda,2,2,0
+2024-09-06,2024,Syria,Mauritius,2,0,1
+2024-09-06,2024,Togo,Liberia,1,1,0
+2024-09-06,2024,Uruguay,Paraguay,0,0,0
+2024-09-06,2024,Wales,Turkey,0,0,0
+2024-09-07,2024,Antigua and Barbuda,Dominica,1,2,0
+2024-09-07,2024,Armenia,Latvia,4,1,0
+2024-09-07,2024,Bahamas,Barbados,2,3,1
+2024-09-07,2024,Bermuda,Dominican Republic,2,3,1
+2024-09-07,2024,Cameroon,Namibia,1,0,0
+2024-09-07,2024,Cayman Islands,Saint Kitts and Nevis,1,4,0
+2024-09-07,2024,Faroe Islands,North Macedonia,1,1,0
+2024-09-07,2024,Georgia,Czech Republic,4,1,0
+2024-09-07,2024,Germany,Hungary,5,0,0
+2024-09-07,2024,Greece,Finland,3,0,0
+2024-09-07,2024,Mauritania,Botswana,1,0,0
+2024-09-07,2024,Mexico,New Zealand,3,0,1
+2024-09-07,2024,Moldova,Malta,2,0,0
+2024-09-07,2024,Netherlands,Bosnia and Herzegovina,5,2,0
+2024-09-07,2024,Nigeria,Benin,3,0,0
+2024-09-07,2024,Republic of Ireland,England,0,2,0
+2024-09-07,2024,Turks and Caicos Islands,Belize,0,4,0
+2024-09-07,2024,Ukraine,Albania,1,2,1
+2024-09-07,2024,United States,Canada,1,2,0
+2024-09-08,2024,Bhutan,Bangladesh,1,0,0
+2024-09-08,2024,Bonaire,El Salvador,1,2,0
+2024-09-08,2024,Bulgaria,Northern Ireland,1,0,0
+2024-09-08,2024,Croatia,Poland,1,0,0
+2024-09-08,2024,Denmark,Serbia,2,0,0
+2024-09-08,2024,Fiji,Hong Kong,1,1,0
+2024-09-08,2024,Gambia,Tunisia,1,2,1
+2024-09-08,2024,Gibraltar,Liechtenstein,2,2,0
+2024-09-08,2024,Luxembourg,Belarus,0,1,0
+2024-09-08,2024,Malaysia,Lebanon,1,0,0
+2024-09-08,2024,Portugal,Scotland,2,1,0
+2024-09-08,2024,Saint Vincent and the Grenadines,Montserrat,2,0,1
+2024-09-08,2024,Slovakia,Azerbaijan,2,0,0
+2024-09-08,2024,Sweden,Estonia,3,0,0
+2024-09-08,2024,Switzerland,Spain,1,4,0
+2024-09-08,2024,Tajikistan,Philippines,0,0,1
+2024-09-09,2024,Angola,Sudan,2,1,0
+2024-09-09,2024,Burundi,Senegal,0,1,1
+2024-09-09,2024,Curaçao,Saint Martin,4,0,1
+2024-09-09,2024,Cyprus,Kosovo,0,4,0
+2024-09-09,2024,Equatorial Guinea,Togo,2,2,0
+2024-09-09,2024,Ethiopia,DR Congo,0,2,1
+2024-09-09,2024,France,Belgium,2,0,0
+2024-09-09,2024,Grenada,Saint Lucia,1,2,0
+2024-09-09,2024,Guadeloupe,Suriname,1,0,0
+2024-09-09,2024,Guatemala,Costa Rica,0,0,0
+2024-09-09,2024,Haiti,Sint Maarten,6,0,1
+2024-09-09,2024,India,Syria,0,3,0
+2024-09-09,2024,Israel,Italy,1,2,1
+2024-09-09,2024,Madagascar,Comoros,1,1,1
+2024-09-09,2024,Martinique,Guyana,2,2,0
+2024-09-09,2024,Montenegro,Wales,1,2,0
+2024-09-09,2024,Morocco,Lesotho,1,0,0
+2024-09-09,2024,Niger,Ghana,1,1,1
+2024-09-09,2024,Norway,Austria,2,1,0
+2024-09-09,2024,Puerto Rico,Aruba,1,0,0
+2024-09-09,2024,Romania,Lithuania,3,1,0
+2024-09-09,2024,Samoa,Tonga,2,1,0
+2024-09-09,2024,Slovenia,Kazakhstan,3,0,0
+2024-09-09,2024,Turkey,Iceland,3,1,0
+2024-09-09,2024,Uganda,Congo,2,0,0
+2024-09-10,2024,Albania,Georgia,0,1,0
+2024-09-10,2024,Andorra,Malta,0,1,0
+2024-09-10,2024,Antigua and Barbuda,Bermuda,0,1,0
+2024-09-10,2024,Bahrain,Japan,0,5,0
+2024-09-10,2024,Belize,Anguilla,1,0,1
+2024-09-10,2024,Benin,Libya,2,1,1
+2024-09-10,2024,Botswana,Egypt,0,4,0
+2024-09-10,2024,Burkina Faso,Malawi,3,1,1
+2024-09-10,2024,Cambodia,Sri Lanka,2,2,0
+2024-09-10,2024,Cape Verde,Mauritania,2,0,0
+2024-09-10,2024,Chad,Ivory Coast,0,2,1
+2024-09-10,2024,Chile,Bolivia,1,2,0
+2024-09-10,2024,China,Saudi Arabia,1,2,0
+2024-09-10,2024,Colombia,Argentina,2,1,0
+2024-09-10,2024,Cuba,Nicaragua,1,1,0
+2024-09-10,2024,Czech Republic,Ukraine,3,2,0
+2024-09-10,2024,Dominican Republic,Dominica,2,0,1
+2024-09-10,2024,Ecuador,Peru,1,0,0
+2024-09-10,2024,England,Finland,2,0,0
+2024-09-10,2024,Eswatini,Mali,0,1,1
+2024-09-10,2024,Gabon,Central African Republic,2,0,0
+2024-09-10,2024,Guinea,Tanzania,1,2,1
+2024-09-10,2024,Honduras,Jamaica,1,2,0
+2024-09-10,2024,Hungary,Bosnia and Herzegovina,0,0,0
+2024-09-10,2024,Indonesia,Australia,0,0,0
+2024-09-10,2024,Kuwait,Iraq,0,0,0
+2024-09-10,2024,Kyrgyzstan,Uzbekistan,2,3,0
+2024-09-10,2024,Latvia,Faroe Islands,1,0,0
+2024-09-10,2024,Liberia,Algeria,0,3,0
+2024-09-10,2024,Macau,Brunei,0,1,0
+2024-09-10,2024,Mexico,Canada,0,0,1
+2024-09-10,2024,Moldova,San Marino,1,0,0
+2024-09-10,2024,Mongolia,Timor-Leste,2,0,0
+2024-09-10,2024,Mozambique,Guinea-Bissau,2,1,0
+2024-09-10,2024,Namibia,Kenya,1,2,1
+2024-09-10,2024,Netherlands,Germany,2,2,0
+2024-09-10,2024,North Korea,Qatar,2,2,1
+2024-09-10,2024,North Macedonia,Armenia,2,0,0
+2024-09-10,2024,Oman,South Korea,1,3,0
+2024-09-10,2024,Palestine,Jordan,1,3,1
+2024-09-10,2024,Paraguay,Brazil,1,0,0
+2024-09-10,2024,Republic of Ireland,Greece,0,2,0
+2024-09-10,2024,Rwanda,Nigeria,0,0,0
+2024-09-10,2024,Saint Kitts and Nevis,British Virgin Islands,2,0,1
+2024-09-10,2024,South Sudan,South Africa,2,3,0
+2024-09-10,2024,Trinidad and Tobago,French Guiana,0,0,0
+2024-09-10,2024,United Arab Emirates,Iran,0,1,0
+2024-09-10,2024,United States,New Zealand,1,1,0
+2024-09-10,2024,United States Virgin Islands,Barbados,0,3,0
+2024-09-10,2024,Venezuela,Uruguay,0,0,0
+2024-09-10,2024,Vietnam,Thailand,1,2,0
+2024-09-10,2024,Zambia,Sierra Leone,3,2,0
+2024-09-10,2024,Zimbabwe,Cameroon,0,0,1
+2024-10-08,2024,Brunei,Timor-Leste,0,1,0
+2024-10-09,2024,Barbados,United States Virgin Islands,5,0,0
+2024-10-09,2024,Belize,Anguilla,1,0,0
+2024-10-09,2024,Saint Kitts and Nevis,British Virgin Islands,3,1,0
+2024-10-10,2024,Algeria,Togo,5,1,0
+2024-10-10,2024,Australia,China,3,1,0
+2024-10-10,2024,Austria,Kazakhstan,4,0,0
+2024-10-10,2024,Bahrain,Indonesia,2,2,0
+2024-10-10,2024,Bolivia,Colombia,1,0,0
+2024-10-10,2024,Bonaire,Montserrat,0,1,1
+2024-10-10,2024,Burkina Faso,Burundi,4,1,1
+2024-10-10,2024,Cape Verde,Botswana,0,1,0
+2024-10-10,2024,Chile,Brazil,1,2,0
+2024-10-10,2024,Cuba,Trinidad and Tobago,2,2,0
+2024-10-10,2024,DR Congo,Tanzania,1,0,0
+2024-10-10,2024,Ecuador,Paraguay,0,0,0
+2024-10-10,2024,England,Greece,1,2,0
+2024-10-10,2024,Faroe Islands,Armenia,2,2,0
+2024-10-10,2024,Fiji,Solomon Islands,1,0,0
+2024-10-10,2024,Finland,Republic of Ireland,1,2,0
+2024-10-10,2024,French Guiana,Honduras,2,3,0
+2024-10-10,2024,Ghana,Sudan,0,0,0
+2024-10-10,2024,Gibraltar,San Marino,1,0,0
+2024-10-10,2024,Iraq,Palestine,1,0,0
+2024-10-10,2024,Israel,France,1,4,1
+2024-10-10,2024,Italy,Belgium,2,2,0
+2024-10-10,2024,Jordan,South Korea,0,2,0
+2024-10-10,2024,Latvia,North Macedonia,0,3,0
+2024-10-10,2024,Liechtenstein,Hong Kong,1,0,0
+2024-10-10,2024,Moldova,Andorra,2,0,0
+2024-10-10,2024,Myanmar,Sri Lanka,2,0,0
+2024-10-10,2024,Namibia,Zimbabwe,0,1,1
+2024-10-10,2024,Nicaragua,Jamaica,0,2,0
+2024-10-10,2024,Norway,Slovenia,3,0,0
+2024-10-10,2024,Oman,Kuwait,4,0,0
+2024-10-10,2024,Papua New Guinea,New Caledonia,1,3,1
+2024-10-10,2024,Qatar,Kyrgyzstan,3,1,0
+2024-10-10,2024,Saint Vincent and the Grenadines,El Salvador,2,3,0
+2024-10-10,2024,Saudi Arabia,Japan,0,2,0
+2024-10-10,2024,United Arab Emirates,North Korea,1,1,0
+2024-10-10,2024,Uzbekistan,Iran,0,0,0
+2024-10-10,2024,Venezuela,Argentina,1,1,0
+2024-10-11,2024,Angola,Niger,2,0,0
+2024-10-11,2024,Aruba,Haiti,1,3,0
+2024-10-11,2024,Benin,Rwanda,3,0,1
+2024-10-11,2024,Bosnia and Herzegovina,Germany,1,2,0
+2024-10-11,2024,Cambodia,Taiwan,3,2,0
+2024-10-11,2024,Cameroon,Kenya,4,1,0
+2024-10-11,2024,Czech Republic,Albania,2,0,0
+2024-10-11,2024,Egypt,Mauritania,2,0,0
+2024-10-11,2024,Equatorial Guinea,Liberia,1,0,0
+2024-10-11,2024,Estonia,Azerbaijan,3,1,0
+2024-10-11,2024,Gabon,Lesotho,0,0,0
+2024-10-11,2024,Grenada,Curaçao,0,0,1
+2024-10-11,2024,Guadeloupe,Martinique,0,1,0
+2024-10-11,2024,Guyana,Guatemala,1,3,0
+2024-10-11,2024,Hungary,Netherlands,1,1,0
+2024-10-11,2024,Iceland,Wales,2,2,0
+2024-10-11,2024,Ivory Coast,Sierra Leone,4,1,0
+2024-10-11,2024,Madagascar,Gambia,1,1,1
+2024-10-11,2024,Mali,Guinea-Bissau,1,0,0
+2024-10-11,2024,Mozambique,Eswatini,1,1,0
+2024-10-11,2024,New Zealand,Tahiti,3,0,1
+2024-10-11,2024,Nigeria,Libya,1,0,0
+2024-10-11,2024,Peru,Uruguay,1,0,0
+2024-10-11,2024,Saint Lucia,Saint Martin,2,1,0
+2024-10-11,2024,Senegal,Malawi,4,0,0
+2024-10-11,2024,Sint Maarten,Puerto Rico,3,2,1
+2024-10-11,2024,Slovakia,Sweden,2,2,0
+2024-10-11,2024,South Africa,Congo,5,0,0
+2024-10-11,2024,Suriname,Costa Rica,1,1,0
+2024-10-11,2024,Syria,Tajikistan,1,0,1
+2024-10-11,2024,Thailand,Philippines,3,1,0
+2024-10-11,2024,Tunisia,Comoros,0,1,0
+2024-10-11,2024,Turkey,Montenegro,1,0,0
+2024-10-11,2024,Uganda,South Sudan,1,0,0
+2024-10-11,2024,Ukraine,Georgia,1,0,1
+2024-10-11,2024,Zambia,Chad,0,0,0
+2024-10-12,2024,Antigua and Barbuda,Dominican Republic,0,5,1
+2024-10-12,2024,Bahamas,United States Virgin Islands,3,1,1
+2024-10-12,2024,Belarus,Northern Ireland,0,0,1
+2024-10-12,2024,Bermuda,Dominica,6,1,0
+2024-10-12,2024,Bulgaria,Luxembourg,0,0,0
+2024-10-12,2024,Cayman Islands,British Virgin Islands,1,0,1
+2024-10-12,2024,Croatia,Scotland,2,1,0
+2024-10-12,2024,Cyprus,Romania,0,3,0
+2024-10-12,2024,Guinea,Ethiopia,4,1,1
+2024-10-12,2024,Lithuania,Kosovo,1,2,0
+2024-10-12,2024,Morocco,Central African Republic,5,0,0
+2024-10-12,2024,Poland,Portugal,1,3,0
+2024-10-12,2024,Serbia,Switzerland,2,0,0
+2024-10-12,2024,Spain,Denmark,1,0,0
+2024-10-12,2024,Turks and Caicos Islands,Anguilla,2,1,1
+2024-10-12,2024,United States,Panama,2,0,0
+2024-10-12,2024,Vanuatu,Samoa,4,1,0
+2024-10-12,2024,Vietnam,India,1,1,0
+2024-10-13,2024,Andorra,San Marino,2,0,0
+2024-10-13,2024,Armenia,North Macedonia,0,2,0
+2024-10-13,2024,Austria,Norway,5,1,0
+2024-10-13,2024,Burundi,Burkina Faso,0,2,1
+2024-10-13,2024,Faroe Islands,Latvia,1,1,0
+2024-10-13,2024,Finland,England,1,3,0
+2024-10-13,2024,Greece,Republic of Ireland,2,0,0
+2024-10-13,2024,Kazakhstan,Slovenia,0,1,0
+2024-10-13,2024,Liechtenstein,Gibraltar,0,0,0
+2024-10-13,2024,Malta,Moldova,1,0,0
+2024-10-13,2024,Montserrat,Bonaire,0,1,1
+2024-10-13,2024,Myanmar,Sri Lanka,0,0,0
+2024-10-13,2024,Saint Vincent and the Grenadines,El Salvador,2,1,0
+2024-10-14,2024,Aruba,Haiti,3,5,0
+2024-10-14,2024,Azerbaijan,Slovakia,1,3,0
+2024-10-14,2024,Belgium,France,1,2,0
+2024-10-14,2024,Bosnia and Herzegovina,Hungary,0,2,0
+2024-10-14,2024,Curaçao,Grenada,1,0,1
+2024-10-14,2024,Estonia,Sweden,0,3,0
+2024-10-14,2024,Eswatini,Mozambique,0,3,1
+2024-10-14,2024,Gambia,Madagascar,1,0,1
+2024-10-14,2024,Georgia,Albania,0,1,0
+2024-10-14,2024,Germany,Netherlands,1,0,0
+2024-10-14,2024,Iceland,Turkey,2,4,0
+2024-10-14,2024,Italy,Israel,4,1,0
+2024-10-14,2024,Jamaica,Honduras,0,0,0
+2024-10-14,2024,Kenya,Cameroon,0,1,1
+2024-10-14,2024,Liberia,Equatorial Guinea,1,2,0
+2024-10-14,2024,New Zealand,Malaysia,4,0,0
+2024-10-14,2024,Nicaragua,French Guiana,3,2,0
+2024-10-14,2024,Puerto Rico,Sint Maarten,2,1,1
+2024-10-14,2024,Saint Lucia,Saint Martin,0,4,0
+2024-10-14,2024,Tajikistan,Philippines,0,3,1
+2024-10-14,2024,Thailand,Syria,2,1,0
+2024-10-14,2024,Togo,Algeria,0,1,0
+2024-10-14,2024,Trinidad and Tobago,Cuba,3,1,0
+2024-10-14,2024,Ukraine,Czech Republic,1,1,1
+2024-10-14,2024,Wales,Montenegro,1,0,0
+2024-10-14,2024,Zimbabwe,Namibia,3,1,1
+2024-10-15,2024,Argentina,Bolivia,6,0,0
+2024-10-15,2024,Barbados,Bahamas,6,2,0
+2024-10-15,2024,Belarus,Luxembourg,1,1,1
+2024-10-15,2024,Belize,Turks and Caicos Islands,3,0,0
+2024-10-15,2024,Bermuda,Dominica,3,2,0
+2024-10-15,2024,Botswana,Cape Verde,1,0,0
+2024-10-15,2024,Brazil,Peru,4,0,0
+2024-10-15,2024,Canada,Panama,2,1,0
+2024-10-15,2024,Chad,Zambia,0,1,1
+2024-10-15,2024,China,Indonesia,2,1,0
+2024-10-15,2024,Colombia,Chile,4,0,0
+2024-10-15,2024,Comoros,Tunisia,1,1,1
+2024-10-15,2024,Congo,South Africa,1,1,0
+2024-10-15,2024,Costa Rica,Guatemala,3,0,0
+2024-10-15,2024,Dominican Republic,Antigua and Barbuda,5,0,1
+2024-10-15,2024,Ethiopia,Guinea,0,3,1
+2024-10-15,2024,Guadeloupe,Martinique,0,0,0
+2024-10-15,2024,Guinea-Bissau,Mali,0,0,0
+2024-10-15,2024,Hong Kong,Cambodia,3,0,0
+2024-10-15,2024,Iran,Qatar,4,1,1
+2024-10-15,2024,Japan,Australia,1,1,0
+2024-10-15,2024,Jordan,Oman,4,0,0
+2024-10-15,2024,Kosovo,Cyprus,3,0,0
+2024-10-15,2024,Kyrgyzstan,North Korea,1,0,0
+2024-10-15,2024,Lesotho,Gabon,0,2,1
+2024-10-15,2024,Lithuania,Romania,1,2,0
+2024-10-15,2024,Malawi,Senegal,0,1,0
+2024-10-15,2024,Mauritania,Egypt,0,1,0
+2024-10-15,2024,Mexico,United States,2,0,0
+2024-10-15,2024,Morocco,Central African Republic,4,0,0
+2024-10-15,2024,Niger,Angola,0,1,1
+2024-10-15,2024,Northern Ireland,Bulgaria,5,0,0
+2024-10-15,2024,Palestine,Kuwait,2,2,1
+2024-10-15,2024,Paraguay,Venezuela,2,1,0
+2024-10-15,2024,Poland,Croatia,3,3,0
+2024-10-15,2024,Rwanda,Benin,2,1,0
+2024-10-15,2024,Saint Kitts and Nevis,Cayman Islands,1,1,0
+2024-10-15,2024,Saudi Arabia,Bahrain,0,0,0
+2024-10-15,2024,Scotland,Portugal,0,0,0
+2024-10-15,2024,Sierra Leone,Ivory Coast,1,0,1
+2024-10-15,2024,South Korea,Iraq,3,2,0
+2024-10-15,2024,South Sudan,Uganda,1,2,0
+2024-10-15,2024,Spain,Serbia,3,0,0
+2024-10-15,2024,Sudan,Ghana,2,0,1
+2024-10-15,2024,Suriname,Guyana,5,1,0
+2024-10-15,2024,Switzerland,Denmark,2,2,0
+2024-10-15,2024,Tanzania,DR Congo,0,2,0
+2024-10-15,2024,Timor-Leste,Brunei,0,0,1
+2024-10-15,2024,Uruguay,Ecuador,0,0,0
+2024-10-15,2024,Uzbekistan,United Arab Emirates,1,0,0
+2024-11-13,2024,Bangladesh,Maldives,0,1,0
+2024-11-13,2024,Chad,Sierra Leone,1,1,1
+2024-11-13,2024,Liberia,Togo,1,0,0
+2024-11-13,2024,Namibia,Cameroon,0,0,1
+2024-11-13,2024,Tajikistan,Nepal,4,0,0
+2024-11-14,2024,Armenia,Faroe Islands,0,1,0
+2024-11-14,2024,Australia,Saudi Arabia,0,0,0
+2024-11-14,2024,Bahrain,China,0,1,0
+2024-11-14,2024,Belgium,Italy,0,1,0
+2024-11-14,2024,Belize,French Guiana,2,1,0
+2024-11-14,2024,Benin,Nigeria,1,1,1
+2024-11-14,2024,Burkina Faso,Senegal,0,1,1
+2024-11-14,2024,Burundi,Malawi,0,0,1
+2024-11-14,2024,Costa Rica,Panama,0,1,0
+2024-11-14,2024,Ecuador,Bolivia,4,0,0
+2024-11-14,2024,El Salvador,Bonaire,1,0,0
+2024-11-14,2024,Equatorial Guinea,Algeria,0,0,0
+2024-11-14,2024,France,Israel,0,0,0
+2024-11-14,2024,Greece,England,0,3,0
+2024-11-14,2024,Hong Kong,Philippines,3,1,0
+2024-11-14,2024,Iraq,Jordan,0,0,0
+2024-11-14,2024,Jamaica,United States,0,1,0
+2024-11-14,2024,Kazakhstan,Austria,0,2,0
+2024-11-14,2024,Kuwait,South Korea,1,3,0
+2024-11-14,2024,Lesotho,Central African Republic,1,0,1
+2024-11-14,2024,Madagascar,Tunisia,2,3,1
+2024-11-14,2024,Malaysia,Laos,3,1,1
+2024-11-14,2024,Malta,Liechtenstein,2,0,0
+2024-11-14,2024,Montserrat,Saint Vincent and the Grenadines,1,2,1
+2024-11-14,2024,Niger,Sudan,4,0,1
+2024-11-14,2024,North Korea,Iran,2,3,1
+2024-11-14,2024,North Macedonia,Latvia,1,0,0
+2024-11-14,2024,Oman,Palestine,1,0,0
+2024-11-14,2024,Papua New Guinea,Fiji,3,3,0
+2024-11-14,2024,Paraguay,Argentina,2,1,0
+2024-11-14,2024,Qatar,Uzbekistan,3,2,0
+2024-11-14,2024,Republic of Ireland,Finland,1,0,0
+2024-11-14,2024,Rwanda,Libya,0,1,0
+2024-11-14,2024,Saint Kitts and Nevis,Cuba,2,1,0
+2024-11-14,2024,Singapore,Myanmar,3,2,0
+2024-11-14,2024,Slovenia,Norway,1,4,0
+2024-11-14,2024,Solomon Islands,New Caledonia,2,3,1
+2024-11-14,2024,South Sudan,Congo,3,2,0
+2024-11-14,2024,Thailand,Lebanon,0,0,0
+2024-11-14,2024,United Arab Emirates,Kyrgyzstan,3,0,0
+2024-11-14,2024,Venezuela,Brazil,1,1,0
+2024-11-15,2024,Angola,Ghana,1,1,0
+2024-11-15,2024,Barbados,Guyana,1,4,0
+2024-11-15,2024,Botswana,Mauritania,1,1,0
+2024-11-15,2024,Cape Verde,Egypt,1,1,0
+2024-11-15,2024,Cayman Islands,Guadeloupe,0,6,0
+2024-11-15,2024,Curaçao,Saint Martin,5,0,0
+2024-11-15,2024,Cyprus,Lithuania,2,1,0
+2024-11-15,2024,Denmark,Spain,1,2,0
+2024-11-15,2024,Eswatini,Guinea-Bissau,1,1,1
+2024-11-15,2024,Gabon,Morocco,1,5,0
+2024-11-15,2024,Gambia,Comoros,1,2,1
+2024-11-15,2024,Honduras,Mexico,2,0,0
+2024-11-15,2024,Indonesia,Japan,0,4,0
+2024-11-15,2024,Luxembourg,Bulgaria,0,1,0
+2024-11-15,2024,Mozambique,Mali,0,1,0
+2024-11-15,2024,New Zealand,Vanuatu,8,1,0
+2024-11-15,2024,Northern Ireland,Belarus,2,0,0
+2024-11-15,2024,Peru,Chile,0,0,0
+2024-11-15,2024,Portugal,Poland,5,1,0
+2024-11-15,2024,Puerto Rico,Aruba,5,1,0
+2024-11-15,2024,Romania,Kosovo,3,0,0
+2024-11-15,2024,Russia,Brunei,11,0,0
+2024-11-15,2024,Saint Lucia,Grenada,0,4,1
+2024-11-15,2024,Samoa,Tahiti,0,3,1
+2024-11-15,2024,San Marino,Gibraltar,1,1,0
+2024-11-15,2024,Scotland,Croatia,1,0,0
+2024-11-15,2024,Sint Maarten,Haiti,0,8,1
+2024-11-15,2024,Suriname,Canada,0,1,0
+2024-11-15,2024,Switzerland,Serbia,1,1,0
+2024-11-15,2024,Uganda,South Africa,0,2,0
+2024-11-15,2024,Uruguay,Colombia,3,2,0
+2024-11-15,2024,Zambia,Ivory Coast,1,0,0
+2024-11-15,2024,Zimbabwe,Kenya,1,1,1
+2024-11-16,2024,Albania,Czech Republic,0,0,0
+2024-11-16,2024,Andorra,Moldova,0,1,0
+2024-11-16,2024,Azerbaijan,Estonia,0,0,0
+2024-11-16,2024,Bangladesh,Maldives,2,1,0
+2024-11-16,2024,Bermuda,Antigua and Barbuda,2,1,1
+2024-11-16,2024,Dominican Republic,Dominica,6,1,0
+2024-11-16,2024,Ethiopia,Tanzania,0,2,1
+2024-11-16,2024,Georgia,Ukraine,1,1,0
+2024-11-16,2024,Germany,Bosnia and Herzegovina,7,0,0
+2024-11-16,2024,Guinea,DR Congo,1,0,1
+2024-11-16,2024,Montenegro,Iceland,0,2,0
+2024-11-16,2024,Nepal,Afghanistan,2,0,1
+2024-11-16,2024,Netherlands,Hungary,4,0,0
+2024-11-16,2024,Sri Lanka,Yemen,1,0,1
+2024-11-16,2024,Sweden,Slovakia,2,1,0
+2024-11-16,2024,Turkey,Wales,0,0,0
+2024-11-17,2024,Algeria,Liberia,5,1,0
+2024-11-17,2024,Austria,Slovenia,1,1,0
+2024-11-17,2024,El Salvador,Montserrat,1,0,0
+2024-11-17,2024,England,Republic of Ireland,5,0,0
+2024-11-17,2024,Fiji,New Caledonia,1,1,1
+2024-11-17,2024,Finland,Greece,0,2,0
+2024-11-17,2024,Israel,Belgium,1,0,1
+2024-11-17,2024,Italy,France,1,3,0
+2024-11-17,2024,Latvia,Armenia,1,2,0
+2024-11-17,2024,North Macedonia,Faroe Islands,1,0,0
+2024-11-17,2024,Norway,Kazakhstan,5,0,0
+2024-11-17,2024,Papua New Guinea,Solomon Islands,1,2,0
+2024-11-17,2024,Saint Vincent and the Grenadines,Bonaire,3,1,1
+2024-11-17,2024,Thailand,Laos,1,1,0
+2024-11-17,2024,Togo,Equatorial Guinea,3,0,0
+2024-11-18,2024,Aruba,Sint Maarten,0,1,1
+2024-11-18,2024,Bulgaria,Belarus,1,1,0
+2024-11-18,2024,Central African Republic,Gabon,0,1,1
+2024-11-18,2024,Comoros,Madagascar,1,0,1
+2024-11-18,2024,Croatia,Portugal,1,1,0
+2024-11-18,2024,Cuba,Saint Kitts and Nevis,4,0,0
+2024-11-18,2024,Ghana,Niger,1,2,0
+2024-11-18,2024,Grenada,Saint Martin,0,3,1
+2024-11-18,2024,India,Malaysia,1,1,0
+2024-11-18,2024,Kosovo,Lithuania,1,0,0
+2024-11-18,2024,Libya,Benin,0,0,0
+2024-11-18,2024,Liechtenstein,San Marino,1,3,0
+2024-11-18,2024,Luxembourg,Northern Ireland,2,2,0
+2024-11-18,2024,Malawi,Burkina Faso,3,0,0
+2024-11-18,2024,Morocco,Lesotho,7,0,0
+2024-11-18,2024,New Zealand,Samoa,8,0,0
+2024-11-18,2024,Nigeria,Rwanda,1,2,0
+2024-11-18,2024,Panama,Costa Rica,2,2,0
+2024-11-18,2024,Poland,Scotland,1,2,0
+2024-11-18,2024,Puerto Rico,Haiti,0,3,0
+2024-11-18,2024,Romania,Cyprus,4,1,0
+2024-11-18,2024,Saint Lucia,Curaçao,1,4,0
+2024-11-18,2024,Serbia,Denmark,0,0,0
+2024-11-18,2024,Singapore,Taiwan,2,3,0
+2024-11-18,2024,Spain,Switzerland,3,2,0
+2024-11-18,2024,Sudan,Angola,0,0,1
+2024-11-18,2024,Tahiti,Vanuatu,2,0,1
+2024-11-18,2024,Tunisia,Gambia,0,1,0
+2024-11-18,2024,United States,Jamaica,4,2,0
+2024-11-19,2024,Albania,Ukraine,1,2,0
+2024-11-19,2024,Antigua and Barbuda,Dominica,0,0,1
+2024-11-19,2024,Argentina,Peru,1,0,0
+2024-11-19,2024,Bahrain,Australia,2,2,0
+2024-11-19,2024,Bolivia,Paraguay,2,2,0
+2024-11-19,2024,Bosnia and Herzegovina,Netherlands,1,1,0
+2024-11-19,2024,Brazil,Uruguay,1,1,0
+2024-11-19,2024,Cameroon,Zimbabwe,2,1,0
+2024-11-19,2024,Canada,Suriname,3,0,0
+2024-11-19,2024,Chile,Venezuela,4,2,0
+2024-11-19,2024,China,Japan,1,3,0
+2024-11-19,2024,Colombia,Ecuador,0,1,0
+2024-11-19,2024,Congo,Uganda,0,1,0
+2024-11-19,2024,Czech Republic,Georgia,2,1,0
+2024-11-19,2024,DR Congo,Ethiopia,1,2,0
+2024-11-19,2024,Dominican Republic,Bermuda,6,1,0
+2024-11-19,2024,Egypt,Botswana,1,1,0
+2024-11-19,2024,French Guiana,Belize,2,2,1
+2024-11-19,2024,Gibraltar,Moldova,1,1,0
+2024-11-19,2024,Guadeloupe,Cayman Islands,1,0,0
+2024-11-19,2024,Guinea-Bissau,Mozambique,1,2,0
+2024-11-19,2024,Guyana,Barbados,5,3,0
+2024-11-19,2024,Hong Kong,Mauritius,1,0,0
+2024-11-19,2024,Hungary,Germany,1,1,0
+2024-11-19,2024,Indonesia,Saudi Arabia,2,0,0
+2024-11-19,2024,Ivory Coast,Chad,4,0,0
+2024-11-19,2024,Kenya,Namibia,0,0,1
+2024-11-19,2024,Kuwait,Jordan,1,1,0
+2024-11-19,2024,Kyrgyzstan,Iran,2,3,0
+2024-11-19,2024,Mali,Eswatini,6,0,0
+2024-11-19,2024,Malta,Andorra,0,0,0
+2024-11-19,2024,Mauritania,Cape Verde,1,0,0
+2024-11-19,2024,Mexico,Honduras,4,0,0
+2024-11-19,2024,Montenegro,Turkey,3,1,0
+2024-11-19,2024,Myanmar,Lebanon,2,3,0
+2024-11-19,2024,North Korea,Uzbekistan,0,1,1
+2024-11-19,2024,Oman,Iraq,0,1,0
+2024-11-19,2024,Palestine,South Korea,1,1,1
+2024-11-19,2024,Russia,Syria,4,0,0
+2024-11-19,2024,Senegal,Burundi,2,0,0
+2024-11-19,2024,Sierra Leone,Zambia,0,2,1
+2024-11-19,2024,Slovakia,Estonia,1,0,0
+2024-11-19,2024,South Africa,South Sudan,3,0,0
+2024-11-19,2024,Sri Lanka,Yemen,0,2,1
+2024-11-19,2024,Sweden,Azerbaijan,6,0,0
+2024-11-19,2024,Tajikistan,Afghanistan,3,1,0
+2024-11-19,2024,Tanzania,Guinea,1,0,0
+2024-11-19,2024,United Arab Emirates,Qatar,5,0,0
+2024-11-19,2024,Wales,Iceland,4,1,0
+2024-12-08,2024,Cambodia,Malaysia,2,2,0
+2024-12-08,2024,Hong Kong,Mongolia,3,0,0
+2024-12-08,2024,Timor-Leste,Thailand,0,10,1
+2024-12-09,2024,Laos,Vietnam,1,4,0
+2024-12-09,2024,Myanmar,Indonesia,0,1,0
+2024-12-09,2024,Solomon Islands,Vanuatu,4,1,0
+2024-12-11,2024,Malaysia,Timor-Leste,3,2,0
+2024-12-11,2024,Singapore,Cambodia,2,1,0
+2024-12-11,2024,Taiwan,Mongolia,4,0,1
+2024-12-12,2024,Fiji,Vanuatu,1,1,1
+2024-12-12,2024,Indonesia,Laos,3,3,0
+2024-12-12,2024,Philippines,Myanmar,1,1,0
+2024-12-14,2024,Hong Kong,Taiwan,2,1,0
+2024-12-14,2024,Macau,Guam,1,2,1
+2024-12-14,2024,Thailand,Malaysia,1,0,0
+2024-12-14,2024,Timor-Leste,Singapore,0,3,1
+2024-12-15,2024,Laos,Philippines,1,1,0
+2024-12-15,2024,Papua New Guinea,Fiji,1,1,1
+2024-12-15,2024,Vietnam,Indonesia,1,0,0
+2024-12-17,2024,Cambodia,Timor-Leste,2,1,0
+2024-12-17,2024,Hong Kong,Guam,5,0,0
+2024-12-17,2024,Singapore,Thailand,2,4,0
+2024-12-18,2024,Myanmar,Laos,3,2,0
+2024-12-18,2024,Philippines,Vietnam,1,1,0
+2024-12-18,2024,Solomon Islands,Papua New Guinea,2,3,0
+2024-12-20,2024,Malaysia,Singapore,0,0,0
+2024-12-20,2024,Thailand,Cambodia,3,2,0
+2024-12-21,2024,Indonesia,Philippines,0,1,0
+2024-12-21,2024,Kuwait,Oman,1,1,0
+2024-12-21,2024,Qatar,United Arab Emirates,1,1,1
+2024-12-21,2024,Solomon Islands,Fiji,1,3,0
+2024-12-21,2024,Vanuatu,Papua New Guinea,1,2,1
+2024-12-21,2024,Vietnam,Myanmar,5,0,0
+2024-12-22,2024,Iraq,Yemen,1,0,1
+2024-12-22,2024,Saudi Arabia,Bahrain,2,3,1
+2024-12-24,2024,Kuwait,United Arab Emirates,2,1,0
+2024-12-24,2024,Oman,Qatar,2,1,1
+2024-12-25,2024,Bahrain,Iraq,2,0,1
+2024-12-25,2024,Yemen,Saudi Arabia,2,3,1
+2024-12-26,2024,Singapore,Vietnam,0,2,0
+2024-12-27,2024,Kuwait,Qatar,1,1,0
+2024-12-27,2024,Philippines,Thailand,2,1,0
+2024-12-27,2024,United Arab Emirates,Oman,1,1,1
+2024-12-28,2024,Bahrain,Yemen,1,2,1
+2024-12-28,2024,Iraq,Saudi Arabia,1,3,1
+2024-12-29,2024,Vietnam,Singapore,3,1,0
+2024-12-30,2024,Thailand,Philippines,3,1,0
+2024-12-31,2024,Kuwait,Bahrain,0,1,0
+2024-12-31,2024,Oman,Saudi Arabia,2,1,1
+2025-01-02,2025,Vietnam,Thailand,2,1,0
+2025-01-03,2025,Zanzibar,Tanzania,1,0,0
+2025-01-04,2025,Burkina Faso,Kenya,1,1,1
+2025-01-04,2025,Oman,Bahrain,1,2,1
+2025-01-05,2025,Thailand,Vietnam,2,3,0
+2025-01-06,2025,Zanzibar,Burkina Faso,0,1,0
+2025-01-07,2025,Tanzania,Kenya,0,2,1
+2025-01-09,2025,Tanzania,Burkina Faso,0,2,1
+2025-01-10,2025,Zanzibar,Kenya,1,0,0
+2025-01-13,2025,Zanzibar,Burkina Faso,2,1,0
+2025-01-18,2025,United States,Venezuela,3,1,0
+2025-01-22,2025,United States,Costa Rica,3,0,0
+2025-01-22,2025,Uzbekistan,Jordan,0,0,1
+2025-02-07,2025,Jamaica,Trinidad and Tobago,1,0,0
+2025-02-08,2025,Chile,Panama,6,1,0
+2025-02-10,2025,Jamaica,Trinidad and Tobago,1,1,0
+2025-02-13,2025,Oman,Sudan,0,0,0
+2025-03-09,2025,Saint Vincent and the Grenadines,Grenada,1,1,0
+2025-03-13,2025,Oman,Sudan,0,0,0
+2025-03-14,2025,Jordan,North Korea,1,1,0
+2025-03-16,2025,Honduras,Guatemala,1,2,1
+2025-03-19,2025,Central African Republic,Madagascar,1,4,1
+2025-03-19,2025,Eswatini,Cameroon,0,0,1
+2025-03-19,2025,Hong Kong,Macau,2,0,0
+2025-03-19,2025,India,Maldives,3,0,0
+2025-03-19,2025,Kazakhstan,Curaçao,2,0,1
+2025-03-19,2025,Liberia,Tunisia,0,1,0
+2025-03-19,2025,Russia,Grenada,5,0,0
+2025-03-19,2025,Vietnam,Cambodia,2,1,0
+2025-03-20,2025,Armenia,Georgia,0,3,0
+2025-03-20,2025,Australia,Indonesia,5,1,0
+2025-03-20,2025,Austria,Serbia,1,1,0
+2025-03-20,2025,Brazil,Colombia,2,1,0
+2025-03-20,2025,Bulgaria,Republic of Ireland,1,2,0
+2025-03-20,2025,Canada,Mexico,0,2,1
+2025-03-20,2025,Cape Verde,Mauritius,1,0,0
+2025-03-20,2025,Comoros,Mali,0,3,1
+2025-03-20,2025,Croatia,France,2,0,0
+2025-03-20,2025,Denmark,Portugal,1,0,0
+2025-03-20,2025,Gabon,Seychelles,3,0,0
+2025-03-20,2025,Gambia,Kenya,3,3,1
+2025-03-20,2025,Greece,Scotland,0,1,0
+2025-03-20,2025,Iran,United Arab Emirates,2,0,0
+2025-03-20,2025,Iraq,Kuwait,2,2,0
+2025-03-20,2025,Italy,Germany,1,2,0
+2025-03-20,2025,Japan,Bahrain,2,0,0
+2025-03-20,2025,Jordan,Palestine,3,1,0
+2025-03-20,2025,Kosovo,Iceland,2,1,0
+2025-03-20,2025,Laos,Sri Lanka,1,2,0
+2025-03-20,2025,Lebanon,Timor-Leste,4,0,1
+2025-03-20,2025,Libya,Angola,1,1,0
+2025-03-20,2025,Malawi,Namibia,0,1,0
+2025-03-20,2025,Mozambique,Uganda,3,1,1
+2025-03-20,2025,Netherlands,Spain,2,2,0
+2025-03-20,2025,Paraguay,Chile,1,0,0
+2025-03-20,2025,Peru,Bolivia,3,1,0
+2025-03-20,2025,Qatar,North Korea,5,1,0
+2025-03-20,2025,Saudi Arabia,China,1,0,0
+2025-03-20,2025,Sierra Leone,Guinea-Bissau,3,1,1
+2025-03-20,2025,Slovakia,Slovenia,0,0,0
+2025-03-20,2025,South Korea,Oman,1,1,0
+2025-03-20,2025,Tajikistan,Belarus,0,5,0
+2025-03-20,2025,Turkey,Hungary,3,1,0
+2025-03-20,2025,Ukraine,Belgium,3,1,1
+2025-03-20,2025,United States,Panama,0,1,0
+2025-03-20,2025,Uzbekistan,Kyrgyzstan,1,0,0
+2025-03-20,2025,Zimbabwe,Benin,2,2,1
+2025-03-21,2025,Andorra,Latvia,0,1,0
+2025-03-21,2025,Belize,Costa Rica,0,7,0
+2025-03-21,2025,Bermuda,Honduras,3,5,0
+2025-03-21,2025,Botswana,Algeria,1,3,0
+2025-03-21,2025,Burkina Faso,Djibouti,4,1,1
+2025-03-21,2025,Burundi,Ivory Coast,0,1,1
+2025-03-21,2025,Cuba,Trinidad and Tobago,1,2,0
+2025-03-21,2025,Cyprus,San Marino,2,0,0
+2025-03-21,2025,DR Congo,South Sudan,1,0,0
+2025-03-21,2025,Ecuador,Venezuela,2,1,0
+2025-03-21,2025,England,Albania,2,0,0
+2025-03-21,2025,Equatorial Guinea,São Tomé and Príncipe,2,0,0
+2025-03-21,2025,Ethiopia,Egypt,0,2,1
+2025-03-21,2025,Ghana,Chad,5,0,0
+2025-03-21,2025,Guadeloupe,Nicaragua,1,0,0
+2025-03-21,2025,Guinea,Somalia,0,0,1
+2025-03-21,2025,Guyana,Guatemala,3,2,1
+2025-03-21,2025,Malta,Finland,0,1,0
+2025-03-21,2025,Morocco,Niger,2,1,0
+2025-03-21,2025,New Caledonia,Tahiti,3,0,1
+2025-03-21,2025,New Zealand,Fiji,7,0,0
+2025-03-21,2025,Northern Ireland,Switzerland,1,1,0
+2025-03-21,2025,Poland,Lithuania,1,0,0
+2025-03-21,2025,Puerto Rico,Dominican Republic,2,2,0
+2025-03-21,2025,Romania,Bosnia and Herzegovina,0,1,0
+2025-03-21,2025,Rwanda,Nigeria,0,2,0
+2025-03-21,2025,Saint Vincent and the Grenadines,Jamaica,1,1,0
+2025-03-21,2025,Singapore,Nepal,0,1,0
+2025-03-21,2025,South Africa,Lesotho,0,3,0
+2025-03-21,2025,Suriname,Martinique,1,0,0
+2025-03-21,2025,Thailand,Afghanistan,2,0,0
+2025-03-21,2025,Uruguay,Argentina,0,1,0
+2025-03-22,2025,Azerbaijan,Haiti,0,3,0
+2025-03-22,2025,Czech Republic,Faroe Islands,2,1,0
+2025-03-22,2025,Israel,Estonia,2,1,1
+2025-03-22,2025,Liechtenstein,North Macedonia,0,3,0
+2025-03-22,2025,Luxembourg,Sweden,1,0,0
+2025-03-22,2025,Moldova,Norway,0,5,0
+2025-03-22,2025,Montenegro,Gibraltar,3,1,0
+2025-03-22,2025,Sudan,Senegal,0,0,1
+2025-03-22,2025,Togo,Mauritania,2,2,0
+2025-03-22,2025,Wales,Kazakhstan,3,1,0
+2025-03-23,2025,Belgium,Ukraine,3,0,0
+2025-03-23,2025,Eswatini,Mauritius,3,3,1
+2025-03-23,2025,France,Croatia,2,0,0
+2025-03-23,2025,Georgia,Armenia,6,1,0
+2025-03-23,2025,Germany,Italy,3,3,0
+2025-03-23,2025,Hungary,Turkey,0,3,0
+2025-03-23,2025,Iceland,Kosovo,1,3,1
+2025-03-23,2025,Kenya,Gabon,1,2,0
+2025-03-23,2025,Panama,Mexico,1,2,1
+2025-03-23,2025,Portugal,Denmark,5,2,0
+2025-03-23,2025,Republic of Ireland,Bulgaria,2,1,0
+2025-03-23,2025,Scotland,Greece,0,3,0
+2025-03-23,2025,Serbia,Austria,2,0,0
+2025-03-23,2025,Slovenia,Slovakia,1,0,0
+2025-03-23,2025,Spain,Netherlands,3,3,0
+2025-03-23,2025,United States,Canada,1,2,0
+2025-03-24,2025,Albania,Andorra,3,0,0
+2025-03-24,2025,Bosnia and Herzegovina,Cyprus,2,1,0
+2025-03-24,2025,Central African Republic,Mali,0,0,1
+2025-03-24,2025,England,Latvia,3,0,0
+2025-03-24,2025,Ethiopia,Djibouti,6,1,1
+2025-03-24,2025,Guinea-Bissau,Burkina Faso,1,2,0
+2025-03-24,2025,Ivory Coast,Gambia,1,0,0
+2025-03-24,2025,Liberia,São Tomé and Príncipe,2,1,0
+2025-03-24,2025,Lithuania,Finland,2,2,0
+2025-03-24,2025,Madagascar,Ghana,0,3,1
+2025-03-24,2025,Namibia,Equatorial Guinea,1,1,1
+2025-03-24,2025,New Zealand,New Caledonia,3,0,0
+2025-03-24,2025,Poland,Malta,2,0,0
+2025-03-24,2025,San Marino,Romania,1,5,0
+2025-03-24,2025,Tunisia,Malawi,2,0,0
+2025-03-25,2025,Algeria,Mozambique,5,1,0
+2025-03-25,2025,Angola,Cape Verde,1,2,0
+2025-03-25,2025,Argentina,Brazil,4,1,0
+2025-03-25,2025,Azerbaijan,Belarus,0,2,0
+2025-03-25,2025,Benin,South Africa,0,2,1
+2025-03-25,2025,Bhutan,Yemen,0,0,0
+2025-03-25,2025,Bolivia,Uruguay,0,0,0
+2025-03-25,2025,Botswana,Somalia,2,0,0
+2025-03-25,2025,Burundi,Seychelles,5,0,1
+2025-03-25,2025,Cambodia,Aruba,1,2,0
+2025-03-25,2025,Cameroon,Libya,3,1,0
+2025-03-25,2025,Chile,Ecuador,0,0,0
+2025-03-25,2025,China,Australia,0,2,0
+2025-03-25,2025,Colombia,Paraguay,2,2,0
+2025-03-25,2025,Comoros,Chad,1,0,1
+2025-03-25,2025,Costa Rica,Belize,6,1,0
+2025-03-25,2025,Dominican Republic,Puerto Rico,2,0,0
+2025-03-25,2025,Egypt,Sierra Leone,1,0,0
+2025-03-25,2025,Gibraltar,Czech Republic,0,4,1
+2025-03-25,2025,Guatemala,Guyana,2,0,0
+2025-03-25,2025,Honduras,Bermuda,2,0,0
+2025-03-25,2025,India,Bangladesh,0,0,0
+2025-03-25,2025,Indonesia,Bahrain,1,0,0
+2025-03-25,2025,Iran,Uzbekistan,2,2,0
+2025-03-25,2025,Israel,Norway,2,4,1
+2025-03-25,2025,Jamaica,Saint Vincent and the Grenadines,3,0,0
+2025-03-25,2025,Japan,Saudi Arabia,0,0,0
+2025-03-25,2025,Kuwait,Oman,0,1,0
+2025-03-25,2025,Kyrgyzstan,Qatar,3,1,0
+2025-03-25,2025,Lebanon,Brunei,5,0,1
+2025-03-25,2025,Liechtenstein,Kazakhstan,0,2,0
+2025-03-25,2025,Malaysia,Nepal,0,3,0
+2025-03-25,2025,Martinique,Suriname,0,1,0
+2025-03-25,2025,Mauritania,DR Congo,0,2,0
+2025-03-25,2025,Moldova,Estonia,2,3,0
+2025-03-25,2025,Montenegro,Faroe Islands,1,0,0
+2025-03-25,2025,Morocco,Tanzania,2,0,0
+2025-03-25,2025,Myanmar,Afghanistan,2,1,0
+2025-03-25,2025,Nicaragua,Guadeloupe,0,1,0
+2025-03-25,2025,Niger,Bonaire,6,0,1
+2025-03-25,2025,Nigeria,Zimbabwe,1,1,0
+2025-03-25,2025,North Korea,United Arab Emirates,1,2,1
+2025-03-25,2025,North Macedonia,Wales,1,1,0
+2025-03-25,2025,Palestine,Iraq,2,1,1
+2025-03-25,2025,Philippines,Maldives,4,1,0
+2025-03-25,2025,Russia,Zambia,5,0,0
+2025-03-25,2025,Rwanda,Lesotho,1,1,0
+2025-03-25,2025,Senegal,Togo,2,0,0
+2025-03-25,2025,Singapore,Hong Kong,0,0,0
+2025-03-25,2025,South Korea,Jordan,1,1,0
+2025-03-25,2025,Sudan,South Sudan,1,1,1
+2025-03-25,2025,Sweden,Northern Ireland,5,1,0
+2025-03-25,2025,Switzerland,Luxembourg,3,1,0
+2025-03-25,2025,Syria,Pakistan,2,0,1
+2025-03-25,2025,Taiwan,Turkmenistan,1,2,0
+2025-03-25,2025,Tajikistan,Timor-Leste,1,0,0
+2025-03-25,2025,Thailand,Sri Lanka,1,0,0
+2025-03-25,2025,Trinidad and Tobago,Cuba,4,0,0
+2025-03-25,2025,Uganda,Guinea,1,0,0
+2025-03-25,2025,Venezuela,Peru,1,0,0
+2025-03-25,2025,Vietnam,Laos,5,0,0
+2025-05-09,2025,Dominica,Barbados,0,0,0
+2025-05-11,2025,Dominica,Barbados,0,0,0
+2025-05-21,2025,Saint Kitts and Nevis,Saint Vincent and the Grenadines,1,3,0
+2025-05-25,2025,Anguilla,Saint Kitts and Nevis,2,4,0
+2025-05-25,2025,Saint Vincent and the Grenadines,Saint Kitts and Nevis,3,0,0
+2025-05-27,2025,Jamaica,Trinidad and Tobago,3,2,1
+2025-05-28,2025,Nigeria,Ghana,2,1,1
+2025-05-28,2025,Oman,Lebanon,1,0,0
+2025-05-29,2025,Malaysia,Cape Verde,0,3,0
+2025-05-30,2025,Saint Vincent and the Grenadines,British Virgin Islands,1,1,0
+2025-05-30,2025,Saudi Arabia,Jordan,2,0,0
+2025-05-31,2025,Jamaica,Nigeria,2,2,1
+2025-05-31,2025,Trinidad and Tobago,Ghana,0,4,1
+2025-06-01,2025,El Salvador,Guatemala,1,1,1
+2025-06-01,2025,Grenada,Anguilla,2,0,0
+2025-06-01,2025,Puerto Rico,Nicaragua,1,1,1
+2025-06-02,2025,Tunisia,Burkina Faso,2,0,0
+2025-06-04,2025,Bangladesh,Bhutan,2,0,0
+2025-06-04,2025,Barbados,Aruba,1,1,0
+2025-06-04,2025,Bermuda,Cayman Islands,5,0,0
+2025-06-04,2025,Dominica,British Virgin Islands,3,0,0
+2025-06-04,2025,Germany,Portugal,1,2,0
+2025-06-04,2025,Grenada,Bahamas,6,0,0
+2025-06-04,2025,Montserrat,Belize,1,0,1
+2025-06-04,2025,Saint Vincent and the Grenadines,Anguilla,6,0,0
+2025-06-04,2025,Thailand,India,2,0,0
+2025-06-05,2025,Algeria,Rwanda,2,0,0
+2025-06-05,2025,Australia,Japan,1,0,0
+2025-06-05,2025,Bahrain,Saudi Arabia,0,2,0
+2025-06-05,2025,Belarus,Kazakhstan,4,1,0
+2025-06-05,2025,Cambodia,Tajikistan,1,2,0
+2025-06-05,2025,Chile,Argentina,0,1,0
+2025-06-05,2025,DR Congo,Mali,1,0,1
+2025-06-05,2025,Ecuador,Brazil,0,0,0
+2025-06-05,2025,Georgia,Faroe Islands,1,0,0
+2025-06-05,2025,Hong Kong,Nepal,0,0,0
+2025-06-05,2025,Indonesia,China,1,0,0
+2025-06-05,2025,Iraq,South Korea,0,2,0
+2025-06-05,2025,Kuwait,Palestine,0,2,0
+2025-06-05,2025,North Korea,Kyrgyzstan,2,2,1
+2025-06-05,2025,Oman,Jordan,0,3,0
+2025-06-05,2025,Paraguay,Uruguay,2,0,0
+2025-06-05,2025,Qatar,Iran,1,0,0
+2025-06-05,2025,Singapore,Maldives,3,1,0
+2025-06-05,2025,Spain,France,5,4,1
+2025-06-05,2025,Sri Lanka,Brunei,1,0,1
+2025-06-05,2025,United Arab Emirates,Uzbekistan,0,0,0
+2025-06-06,2025,Antigua and Barbuda,Cuba,0,1,0
+2025-06-06,2025,Bulgaria,Cyprus,2,2,0
+2025-06-06,2025,Burundi,Guinea-Bissau,1,0,1
+2025-06-06,2025,Central African Republic,Mauritania,2,1,1
+2025-06-06,2025,Colombia,Peru,0,0,0
+2025-06-06,2025,Curaçao,Saint Lucia,4,0,0
+2025-06-06,2025,Czech Republic,Montenegro,2,0,0
+2025-06-06,2025,Equatorial Guinea,Gambia,1,2,1
+2025-06-06,2025,Estonia,Israel,1,3,0
+2025-06-06,2025,Gibraltar,Croatia,0,7,1
+2025-06-06,2025,Guatemala,Dominican Republic,4,2,0
+2025-06-06,2025,Hungary,Sweden,0,2,0
+2025-06-06,2025,Kosovo,Armenia,5,2,0
+2025-06-06,2025,Luxembourg,Slovenia,0,1,0
+2025-06-06,2025,Morocco,Tunisia,2,0,0
+2025-06-06,2025,Nicaragua,Guyana,1,0,0
+2025-06-06,2025,Niger,Gabon,4,3,1
+2025-06-06,2025,North Macedonia,Belgium,1,1,0
+2025-06-06,2025,Norway,Italy,3,0,0
+2025-06-06,2025,Poland,Moldova,2,0,0
+2025-06-06,2025,Republic of Ireland,Senegal,1,1,0
+2025-06-06,2025,Russia,Nigeria,1,1,0
+2025-06-06,2025,Scotland,Iceland,1,3,0
+2025-06-06,2025,South Africa,Tanzania,0,0,0
+2025-06-06,2025,Suriname,Puerto Rico,1,0,0
+2025-06-06,2025,Trinidad and Tobago,Saint Kitts and Nevis,6,2,0
+2025-06-06,2025,Uganda,Cameroon,0,3,1
+2025-06-06,2025,Venezuela,Bolivia,2,0,0
+2025-06-06,2025,Wales,Liechtenstein,3,0,0
+2025-06-06,2025,Zimbabwe,Burkina Faso,0,2,1
+2025-06-07,2025,Albania,Serbia,0,0,0
+2025-06-07,2025,Andorra,England,0,1,1
+2025-06-07,2025,Anguilla,El Salvador,0,3,0
+2025-06-07,2025,Aruba,Haiti,0,5,0
+2025-06-07,2025,Austria,Romania,2,1,0
+2025-06-07,2025,Bahamas,Costa Rica,0,8,1
+2025-06-07,2025,Belize,Panama,0,2,0
+2025-06-07,2025,Bosnia and Herzegovina,San Marino,1,0,0
+2025-06-07,2025,British Virgin Islands,Jamaica,0,1,0
+2025-06-07,2025,Canada,Ukraine,4,2,0
+2025-06-07,2025,Cayman Islands,Honduras,0,1,0
+2025-06-07,2025,Denmark,Northern Ireland,2,1,0
+2025-06-07,2025,Finland,Netherlands,0,2,0
+2025-06-07,2025,Greece,Slovakia,4,1,0
+2025-06-07,2025,Ivory Coast,New Zealand,0,1,1
+2025-06-07,2025,Kenya,Chad,0,0,1
+2025-06-07,2025,Latvia,Azerbaijan,0,0,0
+2025-06-07,2025,Malta,Lithuania,0,0,0
+2025-06-07,2025,Mexico,Switzerland,2,4,1
+2025-06-07,2025,United States,Turkey,1,2,0
+2025-06-08,2025,DR Congo,Madagascar,3,1,1
+2025-06-08,2025,Georgia,Cape Verde,1,1,0
+2025-06-08,2025,Germany,France,0,2,0
+2025-06-08,2025,Portugal,Spain,2,2,1
+2025-06-09,2025,Algeria,Rwanda,2,0,0
+2025-06-09,2025,Belgium,Wales,4,3,0
+2025-06-09,2025,Croatia,Czech Republic,5,1,0
+2025-06-09,2025,Equatorial Guinea,Cameroon,1,1,1
+2025-06-09,2025,Estonia,Norway,0,1,0
+2025-06-09,2025,Faroe Islands,Gibraltar,2,1,0
+2025-06-09,2025,Gabon,Guinea-Bissau,2,0,1
+2025-06-09,2025,Italy,Moldova,2,0,0
+2025-06-09,2025,Kazakhstan,North Macedonia,0,1,0
+2025-06-09,2025,Kosovo,Comoros,4,2,0
+2025-06-09,2025,Liechtenstein,Scotland,0,4,0
+2025-06-09,2025,Montenegro,Armenia,2,2,0
+2025-06-09,2025,Morocco,Benin,1,0,0
+2025-06-09,2025,Uganda,Gambia,1,1,1
+2025-06-10,2025,Afghanistan,Syria,0,1,1
+2025-06-10,2025,Argentina,Colombia,1,1,0
+2025-06-10,2025,Azerbaijan,Hungary,1,2,0
+2025-06-10,2025,Bangladesh,Singapore,1,2,0
+2025-06-10,2025,Belarus,Russia,1,4,0
+2025-06-10,2025,Bolivia,Chile,2,0,0
+2025-06-10,2025,Brazil,Paraguay,1,0,0
+2025-06-10,2025,Brunei,Bhutan,2,1,0
+2025-06-10,2025,Burundi,Mauritania,0,0,1
+2025-06-10,2025,Canada,Ivory Coast,0,0,0
+2025-06-10,2025,Chad,Kenya,1,2,1
+2025-06-10,2025,China,Bahrain,1,0,0
+2025-06-10,2025,Costa Rica,Trinidad and Tobago,2,1,0
+2025-06-10,2025,Cuba,Bermuda,1,2,0
+2025-06-10,2025,Denmark,Lithuania,5,0,0
+2025-06-10,2025,Dominican Republic,Dominica,5,0,0
+2025-06-10,2025,El Salvador,Suriname,1,1,0
+2025-06-10,2025,England,Senegal,1,3,0
+2025-06-10,2025,Finland,Poland,2,1,0
+2025-06-10,2025,Greece,Bulgaria,4,0,0
+2025-06-10,2025,Guyana,Montserrat,3,0,0
+2025-06-10,2025,Haiti,Curaçao,1,5,1
+2025-06-10,2025,Honduras,Antigua and Barbuda,2,0,0
+2025-06-10,2025,Hong Kong,India,1,0,0
+2025-06-10,2025,Iran,North Korea,3,0,0
+2025-06-10,2025,Israel,Slovakia,1,0,1
+2025-06-10,2025,Jamaica,Guatemala,3,0,0
+2025-06-10,2025,Japan,Indonesia,6,0,0
+2025-06-10,2025,Jordan,Iraq,0,1,0
+2025-06-10,2025,Kyrgyzstan,United Arab Emirates,1,1,0
+2025-06-10,2025,Laos,Nepal,2,1,0
+2025-06-10,2025,Latvia,Albania,1,1,0
+2025-06-10,2025,Luxembourg,Republic of Ireland,0,0,0
+2025-06-10,2025,Malaysia,Vietnam,0,3,0
+2025-06-10,2025,Mexico,Turkey,1,0,1
+2025-06-10,2025,Myanmar,Pakistan,1,0,0
+2025-06-10,2025,Netherlands,Malta,8,0,0
+2025-06-10,2025,New Zealand,Ukraine,1,2,1
+2025-06-10,2025,Niger,Zimbabwe,1,1,1
+2025-06-10,2025,Northern Ireland,Iceland,1,0,0
+2025-06-10,2025,Palestine,Oman,1,1,1
+2025-06-10,2025,Panama,Nicaragua,3,0,0
+2025-06-10,2025,Peru,Ecuador,0,0,0
+2025-06-10,2025,Philippines,Tajikistan,2,2,0
+2025-06-10,2025,Puerto Rico,Saint Vincent and the Grenadines,2,1,0
+2025-06-10,2025,Romania,Cyprus,2,0,0
+2025-06-10,2025,Saint Kitts and Nevis,Grenada,2,3,0
+2025-06-10,2025,Saint Lucia,Barbados,2,1,0
+2025-06-10,2025,San Marino,Austria,0,4,0
+2025-06-10,2025,Saudi Arabia,Australia,1,2,0
+2025-06-10,2025,Serbia,Andorra,3,0,0
+2025-06-10,2025,Slovenia,Bosnia and Herzegovina,2,1,0
+2025-06-10,2025,South Africa,Mozambique,2,0,0
+2025-06-10,2025,South Korea,Kuwait,4,0,0
+2025-06-10,2025,Sri Lanka,Taiwan,3,1,0
+2025-06-10,2025,Sweden,Algeria,4,3,0
+2025-06-10,2025,Timor-Leste,Maldives,1,0,1
+2025-06-10,2025,Turkmenistan,Thailand,3,1,0
+2025-06-10,2025,United States,Switzerland,0,4,0
+2025-06-10,2025,Uruguay,Venezuela,2,0,0
+2025-06-10,2025,Uzbekistan,Qatar,3,0,0
+2025-06-10,2025,Yemen,Lebanon,0,0,1
+2025-06-14,2025,Mexico,Dominican Republic,3,2,1
+2025-06-15,2025,Costa Rica,Suriname,4,3,1
+2025-06-15,2025,Haiti,Saudi Arabia,0,1,1
+2025-06-15,2025,United States,Trinidad and Tobago,5,0,0
+2025-06-16,2025,Jamaica,Guatemala,0,1,1
+2025-06-16,2025,Panama,Guadeloupe,5,2,1
+2025-06-17,2025,Canada,Honduras,6,0,0
+2025-06-17,2025,Curaçao,El Salvador,0,0,1
+2025-06-18,2025,Costa Rica,Dominican Republic,2,1,1
+2025-06-18,2025,Suriname,Mexico,0,2,1
+2025-06-19,2025,Trinidad and Tobago,Haiti,1,1,1
+2025-06-19,2025,United States,Saudi Arabia,1,0,0
+2025-06-20,2025,Guatemala,Panama,0,1,1
+2025-06-20,2025,Jamaica,Guadeloupe,2,1,1
+2025-06-21,2025,Curaçao,Canada,1,1,1
+2025-06-21,2025,Honduras,El Salvador,2,0,1
+2025-06-22,2025,Dominican Republic,Suriname,0,0,1
+2025-06-22,2025,Mexico,Costa Rica,0,0,1
+2025-06-22,2025,Saudi Arabia,Trinidad and Tobago,1,1,1
+2025-06-22,2025,United States,Haiti,2,1,0
+2025-06-24,2025,Canada,El Salvador,2,0,1
+2025-06-24,2025,Guadeloupe,Guatemala,2,3,1
+2025-06-24,2025,Honduras,Curaçao,2,1,1
+2025-06-24,2025,Panama,Jamaica,4,1,1
+2025-06-28,2025,Mexico,Saudi Arabia,2,0,1
+2025-06-28,2025,Panama,Honduras,1,1,1
+2025-06-29,2025,Canada,Guatemala,1,1,1
+2025-06-29,2025,United States,Costa Rica,2,2,0
+2025-07-01,2025,Tamil Eelam,Tibet,4,0,1
+2025-07-02,2025,Mexico,Honduras,1,0,1
+2025-07-02,2025,Tamil Eelam,East Turkestan,2,1,1
+2025-07-02,2025,United States,Guatemala,2,1,0
+2025-07-03,2025,Tibet,East Turkestan,4,6,1
+2025-07-04,2025,Tamil Eelam,East Turkestan,5,0,1
+2025-07-06,2025,United States,Mexico,1,2,0
+2025-07-13,2025,Gozo,Shetland,0,0,1
+2025-07-13,2025,Hitra,Isle of Man,2,7,1
+2025-07-13,2025,Orkney,Frøya,3,0,0
+2025-07-14,2025,Isle of Man,Frøya,10,1,1
+2025-07-14,2025,Jersey,Gozo,2,0,1
+2025-07-14,2025,Orkney,Hitra,3,2,0
+2025-07-14,2025,Ynys Môn,Western Isles,1,0,1
+2025-07-15,2025,Frøya,Hitra,0,6,1
+2025-07-15,2025,Jersey,Shetland,2,2,1
+2025-07-15,2025,Orkney,Isle of Man,1,3,0
+2025-07-17,2025,Gozo,Western Isles,3,3,1
+2025-07-17,2025,Hitra,Frøya,3,0,1
+2025-07-17,2025,Isle of Man,Ynys Môn,0,1,1
+2025-07-17,2025,Orkney,Shetland,3,2,0
+2025-07-18,2025,Isle of Man,Jersey,3,2,1
+2025-08-13,2025,United States Virgin Islands,Turks and Caicos Islands,1,1,1
+2025-08-14,2025,Marshall Islands,United States Virgin Islands,0,4,1
+2025-08-16,2025,Turks and Caicos Islands,Marshall Islands,3,2,1
+2025-08-24,2025,Qatar,Lebanon,0,1,0
+2025-09-03,2025,Qatar,Bahrain,2,2,0
+2025-09-03,2025,Seychelles,Gabon,0,4,1
+2025-09-04,2025,Algeria,Botswana,3,1,0
+2025-09-04,2025,Angola,Libya,0,1,0
+2025-09-04,2025,Argentina,Venezuela,3,0,0
+2025-09-04,2025,Brazil,Chile,3,0,0
+2025-09-04,2025,Bulgaria,Spain,0,3,0
+2025-09-04,2025,Cameroon,Eswatini,3,0,0
+2025-09-04,2025,Chad,Ghana,1,1,0
+2025-09-04,2025,Colombia,Bolivia,3,0,0
+2025-09-04,2025,Georgia,Turkey,2,3,0
+2025-09-04,2025,Gibraltar,Albania,0,1,0
+2025-09-04,2025,Guatemala,El Salvador,0,1,0
+2025-09-04,2025,Guinea-Bissau,Sierra Leone,1,1,0
+2025-09-04,2025,Iraq,Hong Kong,2,1,1
+2025-09-04,2025,Kazakhstan,Wales,0,1,0
+2025-09-04,2025,Liechtenstein,Belgium,0,6,0
+2025-09-04,2025,Lithuania,Malta,1,1,0
+2025-09-04,2025,Luxembourg,Northern Ireland,1,3,0
+2025-09-04,2025,Madagascar,Central African Republic,2,0,1
+2025-09-04,2025,Malaysia,Singapore,0,3,0
+2025-09-04,2025,Mali,Comoros,3,0,1
+2025-09-04,2025,Mauritius,Cape Verde,0,2,0
+2025-09-04,2025,Netherlands,Poland,1,1,0
+2025-09-04,2025,Norway,Finland,1,0,0
+2025-09-04,2025,Paraguay,Ecuador,0,0,0
+2025-09-04,2025,Russia,Jordan,0,0,0
+2025-09-04,2025,Saudi Arabia,North Macedonia,2,1,1
+2025-09-04,2025,Slovakia,Germany,2,0,0
+2025-09-04,2025,Suriname,Panama,0,0,0
+2025-09-04,2025,São Tomé and Príncipe,Equatorial Guinea,2,3,1
+2025-09-04,2025,Thailand,Fiji,3,0,0
+2025-09-04,2025,Tunisia,Liberia,3,0,0
+2025-09-04,2025,United Arab Emirates,Syria,3,1,0
+2025-09-04,2025,Uruguay,Peru,3,0,0
+2025-09-05,2025,Australia,New Zealand,1,0,0
+2025-09-05,2025,Benin,Zimbabwe,1,0,1
+2025-09-05,2025,Bermuda,Jamaica,0,4,0
+2025-09-05,2025,Congo,Tanzania,1,1,0
+2025-09-05,2025,Denmark,Scotland,0,0,0
+2025-09-05,2025,Djibouti,Burkina Faso,0,6,1
+2025-09-05,2025,Egypt,Ethiopia,2,0,0
+2025-09-05,2025,Faroe Islands,Croatia,0,1,0
+2025-09-05,2025,Greece,Belarus,5,1,0
+2025-09-05,2025,Haiti,Honduras,0,0,1
+2025-09-05,2025,Iceland,Azerbaijan,5,0,0
+2025-09-05,2025,Indonesia,Taiwan,6,0,0
+2025-09-05,2025,Italy,Estonia,5,0,0
+2025-09-05,2025,Ivory Coast,Burundi,1,0,0
+2025-09-05,2025,Kenya,Gambia,1,3,0
+2025-09-05,2025,Mauritania,Togo,2,0,0
+2025-09-05,2025,Moldova,Israel,0,4,0
+2025-09-05,2025,Montenegro,Czech Republic,0,2,0
+2025-09-05,2025,Morocco,Niger,5,0,0
+2025-09-05,2025,Namibia,Malawi,1,2,1
+2025-09-05,2025,Nicaragua,Costa Rica,1,1,0
+2025-09-05,2025,Romania,Canada,0,3,0
+2025-09-05,2025,Senegal,Sudan,2,0,0
+2025-09-05,2025,Slovenia,Sweden,2,2,0
+2025-09-05,2025,Somalia,Guinea,0,3,1
+2025-09-05,2025,South Africa,Lesotho,3,0,0
+2025-09-05,2025,South Sudan,DR Congo,1,4,0
+2025-09-05,2025,Switzerland,Kosovo,4,0,0
+2025-09-05,2025,Trinidad and Tobago,Curaçao,0,0,0
+2025-09-05,2025,Uganda,Mozambique,4,0,0
+2025-09-05,2025,Ukraine,France,0,2,1
+2025-09-06,2025,Armenia,Portugal,0,5,0
+2025-09-06,2025,Austria,Cyprus,1,0,0
+2025-09-06,2025,England,Andorra,2,0,0
+2025-09-06,2025,Latvia,Serbia,0,1,0
+2025-09-06,2025,Mexico,Japan,0,0,1
+2025-09-06,2025,Nepal,Bangladesh,0,0,0
+2025-09-06,2025,Nigeria,Rwanda,1,0,0
+2025-09-06,2025,Republic of Ireland,Hungary,2,2,0
+2025-09-06,2025,San Marino,Bosnia and Herzegovina,0,6,0
+2025-09-06,2025,Sri Lanka,Maldives,0,3,0
+2025-09-06,2025,United States,South Korea,0,2,0
+2025-09-07,2025,Belgium,Kazakhstan,6,0,0
+2025-09-07,2025,Central African Republic,Comoros,0,2,1
+2025-09-07,2025,Fiji,Hong Kong,0,8,1
+2025-09-07,2025,Georgia,Bulgaria,3,0,0
+2025-09-07,2025,Germany,Northern Ireland,3,1,0
+2025-09-07,2025,Lithuania,Netherlands,2,3,0
+2025-09-07,2025,Luxembourg,Slovakia,0,1,0
+2025-09-07,2025,North Macedonia,Liechtenstein,5,0,0
+2025-09-07,2025,Poland,Finland,3,1,0
+2025-09-07,2025,Qatar,Russia,1,4,0
+2025-09-07,2025,Thailand,Iraq,0,1,0
+2025-09-07,2025,Turkey,Spain,0,6,0
+2025-09-08,2025,Belarus,Scotland,0,2,1
+2025-09-08,2025,Croatia,Montenegro,4,0,0
+2025-09-08,2025,Czech Republic,Saudi Arabia,1,1,0
+2025-09-08,2025,El Salvador,Suriname,1,2,0
+2025-09-08,2025,Equatorial Guinea,Tunisia,0,1,0
+2025-09-08,2025,Ghana,Mali,1,0,0
+2025-09-08,2025,Gibraltar,Faroe Islands,0,1,0
+2025-09-08,2025,Greece,Denmark,0,3,0
+2025-09-08,2025,Guinea,Algeria,0,0,1
+2025-09-08,2025,Guinea-Bissau,Djibouti,2,0,0
+2025-09-08,2025,Indonesia,Lebanon,0,0,0
+2025-09-08,2025,Israel,Italy,4,5,1
+2025-09-08,2025,Kosovo,Sweden,2,0,0
+2025-09-08,2025,Libya,Eswatini,2,0,0
+2025-09-08,2025,Madagascar,Chad,3,1,1
+2025-09-08,2025,Malawi,Liberia,2,2,0
+2025-09-08,2025,Malaysia,Palestine,0,3,0
+2025-09-08,2025,Mozambique,Botswana,2,0,0
+2025-09-08,2025,Panama,Guatemala,1,1,0
+2025-09-08,2025,Switzerland,Slovenia,3,0,0
+2025-09-08,2025,Syria,Kuwait,2,2,1
+2025-09-08,2025,Uganda,Somalia,2,0,0
+2025-09-08,2025,United Arab Emirates,Bahrain,1,0,0
+2025-09-08,2025,Zambia,Morocco,0,2,0
+2025-09-09,2025,Albania,Latvia,1,0,0
+2025-09-09,2025,Angola,Mauritius,3,1,0
+2025-09-09,2025,Armenia,Republic of Ireland,2,1,0
+2025-09-09,2025,Azerbaijan,Ukraine,1,1,0
+2025-09-09,2025,Benin,Lesotho,4,0,1
+2025-09-09,2025,Bolivia,Brazil,1,0,0
+2025-09-09,2025,Bosnia and Herzegovina,Austria,1,2,0
+2025-09-09,2025,Burkina Faso,Egypt,0,0,0
+2025-09-09,2025,Cape Verde,Cameroon,1,0,0
+2025-09-09,2025,Chile,Uruguay,0,0,0
+2025-09-09,2025,Costa Rica,Haiti,3,3,0
+2025-09-09,2025,Curaçao,Bermuda,3,2,0
+2025-09-09,2025,Cyprus,Romania,2,2,0
+2025-09-09,2025,DR Congo,Senegal,2,3,0
+2025-09-09,2025,Ecuador,Argentina,1,0,0
+2025-09-09,2025,Estonia,Andorra,0,0,0
+2025-09-09,2025,France,Iceland,2,1,0
+2025-09-09,2025,Gabon,Ivory Coast,0,0,0
+2025-09-09,2025,Gambia,Burundi,2,0,1
+2025-09-09,2025,Honduras,Nicaragua,2,0,0
+2025-09-09,2025,Hungary,Portugal,2,3,0
+2025-09-09,2025,Jamaica,Trinidad and Tobago,2,0,0
+2025-09-09,2025,Jordan,Dominican Republic,3,0,0
+2025-09-09,2025,Kenya,Seychelles,5,0,0
+2025-09-09,2025,Malta,San Marino,3,1,0
+2025-09-09,2025,Mauritania,South Sudan,0,0,0
+2025-09-09,2025,Mexico,South Korea,2,2,1
+2025-09-09,2025,Namibia,São Tomé and Príncipe,3,0,1
+2025-09-09,2025,New Zealand,Australia,1,3,0
+2025-09-09,2025,Norway,Moldova,11,1,0
+2025-09-09,2025,Peru,Paraguay,0,1,0
+2025-09-09,2025,Serbia,England,0,5,0
+2025-09-09,2025,Sierra Leone,Ethiopia,2,0,1
+2025-09-09,2025,Singapore,Myanmar,1,1,0
+2025-09-09,2025,South Africa,Nigeria,1,1,0
+2025-09-09,2025,Sri Lanka,Maldives,1,1,0
+2025-09-09,2025,Tanzania,Niger,0,1,0
+2025-09-09,2025,Togo,Sudan,1,0,0
+2025-09-09,2025,United States,Japan,2,0,0
+2025-09-09,2025,Venezuela,Colombia,3,6,0
+2025-09-09,2025,Wales,Canada,0,1,0
+2025-09-09,2025,Zimbabwe,Rwanda,0,1,1
+2025-10-04,2025,Saint Kitts and Nevis,Saint Martin,5,0,0
+2025-10-05,2025,Saint Kitts and Nevis,Saint Martin,2,1,0
+2025-10-05,2025,Saint Vincent and the Grenadines,Cuba,7,0,0
+2025-10-08,2025,Central African Republic,Ghana,0,5,1
+2025-10-08,2025,Chad,Mali,0,2,0
+2025-10-08,2025,Comoros,Madagascar,1,2,1
+2025-10-08,2025,Djibouti,Egypt,0,3,1
+2025-10-08,2025,Eswatini,Angola,2,2,0
+2025-10-08,2025,Ethiopia,Guinea-Bissau,1,0,1
+2025-10-08,2025,Gibraltar,New Caledonia,0,2,0
+2025-10-08,2025,Libya,Cape Verde,3,3,0
+2025-10-08,2025,Mauritius,Cameroon,0,2,0
+2025-10-08,2025,Niger,Congo,3,1,1
+2025-10-08,2025,Qatar,Oman,0,0,0
+2025-10-08,2025,Saint Vincent and the Grenadines,Cuba,1,0,0
+2025-10-08,2025,Saudi Arabia,Indonesia,3,2,0
+2025-10-08,2025,Sierra Leone,Burkina Faso,0,1,1
+2025-10-08,2025,Tanzania,Zambia,0,1,0
+2025-10-09,2025,Algeria,Somalia,3,0,0
+2025-10-09,2025,Austria,San Marino,10,0,0
+2025-10-09,2025,Bangladesh,Hong Kong,3,4,0
+2025-10-09,2025,Belarus,Denmark,0,6,1
+2025-10-09,2025,Botswana,Uganda,0,1,0
+2025-10-09,2025,Brunei,Yemen,0,2,0
+2025-10-09,2025,Burundi,Kenya,0,1,0
+2025-10-09,2025,Cyprus,Bosnia and Herzegovina,2,2,0
+2025-10-09,2025,Czech Republic,Croatia,0,0,0
+2025-10-09,2025,England,Wales,3,0,0
+2025-10-09,2025,Faroe Islands,Montenegro,4,0,0
+2025-10-09,2025,Finland,Lithuania,2,1,0
+2025-10-09,2025,Grenada,British Virgin Islands,4,1,0
+2025-10-09,2025,Honduras,Costa Rica,0,0,0
+2025-10-09,2025,Laos,Malaysia,0,3,0
+2025-10-09,2025,Lebanon,Bhutan,2,0,1
+2025-10-09,2025,Liberia,Namibia,3,1,0
+2025-10-09,2025,Malawi,Equatorial Guinea,3,0,0
+2025-10-09,2025,Malta,Netherlands,0,4,0
+2025-10-09,2025,Morocco,Bahrain,1,0,0
+2025-10-09,2025,Mozambique,Guinea,1,2,0
+2025-10-09,2025,Nicaragua,Haiti,0,3,0
+2025-10-09,2025,Pakistan,Afghanistan,0,0,0
+2025-10-09,2025,Poland,New Zealand,1,0,0
+2025-10-09,2025,Romania,Moldova,2,1,0
+2025-10-09,2025,Scotland,Greece,3,1,0
+2025-10-09,2025,Singapore,India,1,1,0
+2025-10-09,2025,Sri Lanka,Turkmenistan,1,0,0
+2025-10-09,2025,Syria,Myanmar,5,1,1
+2025-10-09,2025,Tajikistan,Maldives,2,0,0
+2025-10-09,2025,Thailand,Taiwan,2,0,0
+2025-10-09,2025,Timor-Leste,Philippines,1,4,1
+2025-10-09,2025,Vietnam,Nepal,3,1,0
+2025-10-10,2025,Argentina,Venezuela,1,0,1
+2025-10-10,2025,Belgium,North Macedonia,0,0,0
+2025-10-10,2025,Bermuda,Trinidad and Tobago,0,3,0
+2025-10-10,2025,Canada,Australia,0,1,0
+2025-10-10,2025,Chile,Peru,2,1,0
+2025-10-10,2025,Curaçao,Jamaica,2,0,0
+2025-10-10,2025,El Salvador,Panama,0,1,0
+2025-10-10,2025,France,Azerbaijan,3,0,0
+2025-10-10,2025,Gambia,Gabon,3,4,1
+2025-10-10,2025,Germany,Luxembourg,4,0,0
+2025-10-10,2025,Iceland,Ukraine,3,5,0
+2025-10-10,2025,Japan,Paraguay,2,2,0
+2025-10-10,2025,Jordan,Bolivia,0,1,1
+2025-10-10,2025,Kazakhstan,Liechtenstein,4,0,0
+2025-10-10,2025,Kosovo,Slovenia,0,0,0
+2025-10-10,2025,Lesotho,Nigeria,1,2,1
+2025-10-10,2025,Northern Ireland,Slovakia,2,0,0
+2025-10-10,2025,Russia,Iran,2,1,0
+2025-10-10,2025,Rwanda,Benin,0,1,0
+2025-10-10,2025,Seychelles,Ivory Coast,0,7,1
+2025-10-10,2025,South Africa,Zimbabwe,0,0,0
+2025-10-10,2025,South Korea,Brazil,0,5,0
+2025-10-10,2025,South Sudan,Senegal,0,5,0
+2025-10-10,2025,Sudan,Mauritania,0,0,1
+2025-10-10,2025,Suriname,Guatemala,1,1,0
+2025-10-10,2025,Sweden,Switzerland,0,2,0
+2025-10-10,2025,Togo,DR Congo,0,1,0
+2025-10-10,2025,Tunisia,São Tomé and Príncipe,6,0,0
+2025-10-10,2025,United States,Ecuador,1,1,0
+2025-10-10,2025,Uruguay,Dominican Republic,1,0,1
+2025-10-10,2025,Uzbekistan,Kuwait,2,0,0
+2025-10-11,2025,Bulgaria,Turkey,1,6,0
+2025-10-11,2025,Estonia,Italy,1,3,0
+2025-10-11,2025,Grenada,Cuba,2,0,0
+2025-10-11,2025,Hungary,Armenia,2,0,0
+2025-10-11,2025,Iraq,Indonesia,1,0,1
+2025-10-11,2025,Latvia,Andorra,2,2,0
+2025-10-11,2025,Mexico,Colombia,0,4,1
+2025-10-11,2025,Norway,Israel,5,0,0
+2025-10-11,2025,Portugal,Republic of Ireland,1,0,0
+2025-10-11,2025,Serbia,Albania,0,1,0
+2025-10-11,2025,Spain,Georgia,2,0,0
+2025-10-11,2025,United Arab Emirates,Oman,2,1,1
+2025-10-12,2025,Burkina Faso,Ethiopia,3,1,0
+2025-10-12,2025,Chad,Central African Republic,2,3,0
+2025-10-12,2025,Croatia,Gibraltar,3,0,0
+2025-10-12,2025,Denmark,Greece,3,1,0
+2025-10-12,2025,Djibouti,Sierra Leone,1,2,1
+2025-10-12,2025,Egypt,Guinea-Bissau,1,0,0
+2025-10-12,2025,Faroe Islands,Czech Republic,2,1,0
+2025-10-12,2025,Ghana,Comoros,1,0,0
+2025-10-12,2025,Lithuania,Poland,0,2,0
+2025-10-12,2025,Mali,Madagascar,4,1,0
+2025-10-12,2025,Malta,Bosnia and Herzegovina,1,4,0
+2025-10-12,2025,Netherlands,Finland,4,0,0
+2025-10-12,2025,Romania,Austria,1,0,0
+2025-10-12,2025,San Marino,Cyprus,0,4,0
+2025-10-12,2025,Scotland,Belarus,2,1,0
+2025-10-12,2025,Zambia,Niger,0,1,0
+2025-10-13,2025,Cameroon,Angola,0,0,0
+2025-10-13,2025,Cape Verde,Eswatini,3,0,0
+2025-10-13,2025,Costa Rica,Nicaragua,4,1,0
+2025-10-13,2025,Equatorial Guinea,Liberia,1,1,0
+2025-10-13,2025,Honduras,Haiti,3,0,0
+2025-10-13,2025,Iceland,France,2,2,0
+2025-10-13,2025,Lesotho,Zimbabwe,1,0,1
+2025-10-13,2025,Mauritius,Libya,0,0,0
+2025-10-13,2025,Montenegro,Liechtenstein,2,1,0
+2025-10-13,2025,North Macedonia,Kazakhstan,1,1,0
+2025-10-13,2025,Northern Ireland,Germany,0,1,0
+2025-10-13,2025,Slovakia,Luxembourg,2,0,0
+2025-10-13,2025,Slovenia,Switzerland,0,0,0
+2025-10-13,2025,South Sudan,Togo,0,0,0
+2025-10-13,2025,Sweden,Kosovo,0,1,0
+2025-10-13,2025,São Tomé and Príncipe,Malawi,1,0,1
+2025-10-13,2025,Tunisia,Namibia,3,0,0
+2025-10-13,2025,Ukraine,Azerbaijan,2,1,1
+2025-10-13,2025,Uzbekistan,Uruguay,1,2,1
+2025-10-13,2025,Wales,Belgium,2,4,0
+2025-10-14,2025,Afghanistan,Pakistan,1,1,1
+2025-10-14,2025,Albania,Jordan,4,2,0
+2025-10-14,2025,Algeria,Uganda,2,1,0
+2025-10-14,2025,Andorra,Serbia,1,3,0
+2025-10-14,2025,Bhutan,Lebanon,0,4,1
+2025-10-14,2025,Canada,Colombia,0,0,1
+2025-10-14,2025,Curaçao,Trinidad and Tobago,1,1,0
+2025-10-14,2025,DR Congo,Sudan,1,0,0
+2025-10-14,2025,El Salvador,Guatemala,0,1,0
+2025-10-14,2025,Estonia,Moldova,1,1,0
+2025-10-14,2025,Gabon,Burundi,2,0,0
+2025-10-14,2025,Guinea,Botswana,2,2,1
+2025-10-14,2025,Hong Kong,Bangladesh,1,1,0
+2025-10-14,2025,India,Singapore,1,2,0
+2025-10-14,2025,Iran,Tanzania,2,0,1
+2025-10-14,2025,Italy,Israel,3,0,0
+2025-10-14,2025,Ivory Coast,Kenya,3,0,0
+2025-10-14,2025,Jamaica,Bermuda,4,0,0
+2025-10-14,2025,Japan,Brazil,3,2,0
+2025-10-14,2025,Latvia,England,0,5,0
+2025-10-14,2025,Malaysia,Laos,5,1,0
+2025-10-14,2025,Maldives,Tajikistan,0,3,0
+2025-10-14,2025,Mexico,Ecuador,1,1,0
+2025-10-14,2025,Morocco,Congo,1,0,0
+2025-10-14,2025,Myanmar,Syria,0,3,0
+2025-10-14,2025,Nigeria,Benin,4,0,0
+2025-10-14,2025,Norway,New Zealand,1,1,0
+2025-10-14,2025,Panama,Suriname,1,1,0
+2025-10-14,2025,Philippines,Timor-Leste,3,1,0
+2025-10-14,2025,Portugal,Hungary,2,2,0
+2025-10-14,2025,Puerto Rico,Argentina,0,6,1
+2025-10-14,2025,Qatar,United Arab Emirates,2,1,0
+2025-10-14,2025,Republic of Ireland,Armenia,1,0,0
+2025-10-14,2025,Russia,Bolivia,3,0,0
+2025-10-14,2025,Saudi Arabia,Iraq,0,0,0
+2025-10-14,2025,Senegal,Mauritania,4,0,0
+2025-10-14,2025,Seychelles,Gambia,0,7,1
+2025-10-14,2025,Somalia,Mozambique,0,1,1
+2025-10-14,2025,South Africa,Rwanda,3,0,0
+2025-10-14,2025,South Korea,Paraguay,2,0,0
+2025-10-14,2025,Spain,Bulgaria,4,0,0
+2025-10-14,2025,Taiwan,Thailand,1,6,0
+2025-10-14,2025,Turkey,Georgia,4,1,0
+2025-10-14,2025,Turkmenistan,Sri Lanka,2,1,0
+2025-10-14,2025,United States,Australia,2,1,0
+2025-10-14,2025,Vietnam,Nepal,1,0,0
+2025-10-14,2025,Yemen,Brunei,9,0,1
+2025-11-12,2025,Antigua and Barbuda,Aruba,0,0,0
+2025-11-12,2025,Bahamas,Anguilla,1,2,1
+2025-11-12,2025,Barbados,Bonaire,3,2,1
+2025-11-12,2025,Cayman Islands,British Virgin Islands,1,2,0
+2025-11-12,2025,Cuba,Saint Lucia,3,0,1
+2025-11-12,2025,Dominica,Saint Martin,1,2,1
+2025-11-12,2025,Dominican Republic,Saint Vincent and the Grenadines,2,0,0
+2025-11-12,2025,Russia,Peru,1,1,0
+2025-11-12,2025,Saint Kitts and Nevis,Sint Maarten,0,0,0
+2025-11-12,2025,Tunisia,Mauritania,1,1,0
+2025-11-13,2025,Algeria,Zimbabwe,3,1,1
+2025-11-13,2025,Andorra,Albania,0,1,0
+2025-11-13,2025,Armenia,Hungary,0,1,0
+2025-11-13,2025,Azerbaijan,Iceland,0,2,0
+2025-11-13,2025,Bangladesh,Nepal,2,2,0
+2025-11-13,2025,Bermuda,Curaçao,0,7,0
+2025-11-13,2025,Cameroon,DR Congo,0,1,1
+2025-11-13,2025,Canada,Ecuador,0,0,0
+2025-11-13,2025,Czech Republic,San Marino,1,0,0
+2025-11-13,2025,England,Serbia,2,0,0
+2025-11-13,2025,France,Ukraine,4,0,0
+2025-11-13,2025,Guatemala,Panama,2,3,0
+2025-11-13,2025,Haiti,Costa Rica,1,0,1
+2025-11-13,2025,Hong Kong,Cambodia,1,1,0
+2025-11-13,2025,Iran,Cape Verde,0,0,1
+2025-11-13,2025,Lithuania,Israel,0,0,0
+2025-11-13,2025,Moldova,Italy,0,2,0
+2025-11-13,2025,Nicaragua,Honduras,2,0,0
+2025-11-13,2025,Nigeria,Gabon,4,1,1
+2025-11-13,2025,North Macedonia,Latvia,0,0,0
+2025-11-13,2025,Norway,Estonia,4,1,0
+2025-11-13,2025,Papua New Guinea,Solomon Islands,1,0,0
+2025-11-13,2025,Republic of Ireland,Portugal,2,0,0
+2025-11-13,2025,Suriname,El Salvador,4,0,0
+2025-11-13,2025,Thailand,Singapore,3,2,0
+2025-11-13,2025,Trinidad and Tobago,Jamaica,1,1,0
+2025-11-13,2025,United Arab Emirates,Iraq,1,1,0
+2025-11-14,2025,Angola,Argentina,0,2,0
+2025-11-14,2025,Australia,Venezuela,0,1,1
+2025-11-14,2025,Burkina Faso,Niger,3,2,1
+2025-11-14,2025,Comoros,Namibia,1,0,0
+2025-11-14,2025,Croatia,Faroe Islands,3,1,0
+2025-11-14,2025,Finland,Malta,0,1,0
+2025-11-14,2025,Gibraltar,Montenegro,1,2,0
+2025-11-14,2025,Japan,Ghana,2,0,0
+2025-11-14,2025,Luxembourg,Germany,0,2,0
+2025-11-14,2025,Morocco,Mozambique,1,0,0
+2025-11-14,2025,Oman,Sudan,2,0,0
+2025-11-14,2025,Poland,Netherlands,1,1,0
+2025-11-14,2025,Saudi Arabia,Ivory Coast,1,0,0
+2025-11-14,2025,Slovakia,Northern Ireland,1,0,0
+2025-11-14,2025,South Korea,Bolivia,2,0,0
+2025-11-14,2025,Tunisia,Jordan,3,2,0
+2025-11-14,2025,Uganda,Chad,2,1,1
+2025-11-14,2025,Uzbekistan,Egypt,2,0,1
+2025-11-15,2025,Bahamas,British Virgin Islands,0,6,1
+2025-11-15,2025,Barbados,Aruba,0,3,1
+2025-11-15,2025,Basque Country,Palestine,3,0,0
+2025-11-15,2025,Bosnia and Herzegovina,Romania,3,1,0
+2025-11-15,2025,Brazil,Senegal,2,0,1
+2025-11-15,2025,Cayman Islands,Anguilla,4,0,0
+2025-11-15,2025,Colombia,New Zealand,2,1,1
+2025-11-15,2025,Cyprus,Austria,0,2,0
+2025-11-15,2025,Denmark,Belarus,2,2,0
+2025-11-15,2025,Dominica,Sint Maarten,2,3,1
+2025-11-15,2025,Georgia,Spain,0,4,0
+2025-11-15,2025,Greece,Scotland,3,2,0
+2025-11-15,2025,Guinea,Liberia,2,0,1
+2025-11-15,2025,Guyana,Bonaire,2,1,1
+2025-11-15,2025,Kazakhstan,Belgium,1,1,0
+2025-11-15,2025,Kuwait,Tanzania,4,3,1
+2025-11-15,2025,Lesotho,Malawi,0,0,1
+2025-11-15,2025,Libya,Mauritania,1,0,0
+2025-11-15,2025,Liechtenstein,Wales,0,1,0
+2025-11-15,2025,Martinique,Cuba,0,2,1
+2025-11-15,2025,Mexico,Uruguay,0,0,0
+2025-11-15,2025,Russia,Chile,0,2,0
+2025-11-15,2025,Saint Martin,Belize,0,1,1
+2025-11-15,2025,Saint Vincent and the Grenadines,Saint Lucia,3,1,1
+2025-11-15,2025,Slovenia,Kosovo,0,2,0
+2025-11-15,2025,South Africa,Zambia,3,1,0
+2025-11-15,2025,Switzerland,Sweden,4,1,0
+2025-11-15,2025,Turkey,Bulgaria,2,0,0
+2025-11-15,2025,United States,Paraguay,2,1,0
+2025-11-16,2025,Albania,England,0,2,0
+2025-11-16,2025,Azerbaijan,France,1,3,0
+2025-11-16,2025,Hungary,Republic of Ireland,2,3,0
+2025-11-16,2025,Italy,Norway,1,4,0
+2025-11-16,2025,Moldova,Israel,1,4,0
+2025-11-16,2025,Nigeria,DR Congo,1,1,1
+2025-11-16,2025,Portugal,Armenia,9,1,0
+2025-11-16,2025,Serbia,Latvia,2,1,0
+2025-11-16,2025,Ukraine,Iceland,2,0,1
+2025-11-17,2025,Bahrain,Somalia,1,2,0
+2025-11-17,2025,Cape Verde,Egypt,1,1,1
+2025-11-17,2025,Comoros,Namibia,4,0,0
+2025-11-17,2025,Czech Republic,Gibraltar,6,0,0
+2025-11-17,2025,Finland,Andorra,4,0,0
+2025-11-17,2025,Germany,Slovakia,6,0,0
+2025-11-17,2025,Madagascar,Equatorial Guinea,2,0,1
+2025-11-17,2025,Malta,Poland,2,3,0
+2025-11-17,2025,Montenegro,Croatia,2,3,0
+2025-11-17,2025,Mozambique,Chad,2,2,1
+2025-11-17,2025,Netherlands,Lithuania,4,0,0
+2025-11-17,2025,Northern Ireland,Luxembourg,1,0,0
+2025-11-17,2025,Qatar,Zimbabwe,1,2,0
+2025-11-17,2025,Vanuatu,Fiji,2,0,1
+2025-11-18,2025,Angola,Zambia,3,2,0
+2025-11-18,2025,Antigua and Barbuda,Guyana,1,4,0
+2025-11-18,2025,Austria,Bosnia and Herzegovina,1,1,0
+2025-11-18,2025,Bangladesh,India,1,0,0
+2025-11-18,2025,Belarus,Greece,0,0,1
+2025-11-18,2025,Belgium,Liechtenstein,7,0,0
+2025-11-18,2025,Benin,Burkina Faso,0,3,1
+2025-11-18,2025,Brazil,Tunisia,1,1,1
+2025-11-18,2025,Brunei,Lebanon,0,3,0
+2025-11-18,2025,Bulgaria,Georgia,2,1,0
+2025-11-18,2025,Canada,Venezuela,2,0,1
+2025-11-18,2025,Chile,Peru,2,1,1
+2025-11-18,2025,Colombia,Australia,3,0,1
+2025-11-18,2025,Costa Rica,Honduras,0,0,0
+2025-11-18,2025,Cyprus,Estonia,2,4,0
+2025-11-18,2025,Dominican Republic,Martinique,0,0,0
+2025-11-18,2025,Ecuador,New Zealand,2,0,1
+2025-11-18,2025,Faroe Islands,Kazakhstan,1,0,1
+2025-11-18,2025,Guatemala,Suriname,3,1,0
+2025-11-18,2025,Guinea,Niger,1,1,1
+2025-11-18,2025,Haiti,Nicaragua,2,0,1
+2025-11-18,2025,Hong Kong,Singapore,1,2,0
+2025-11-18,2025,Iran,Uzbekistan,0,0,1
+2025-11-18,2025,Iraq,United Arab Emirates,2,1,0
+2025-11-18,2025,Jamaica,Curaçao,0,0,0
+2025-11-18,2025,Japan,Bolivia,3,0,0
+2025-11-18,2025,Kenya,Senegal,0,8,1
+2025-11-18,2025,Kosovo,Switzerland,1,1,0
+2025-11-18,2025,Kuwait,Gambia,2,2,1
+2025-11-18,2025,Lesotho,Malawi,0,1,1
+2025-11-18,2025,Malaysia,Nepal,1,0,0
+2025-11-18,2025,Maldives,Philippines,0,2,0
+2025-11-18,2025,Mali,Jordan,0,0,1
+2025-11-18,2025,Mexico,Paraguay,1,2,1
+2025-11-18,2025,Morocco,Uganda,4,0,0
+2025-11-18,2025,Oman,Ivory Coast,0,2,0
+2025-11-18,2025,Pakistan,Syria,0,5,0
+2025-11-18,2025,Panama,El Salvador,3,0,0
+2025-11-18,2025,Romania,San Marino,7,1,0
+2025-11-18,2025,Saint Kitts and Nevis,Belize,2,6,0
+2025-11-18,2025,Saudi Arabia,Algeria,0,2,0
+2025-11-18,2025,Scotland,Denmark,4,2,0
+2025-11-18,2025,South Korea,Ghana,1,0,0
+2025-11-18,2025,Spain,Turkey,2,2,0
+2025-11-18,2025,Sri Lanka,Thailand,0,4,0
+2025-11-18,2025,Sweden,Slovenia,1,1,0
+2025-11-18,2025,Timor-Leste,Tajikistan,0,5,1
+2025-11-18,2025,Trinidad and Tobago,Bermuda,2,2,0
+2025-11-18,2025,Turkmenistan,Taiwan,3,1,0
+2025-11-18,2025,United States,Uruguay,5,1,0
+2025-11-18,2025,Wales,North Macedonia,7,1,0
+2025-11-18,2025,Yemen,Bhutan,7,1,1
+2025-11-19,2025,Laos,Vietnam,0,2,0
+2025-11-20,2025,Papua New Guinea,Fiji,2,0,0
+2025-11-20,2025,Vanuatu,Solomon Islands,2,1,1
+2025-11-23,2025,Papua New Guinea,Vanuatu,2,2,0
+2025-11-25,2025,Mauritania,Kuwait,0,2,1
+2025-11-25,2025,Palestine,Libya,0,0,1
+2025-11-25,2025,Syria,South Sudan,2,0,1
+2025-11-26,2025,Bahrain,Djibouti,1,0,1
+2025-11-26,2025,Comoros,Yemen,4,4,1
+2025-11-26,2025,Oman,Somalia,0,0,1
+2025-11-26,2025,Sudan,Lebanon,2,1,1
+2025-12-01,2025,Qatar,Palestine,0,1,0
+2025-12-01,2025,Tunisia,Syria,0,1,1
+2025-12-02,2025,Egypt,Kuwait,1,1,1
+2025-12-02,2025,Morocco,Comoros,3,1,1
+2025-12-02,2025,Saudi Arabia,Oman,2,1,1
+2025-12-03,2025,Algeria,Sudan,0,0,1
+2025-12-03,2025,Iraq,Bahrain,2,1,1
+2025-12-03,2025,Jordan,United Arab Emirates,2,1,1
+2025-12-04,2025,Palestine,Tunisia,2,2,1
+2025-12-04,2025,Qatar,Syria,1,1,0
+2025-12-05,2025,Comoros,Saudi Arabia,1,3,1
+2025-12-05,2025,Oman,Morocco,0,0,1
+2025-12-06,2025,Bahrain,Algeria,1,5,1
+2025-12-06,2025,Kuwait,Jordan,1,3,1
+2025-12-06,2025,Sudan,Iraq,0,2,1
+2025-12-06,2025,United Arab Emirates,Egypt,1,1,1
+2025-12-07,2025,Qatar,Tunisia,0,3,0
+2025-12-07,2025,Syria,Palestine,0,0,1
+2025-12-08,2025,Morocco,Saudi Arabia,1,0,1
+2025-12-08,2025,Oman,Comoros,2,1,1
+2025-12-09,2025,Algeria,Iraq,2,0,1
+2025-12-09,2025,Bahrain,Sudan,3,1,1
+2025-12-09,2025,Egypt,Jordan,0,3,1
+2025-12-09,2025,United Arab Emirates,Kuwait,3,1,1
+2025-12-11,2025,Morocco,Syria,1,0,1
+2025-12-11,2025,Palestine,Saudi Arabia,1,2,1
+2025-12-12,2025,Algeria,United Arab Emirates,1,1,1
+2025-12-12,2025,Jordan,Iraq,1,0,1
+2025-12-15,2025,Morocco,United Arab Emirates,3,0,1
+2025-12-15,2025,Saudi Arabia,Jordan,0,1,1
+2025-12-18,2025,Jordan,Morocco,2,3,1
+2025-12-21,2025,Morocco,Comoros,2,0,0
+2025-12-22,2025,Egypt,Zimbabwe,2,1,1
+2025-12-22,2025,Mali,Zambia,1,1,1
+2025-12-22,2025,South Africa,Angola,2,1,1
+2025-12-23,2025,DR Congo,Benin,1,0,1
+2025-12-23,2025,Nigeria,Tanzania,2,1,1
+2025-12-23,2025,Senegal,Botswana,3,0,1
+2025-12-23,2025,Tunisia,Uganda,3,1,1
+2025-12-24,2025,Algeria,Sudan,3,0,1
+2025-12-24,2025,Burkina Faso,Equatorial Guinea,2,1,1
+2025-12-24,2025,Cameroon,Gabon,1,0,1
+2025-12-24,2025,Ivory Coast,Mozambique,1,0,1
+2025-12-26,2025,Angola,Zimbabwe,1,1,1
+2025-12-26,2025,Egypt,South Africa,1,0,1
+2025-12-26,2025,Morocco,Mali,1,1,0
+2025-12-26,2025,Zambia,Comoros,0,0,1
+2025-12-27,2025,Benin,Botswana,1,0,1
+2025-12-27,2025,Nigeria,Tunisia,3,2,1
+2025-12-27,2025,Senegal,DR Congo,1,1,1
+2025-12-27,2025,Uganda,Tanzania,1,1,1
+2025-12-28,2025,Algeria,Burkina Faso,1,0,1
+2025-12-28,2025,Equatorial Guinea,Sudan,0,1,1
+2025-12-28,2025,Gabon,Mozambique,2,3,1
+2025-12-28,2025,Ivory Coast,Cameroon,1,1,1
+2025-12-29,2025,Angola,Egypt,0,0,1
+2025-12-29,2025,Comoros,Mali,0,0,1
+2025-12-29,2025,Morocco,Zambia,3,0,0
+2025-12-29,2025,Zimbabwe,South Africa,2,3,1
+2025-12-30,2025,Benin,Senegal,0,3,1
+2025-12-30,2025,Botswana,DR Congo,0,3,1
+2025-12-30,2025,Tanzania,Tunisia,1,1,1
+2025-12-30,2025,Uganda,Nigeria,1,3,1
+2025-12-31,2025,Equatorial Guinea,Algeria,1,3,1
+2025-12-31,2025,Gabon,Ivory Coast,2,3,1
+2025-12-31,2025,Mozambique,Cameroon,1,2,1
+2025-12-31,2025,Sudan,Burkina Faso,0,2,1
+2026-01-03,2026,Mali,Tunisia,1,1,1
+2026-01-03,2026,Senegal,Sudan,3,1,1
+2026-01-04,2026,Morocco,Tanzania,1,0,0
+2026-01-04,2026,South Africa,Cameroon,1,2,1
+2026-01-05,2026,Egypt,Benin,3,1,1
+2026-01-05,2026,Nigeria,Mozambique,4,0,1
+2026-01-06,2026,Algeria,DR Congo,1,0,1
+2026-01-06,2026,Ivory Coast,Burkina Faso,3,0,1
+2026-01-09,2026,Mali,Senegal,0,1,1
+2026-01-09,2026,Morocco,Cameroon,2,0,0
+2026-01-10,2026,Algeria,Nigeria,0,2,1
+2026-01-10,2026,Egypt,Ivory Coast,3,2,1
+2026-01-14,2026,Morocco,Nigeria,0,0,0
+2026-01-14,2026,Senegal,Egypt,1,0,1
+2026-01-17,2026,Egypt,Nigeria,0,0,1
+2026-01-18,2026,Bolivia,Panama,1,1,0
+2026-01-18,2026,Grenada,Jamaica,0,1,0
+2026-01-18,2026,Morocco,Senegal,3,0,0
+2026-01-22,2026,Panama,Mexico,0,1,0
+2026-01-25,2026,Bolivia,Mexico,0,1,0
+2026-01-26,2026,Uzbekistan,China,2,2,1
+2026-02-25,2026,Mexico,Iceland,4,0,0
+2026-03-15,2026,Bolivia,Trinidad and Tobago,3,0,0
+2026-03-25,2026,Bermuda,DR Congo,0,2,1
+2026-03-25,2026,Equatorial Guinea,Kyrgyzstan,1,0,1
+2026-03-25,2026,Eritrea,Eswatini,2,0,1
+2026-03-25,2026,Kazakhstan,Namibia,2,0,0
+2026-03-25,2026,Puerto Rico,Guam,4,0,0
+2026-03-25,2026,United States Virgin Islands,American Samoa,5,2,1
+2026-03-26,2026,Aruba,Macau,4,1,1
+2026-03-26,2026,Bahamas,Anguilla,1,3,1
+2026-03-26,2026,Bolivia,Suriname,2,1,1
+2026-03-26,2026,Bonaire,Saint Vincent and the Grenadines,3,1,0
+2026-03-26,2026,Brazil,France,1,2,1
+2026-03-26,2026,Cayman Islands,British Virgin Islands,1,1,0
+2026-03-26,2026,Colombia,Croatia,1,2,1
+2026-03-26,2026,Cyprus,Belarus,0,1,0
+2026-03-26,2026,Czech Republic,Republic of Ireland,2,2,0
+2026-03-26,2026,Denmark,North Macedonia,4,0,0
+2026-03-26,2026,Dominican Republic,El Salvador,2,2,0
+2026-03-26,2026,Georgia,Israel,2,2,0
+2026-03-26,2026,Italy,Northern Ireland,2,0,0
+2026-03-26,2026,Martinique,Cuba,2,2,1
+2026-03-26,2026,Moldova,Lithuania,0,2,0
+2026-03-26,2026,New Caledonia,Jamaica,0,1,1
+2026-03-26,2026,Poland,Albania,2,1,0
+2026-03-26,2026,Saint Martin,Barbados,3,1,1
+2026-03-26,2026,Seychelles,Lesotho,0,0,1
+2026-03-26,2026,Slovakia,Kosovo,3,4,0
+2026-03-26,2026,South Sudan,Djibouti,4,0,0
+2026-03-26,2026,Tanzania,Liechtenstein,0,1,1
+2026-03-26,2026,Turkey,Romania,1,0,0
+2026-03-26,2026,Ukraine,Sweden,1,3,1
+2026-03-26,2026,Vietnam,Bangladesh,3,0,0
+2026-03-26,2026,Wales,Bosnia and Herzegovina,1,1,0
+2026-03-27,2026,Algeria,Guatemala,7,0,1
+2026-03-27,2026,Argentina,Mauritania,2,1,0
+2026-03-27,2026,Australia,Cameroon,1,0,0
+2026-03-27,2026,Austria,Ghana,5,1,0
+2026-03-27,2026,Azerbaijan,Saint Lucia,6,1,0
+2026-03-27,2026,Belize,Sint Maarten,2,3,1
+2026-03-27,2026,Chad,Burundi,0,4,0
+2026-03-27,2026,Chile,Cape Verde,4,2,1
+2026-03-27,2026,China,Curaçao,2,0,1
+2026-03-27,2026,Costa Rica,Jordan,2,2,1
+2026-03-27,2026,England,Uruguay,1,1,0
+2026-03-27,2026,Greece,Paraguay,0,1,0
+2026-03-27,2026,Guinea,Togo,2,2,1
+2026-03-27,2026,Guyana,Dominica,2,0,1
+2026-03-27,2026,Indonesia,Saint Kitts and Nevis,4,0,0
+2026-03-27,2026,Iran,Nigeria,1,2,1
+2026-03-27,2026,Kenya,Estonia,1,1,1
+2026-03-27,2026,Liberia,Benin,0,1,1
+2026-03-27,2026,Libya,Niger,0,0,1
+2026-03-27,2026,Montenegro,Andorra,2,0,0
+2026-03-27,2026,Morocco,Ecuador,1,1,1
+2026-03-27,2026,Netherlands,Norway,2,1,0
+2026-03-27,2026,New Zealand,Finland,0,2,0
+2026-03-27,2026,Russia,Nicaragua,3,1,0
+2026-03-27,2026,Rwanda,Grenada,4,0,0
+2026-03-27,2026,Saudi Arabia,Egypt,0,4,0
+2026-03-27,2026,Solomon Islands,Bulgaria,2,10,1
+2026-03-27,2026,Somalia,Mauritius,0,0,1
+2026-03-27,2026,South Africa,Panama,1,1,0
+2026-03-27,2026,Spain,Serbia,3,0,0
+2026-03-27,2026,Switzerland,Germany,3,4,0
+2026-03-27,2026,São Tomé and Príncipe,Ethiopia,0,3,1
+2026-03-27,2026,Uzbekistan,Gabon,3,1,0
+2026-03-27,2026,Venezuela,Trinidad and Tobago,4,1,1
+2026-03-28,2026,American Samoa,Guam,0,6,1
+2026-03-28,2026,Botswana,Zimbabwe,0,3,0
+2026-03-28,2026,Burkina Faso,Guinea-Bissau,5,0,0
+2026-03-28,2026,Canada,Iceland,2,2,0
+2026-03-28,2026,Haiti,Tunisia,0,1,1
+2026-03-28,2026,Hungary,Slovenia,1,0,0
+2026-03-28,2026,Ivory Coast,South Korea,4,0,1
+2026-03-28,2026,Kyrgyzstan,Madagascar,2,5,1
+2026-03-28,2026,Mexico,Portugal,0,0,0
+2026-03-28,2026,Namibia,Comoros,0,0,1
+2026-03-28,2026,Puerto Rico,United States Virgin Islands,2,0,0
+2026-03-28,2026,San Marino,Faroe Islands,1,2,0
+2026-03-28,2026,Scotland,Japan,0,1,0
+2026-03-28,2026,Senegal,Peru,2,0,1
+2026-03-28,2026,United States,Belgium,2,5,0
+2026-03-29,2026,Armenia,Belarus,1,2,0
+2026-03-29,2026,Aruba,Liechtenstein,4,1,1
+2026-03-29,2026,Barbados,Saint Vincent and the Grenadines,2,3,1
+2026-03-29,2026,Bonaire,Saint Martin,0,3,0
+2026-03-29,2026,British Virgin Islands,Anguilla,4,0,1
+2026-03-29,2026,Cayman Islands,Bahamas,1,0,0
+2026-03-29,2026,Colombia,France,1,3,1
+2026-03-29,2026,Dominican Republic,Cuba,1,1,0
+2026-03-29,2026,Lesotho,Seychelles,2,1,1
+2026-03-29,2026,Lithuania,Georgia,0,2,0
+2026-03-29,2026,Macau,Tanzania,0,6,1
+2026-03-29,2026,Martinique,El Salvador,0,1,1
+2026-03-29,2026,South Sudan,Djibouti,0,1,0
+2026-03-30,2026,Azerbaijan,Sierra Leone,1,1,0
+2026-03-30,2026,Cape Verde,Finland,1,1,1
+2026-03-30,2026,Cyprus,Moldova,3,2,0
+2026-03-30,2026,Dominica,Sint Maarten,0,0,1
+2026-03-30,2026,Gabon,Trinidad and Tobago,2,2,1
+2026-03-30,2026,Germany,Ghana,2,1,0
+2026-03-30,2026,Grenada,Kenya,0,3,1
+2026-03-30,2026,Guyana,Belize,3,1,1
+2026-03-30,2026,Indonesia,Bulgaria,0,1,0
+2026-03-30,2026,New Zealand,Chile,4,1,0
+2026-03-30,2026,Rwanda,Estonia,2,0,0
+2026-03-30,2026,Saint Kitts and Nevis,Solomon Islands,4,2,1
+2026-03-30,2026,Uzbekistan,Venezuela,0,0,0
+2026-03-31,2026,Algeria,Uruguay,0,0,1
+2026-03-31,2026,Argentina,Zambia,5,0,0
+2026-03-31,2026,Australia,Curaçao,5,1,0
+2026-03-31,2026,Austria,South Korea,1,0,0
+2026-03-31,2026,Benin,Guinea,1,0,1
+2026-03-31,2026,Bosnia and Herzegovina,Italy,1,1,0
+2026-03-31,2026,Botswana,Malawi,1,0,0
+2026-03-31,2026,Brazil,Croatia,3,1,1
+2026-03-31,2026,Burkina Faso,Guinea-Bissau,1,1,0
+2026-03-31,2026,Burundi,Chad,4,0,0
+2026-03-31,2026,Cameroon,China,2,0,1
+2026-03-31,2026,Canada,Tunisia,0,0,0
+2026-03-31,2026,Costa Rica,Iran,0,5,1
+2026-03-31,2026,Czech Republic,Denmark,2,2,0
+2026-03-31,2026,DR Congo,Jamaica,1,0,1
+2026-03-31,2026,England,Japan,0,1,0
+2026-03-31,2026,Equatorial Guinea,Madagascar,1,1,1
+2026-03-31,2026,Eswatini,Eritrea,1,2,0
+2026-03-31,2026,Ethiopia,São Tomé and Príncipe,1,0,0
+2026-03-31,2026,Haiti,Iceland,1,1,1
+2026-03-31,2026,Hungary,Greece,0,0,0
+2026-03-31,2026,Iraq,Bolivia,2,1,1
+2026-03-31,2026,Ivory Coast,Scotland,1,0,1
+2026-03-31,2026,Jordan,Nigeria,2,2,1
+2026-03-31,2026,Kazakhstan,Comoros,1,0,0
+2026-03-31,2026,Kosovo,Turkey,0,1,0
+2026-03-31,2026,Liberia,Libya,2,2,1
+2026-03-31,2026,Mauritius,Somalia,0,0,0
+2026-03-31,2026,Mexico,Belgium,1,1,1
+2026-03-31,2026,Montenegro,Slovenia,2,3,0
+2026-03-31,2026,Morocco,Paraguay,2,1,1
+2026-03-31,2026,Netherlands,Ecuador,1,1,0
+2026-03-31,2026,Niger,Togo,0,1,1
+2026-03-31,2026,Norway,Switzerland,0,0,0
+2026-03-31,2026,Peru,Honduras,2,2,1
+2026-03-31,2026,Republic of Ireland,North Macedonia,0,0,0
+2026-03-31,2026,Russia,Mali,0,0,0
+2026-03-31,2026,San Marino,Andorra,0,0,0
+2026-03-31,2026,Senegal,Gambia,3,1,0
+2026-03-31,2026,Serbia,Saudi Arabia,2,1,0
+2026-03-31,2026,Slovakia,Romania,2,0,0
+2026-03-31,2026,South Africa,Panama,1,2,0
+2026-03-31,2026,Spain,Egypt,0,0,0
+2026-03-31,2026,Sweden,Poland,3,2,0
+2026-03-31,2026,Ukraine,Albania,1,0,1
+2026-03-31,2026,United States,Portugal,0,2,0
+2026-03-31,2026,Wales,Northern Ireland,1,1,0
+2026-05-16,2026,Republic of Ireland,Grenada,5,0,1
+2026-05-22,2026,Mexico,Ghana,2,0,0
+2026-05-26,2026,Morocco,Burundi,5,0,0
+2026-05-26,2026,Nigeria,Zimbabwe,2,0,1
+2026-05-27,2026,India,Jamaica,0,2,1
+2026-05-28,2026,Egypt,Russia,1,0,0
+2026-05-28,2026,Republic of Ireland,Qatar,1,0,0
+2026-05-29,2026,Andorra,Iraq,0,1,1
+2026-05-29,2026,Bosnia and Herzegovina,North Macedonia,0,0,0
+2026-05-29,2026,Iran,Gambia,3,1,1
+2026-05-29,2026,South Africa,Nicaragua,0,0,0
+2026-05-30,2026,Ecuador,Saudi Arabia,2,1,1
+2026-05-30,2026,Mexico,Australia,1,0,1
+2026-05-30,2026,Nigeria,Jamaica,3,0,1
+2026-05-30,2026,Scotland,Curaçao,4,1,0
+2026-05-30,2026,South Korea,Trinidad and Tobago,5,0,1
+2026-05-30,2026,Zimbabwe,India,1,0,1
+2026-05-31,2026,Brazil,Panama,6,2,0
+2026-05-31,2026,Cape Verde,Serbia,3,0,1
+2026-05-31,2026,Czech Republic,Kosovo,2,1,0
+2026-05-31,2026,Germany,Finland,4,0,0
+2026-05-31,2026,Japan,Iceland,1,0,0
+2026-05-31,2026,Poland,Ukraine,0,2,0
+2026-05-31,2026,Singapore,Mongolia,4,0,0
+2026-05-31,2026,Switzerland,Jordan,4,1,0
+2026-05-31,2026,United States,Senegal,3,2,0
+2026-06-01,2026,Austria,Tunisia,1,0,0
+2026-06-01,2026,Bulgaria,Montenegro,0,1,0
+2026-06-01,2026,Canada,Uzbekistan,2,0,0
+2026-06-01,2026,Colombia,Costa Rica,3,1,0
+2026-06-01,2026,Maldives,Afghanistan,0,1,0
+2026-06-01,2026,Norway,Sweden,3,1,0
+2026-06-01,2026,Slovakia,Malta,2,1,0
+2026-06-01,2026,Turkey,North Macedonia,4,0,0
+2026-06-02,2026,Croatia,Belgium,0,2,0
+2026-06-02,2026,Georgia,Romania,1,1,0
+2026-06-02,2026,Haiti,New Zealand,4,0,1
+2026-06-02,2026,Morocco,Madagascar,4,0,0
+2026-06-02,2026,Padania,Raetia,4,1,0
+2026-06-02,2026,Rouet-Provence,Canton Ticino,0,1,1
+2026-06-02,2026,Wales,Ghana,1,1,0
+2026-06-03,2026,Albania,Israel,0,1,0
+2026-06-03,2026,Canton Ticino,Northern Cyprus,1,5,1
+2026-06-03,2026,DR Congo,Denmark,0,0,1
+2026-06-03,2026,Gibraltar,British Virgin Islands,4,0,0
+2026-06-03,2026,Luxembourg,Italy,0,1,0
+2026-06-03,2026,Netherlands,Algeria,0,1,0
+2026-06-03,2026,Padania,Greenland,3,1,0
+2026-06-03,2026,Panama,Dominican Republic,4,2,0
+2026-06-03,2026,Philippines,Guam,5,1,0
+2026-06-03,2026,Poland,Nigeria,2,2,0
+2026-06-03,2026,South Korea,El Salvador,1,0,1
+2026-06-04,2026,Andorra,Liechtenstein,2,0,0
+2026-06-04,2026,Cambodia,Bhutan,4,0,0
+2026-06-04,2026,France,Ivory Coast,1,2,0
+2026-06-04,2026,Guatemala,Czech Republic,1,3,1
+2026-06-04,2026,Iran,Mali,2,0,1
+2026-06-04,2026,Lesotho,Kenya,1,1,1
+2026-06-04,2026,Maldives,Pakistan,0,3,0
+2026-06-04,2026,Mexico,Serbia,5,1,0
+2026-06-04,2026,Northern Ireland,Guinea,1,0,1
+2026-06-04,2026,Raetia,Greenland,1,4,1
+2026-06-04,2026,Rouet-Provence,Northern Cyprus,0,4,1
+2026-06-04,2026,Slovenia,Cyprus,1,1,0
+2026-06-04,2026,Spain,Iraq,1,1,0
+2026-06-04,2026,Sweden,Greece,2,2,0
+2026-06-05,2026,Angola,Mauritania,1,1,1
+2026-06-05,2026,Azerbaijan,Malta,0,2,1
+2026-06-05,2026,Belarus,Syria,4,1,0
+2026-06-05,2026,Benin,Niger,1,1,1
+2026-06-05,2026,Canada,Republic of Ireland,1,1,0
+2026-06-05,2026,Central African Republic,Togo,1,1,1
+2026-06-05,2026,Georgia,Bahrain,2,0,0
+2026-06-05,2026,Haiti,Peru,1,2,1
+2026-06-05,2026,Hong Kong,Mongolia,2,0,0
+2026-06-05,2026,Hungary,Finland,2,1,0
+2026-06-05,2026,Indonesia,Oman,3,0,0
+2026-06-05,2026,Moldova,Bulgaria,2,2,0
+2026-06-05,2026,Paraguay,Nicaragua,4,0,0
+2026-06-05,2026,Puerto Rico,Saudi Arabia,0,3,1
+2026-06-05,2026,Russia,Burkina Faso,3,0,0
+2026-06-05,2026,San Marino,Bangladesh,1,2,0
+2026-06-05,2026,Singapore,China,1,2,0
+2026-06-05,2026,Slovakia,Montenegro,2,2,0
+2026-06-05,2026,Tajikistan,India,3,1,0
+2026-06-05,2026,Thailand,Kuwait,2,2,0
+2026-06-06,2026,Albania,Luxembourg,0,1,0
+2026-06-06,2026,Argentina,Honduras,2,0,1
+2026-06-06,2026,Armenia,Kazakhstan,1,1,0
+2026-06-06,2026,Australia,Switzerland,1,1,1
+2026-06-06,2026,Belgium,Tunisia,5,0,0
+2026-06-06,2026,Bermuda,Cape Verde,0,3,1
+2026-06-06,2026,Bolivia,Scotland,0,4,1
+2026-06-06,2026,Brazil,Egypt,2,1,1
+2026-06-06,2026,British Virgin Islands,Bonaire,2,0,1
+2026-06-06,2026,Curaçao,Aruba,4,0,0
+2026-06-06,2026,England,New Zealand,1,0,1
+2026-06-06,2026,Estonia,Faroe Islands,1,0,0
+2026-06-06,2026,Ethiopia,Malawi,1,0,0
+2026-06-06,2026,Gibraltar,Cayman Islands,4,1,0
+2026-06-06,2026,Greenland,Canton Ticino,3,2,1
+2026-06-06,2026,Jamaica,South Africa,1,1,1
+2026-06-06,2026,Kyrgyzstan,Palestine,0,0,0
+2026-06-06,2026,Lithuania,Latvia,1,1,0
+2026-06-06,2026,Myanmar,Guam,6,1,1
+2026-06-06,2026,Padania,Northern Cyprus,1,6,0
+2026-06-06,2026,Panama,Bosnia and Herzegovina,1,1,1
+2026-06-06,2026,Portugal,Chile,2,1,0
+2026-06-06,2026,Qatar,El Salvador,0,0,1
+2026-06-06,2026,Raetia,Rouet-Provence,3,3,1
+2026-06-06,2026,Romania,Wales,2,1,0
+2026-06-06,2026,Sierra Leone,Liberia,1,0,0
+2026-06-06,2026,United States,Germany,1,2,0
+2026-06-06,2026,Vanuatu,Fiji,2,1,0
+2026-06-06,2026,Venezuela,Turkey,1,2,1
+2026-06-07,2026,Afghanistan,Pakistan,0,2,1
+2026-06-07,2026,Croatia,Slovenia,2,1,0
+2026-06-07,2026,Denmark,Ukraine,2,1,0
+2026-06-07,2026,Ecuador,Guatemala,3,0,1
+2026-06-07,2026,Greece,Italy,0,1,0
+2026-06-07,2026,Jordan,Colombia,0,2,1
+2026-06-07,2026,Kosovo,Andorra,3,0,0
+2026-06-07,2026,Liechtenstein,Cyprus,0,2,0
+2026-06-07,2026,Morocco,Norway,1,1,1
+2026-06-08,2026,France,Northern Ireland,3,1,0
+2026-06-08,2026,Mauritania,Niger,1,0,1
+2026-06-08,2026,Netherlands,Uzbekistan,2,1,1
+2026-06-08,2026,Peru,Spain,1,3,1
+2026-06-09,2026,Angola,Central African Republic,3,0,1
+2026-06-09,2026,Argentina,Iceland,3,0,1
+2026-06-09,2026,Armenia,Moldova,1,1,0
+2026-06-09,2026,Azerbaijan,San Marino,2,1,1
+2026-06-09,2026,Belarus,Burkina Faso,2,2,0
+2026-06-09,2026,Cambodia,Hong Kong,2,0,0
+2026-06-09,2026,China,Thailand,0,0,0
+2026-06-09,2026,DR Congo,Chile,1,2,1
+2026-06-09,2026,Equatorial Guinea,Comoros,0,1,1
+2026-06-09,2026,Estonia,Lithuania,1,0,0
+2026-06-09,2026,Ethiopia,Malawi,1,1,0
+2026-06-09,2026,Hungary,Kazakhstan,3,1,0
+2026-06-09,2026,Indonesia,Mozambique,1,0,0
+2026-06-09,2026,Iraq,Venezuela,0,2,1
+2026-06-09,2026,Kyrgyzstan,Palestine,0,0,0
+2026-06-09,2026,Latvia,Faroe Islands,0,1,0
+2026-06-09,2026,Liberia,Sierra Leone,3,1,0
+2026-06-09,2026,Philippines,Myanmar,5,1,0
+2026-06-09,2026,Russia,Trinidad and Tobago,3,0,0
+2026-06-09,2026,Saudi Arabia,Senegal,0,0,1
+2026-06-09,2026,Tajikistan,India,1,1,0
+2026-06-09,2026,Togo,Benin,5,1,0
+2026-06-10,2026,Afghanistan,Pakistan,0,2,1
+2026-06-10,2026,Bolivia,Algeria,0,4,1
+2026-06-10,2026,England,Costa Rica,3,0,1
+2026-06-10,2026,Portugal,Nigeria,2,1,0
+2026-06-11,2026,Mexico,South Africa,2,0,0
+2026-06-11,2026,South Korea,Czech Republic,2,1,1
+2026-06-12,2026,Canada,Bosnia and Herzegovina,1,1,0
+2026-06-12,2026,United States,Paraguay,4,1,0
+2026-06-13,2026,Australia,Turkey,2,0,1
+2026-06-13,2026,Brazil,Morocco,1,1,1
+2026-06-13,2026,Haiti,Scotland,0,1,1
+2026-06-13,2026,Qatar,Switzerland,1,1,1
+2026-06-14,2026,Germany,Curaçao,7,1,1
+2026-06-14,2026,Ivory Coast,Ecuador,1,0,1
+2026-06-14,2026,Netherlands,Japan,2,2,1
+2026-06-14,2026,Sweden,Tunisia,5,1,1
+2026-06-15,2026,Belgium,Egypt,1,1,1
+2026-06-15,2026,Iran,New Zealand,2,2,1
+2026-06-15,2026,Saudi Arabia,Uruguay,1,1,1
+2026-06-15,2026,Spain,Cape Verde,0,0,1
+2026-06-16,2026,Argentina,Algeria,3,0,1
+2026-06-16,2026,Austria,Jordan,3,1,1
+2026-06-16,2026,France,Senegal,3,1,1
+2026-06-16,2026,Iraq,Norway,1,4,1
+2026-06-17,2026,England,Croatia,4,2,1
+2026-06-17,2026,Ghana,Panama,1,0,1
+2026-06-17,2026,Portugal,DR Congo,1,1,1
+2026-06-17,2026,Uzbekistan,Colombia,1,3,1
+2026-06-18,2026,Canada,Qatar,6,0,0
+2026-06-18,2026,Czech Republic,South Africa,1,1,1
+2026-06-18,2026,Mexico,South Korea,1,0,0
+2026-06-18,2026,Switzerland,Bosnia and Herzegovina,4,1,1
+2026-06-19,2026,Brazil,Haiti,3,0,1
+2026-06-19,2026,Scotland,Morocco,0,1,1
+2026-06-19,2026,Turkey,Paraguay,0,1,1
+2026-06-19,2026,United States,Australia,2,0,0
+2026-06-20,2026,Ecuador,Curaçao,0,0,1
+2026-06-20,2026,Germany,Ivory Coast,2,1,1
+2026-06-20,2026,Netherlands,Sweden,5,1,1
+2026-06-20,2026,Tunisia,Japan,0,4,1
+2026-06-21,2026,Belgium,Iran,0,0,1
+2026-06-21,2026,New Zealand,Egypt,1,3,1
+2026-06-21,2026,Spain,Saudi Arabia,4,0,1
+2026-06-21,2026,Uruguay,Cape Verde,2,2,1
+2026-06-22,2026,Argentina,Austria,2,0,1
+2026-06-22,2026,France,Iraq,3,0,1
+2026-06-22,2026,Jordan,Algeria,1,2,1
+2026-06-22,2026,Norway,Senegal,3,2,1
+2026-06-23,2026,Colombia,DR Congo,1,0,1
+2026-06-23,2026,England,Ghana,0,0,1
+2026-06-23,2026,Panama,Croatia,0,1,1
+2026-06-23,2026,Portugal,Uzbekistan,5,0,1
+2026-06-24,2026,Bosnia and Herzegovina,Qatar,3,1,1
+2026-06-24,2026,Canada,Switzerland,1,2,0
+2026-06-24,2026,Mexico,Czech Republic,3,0,0
+2026-06-24,2026,Morocco,Haiti,4,2,1
+2026-06-24,2026,Scotland,Brazil,0,3,1
+2026-06-24,2026,South Africa,South Korea,1,0,1
+2026-06-25,2026,Curaçao,Ivory Coast,0,2,1
+2026-06-25,2026,Ecuador,Germany,2,1,1
+2026-06-25,2026,Japan,Sweden,1,1,1
+2026-06-25,2026,Paraguay,Australia,0,0,1
+2026-06-25,2026,Tunisia,Netherlands,1,3,1
+2026-06-25,2026,United States,Turkey,2,3,0
+2026-06-26,2026,Cape Verde,Saudi Arabia,0,0,1
+2026-06-26,2026,Egypt,Iran,1,1,1
+2026-06-26,2026,New Zealand,Belgium,1,5,1
+2026-06-26,2026,Norway,France,1,4,1
+2026-06-26,2026,Senegal,Iraq,5,0,1
+2026-06-26,2026,Uruguay,Spain,0,1,1
+2026-06-27,2026,Algeria,Austria,3,3,1
+2026-06-27,2026,Colombia,Portugal,0,0,1
+2026-06-27,2026,Croatia,Ghana,2,1,1
+2026-06-27,2026,DR Congo,Uzbekistan,3,1,1
+2026-06-27,2026,Jordan,Argentina,1,3,1
+2026-06-27,2026,Panama,England,0,2,1
+2026-06-28,2026,South Africa,Canada,0,1,1
+2026-06-29,2026,Brazil,Japan,2,1,1
+2026-06-29,2026,Germany,Paraguay,1,1,1
+2026-06-29,2026,Netherlands,Morocco,1,1,1
+2026-06-30,2026,France,Sweden,3,0,1
+2026-06-30,2026,Ivory Coast,Norway,1,2,1
+2026-06-30,2026,Mexico,Ecuador,2,0,0
+2026-07-01,2026,Belgium,Senegal,3,2,1
+2026-07-01,2026,England,DR Congo,2,1,1
+2026-07-01,2026,United States,Bosnia and Herzegovina,2,0,0
+2026-07-02,2026,Portugal,Croatia,2,1,1
+2026-07-02,2026,Spain,Austria,3,0,1
+2026-07-02,2026,Switzerland,Algeria,2,0,1
+2026-07-03,2026,Argentina,Cape Verde,3,2,1
+2026-07-03,2026,Australia,Egypt,1,1,1
+2026-07-03,2026,Colombia,Ghana,1,0,1
+2026-07-04,2026,Canada,Morocco,0,3,1
+2026-07-04,2026,Paraguay,France,0,1,1
+2026-07-05,2026,Brazil,Norway,1,2,1
+2026-07-05,2026,Mexico,England,2,3,0
+2026-07-06,2026,Portugal,Spain,0,1,1
+2026-07-06,2026,United States,Belgium,1,4,0
+2026-07-07,2026,Argentina,Egypt,3,2,1
+2026-07-07,2026,Switzerland,Colombia,0,0,1
+2026-07-09,2026,France,Morocco,2,0,1
+2026-07-10,2026,Spain,Belgium,2,1,1
+2026-07-11,2026,Argentina,Switzerland,3,1,1
+2026-07-11,2026,Norway,England,1,2,1
+2026-07-14,2026,France,Spain,0,2,1
+2026-07-15,2026,England,Argentina,1,2,1
+2026-07-18,2026,France,England,4,6,1
+2026-07-18,2026,Vietnam,Myanmar,4,0,0
+2026-07-19,2026,Spain,Argentina,1,0,1
+2026-07-24,2026,Cambodia,Singapore,1,2,0
+2026-07-24,2026,Timor-Leste,Vietnam,0,7,1
+2026-07-25,2026,Laos,Thailand,0,5,0
+2026-07-25,2026,Myanmar,Malaysia,1,2,0
+2026-07-27,2026,Indonesia,Cambodia,5,1,0
+2026-07-27,2026,Singapore,Timor-Leste,2,0,0
+2026-07-28,2026,Malaysia,Laos,4,0,0
+2026-07-28,2026,Philippines,Myanmar,1,4,0
+2026-07-31,2026,Timor-Leste,Indonesia,0,3,1
+2026-07-31,2026,Vietnam,Singapore,0,0,0
+2026-08-01,2026,Laos,Philippines,1,4,0
+2026-08-01,2026,Thailand,Malaysia,2,0,0
+2026-08-03,2026,Cambodia,Timor-Leste,3,0,0
+2026-08-03,2026,Indonesia,Vietnam,0,3,0
+2026-08-04,2026,Myanmar,Laos,7,2,0
+2026-08-04,2026,Philippines,Thailand,0,1,0
+2026-08-07,2026,Singapore,Indonesia,1,1,0
+2026-08-07,2026,Vietnam,Cambodia,3,1,0
+2026-08-08,2026,Malaysia,Philippines,1,0,0
+2026-08-08,2026,Thailand,Myanmar,2,0,0
+2026-08-15,2026,Singapore,Thailand,1,3,0
+2026-08-16,2026,Malaysia,Vietnam,0,2,0
+2026-08-18,2026,Thailand,Singapore,1,2,0
+2026-08-19,2026,Vietnam,Malaysia,2,0,0
+2026-08-22,2026,Thailand,Vietnam,0,2,0
+2026-08-26,2026,Vietnam,Thailand,2,2,0
+2026-09-18,2026,Fiji,Solomon Islands,3,3,0
+2026-09-18,2026,Papua New Guinea,Vanuatu,2,1,1
+2026-09-18,2026,Vietnam,Myanmar,4,0,0
+2026-09-21,2026,Dominica,Anguilla,1,0,0
+2026-09-21,2026,Fiji,Vanuatu,0,1,0
+2026-09-21,2026,New Caledonia,Solomon Islands,0,2,1
+2026-09-23,2026,Antigua and Barbuda,Aruba,0,1,0
+2026-09-23,2026,Azerbaijan,Tajikistan,1,0,0
+2026-09-23,2026,Bahamas,Saint Martin,0,8,1
+2026-09-23,2026,Gibraltar,São Tomé and Príncipe,0,0,0
+2026-09-23,2026,Iraq,Oman,1,1,1
+2026-09-23,2026,Saudi Arabia,Kuwait,1,0,0
+2026-09-23,2026,Turks and Caicos Islands,Montserrat,0,2,0
+2026-09-24,2026,Andorra,Malta,1,2,0
+2026-09-24,2026,Austria,Israel,3,1,0
+2026-09-24,2026,Cameroon,Comoros,3,1,0
+2026-09-24,2026,China,Maldives,3,0,0
+2026-09-24,2026,Costa Rica,Curaçao,3,4,0
+2026-09-24,2026,DR Congo,Equatorial Guinea,2,0,0
+2026-09-24,2026,Dominica,Cayman Islands,0,0,0
+2026-09-24,2026,Dominican Republic,Nicaragua,3,2,0
+2026-09-24,2026,Haiti,Trinidad and Tobago,3,2,1
+2026-09-24,2026,Ivory Coast,Ghana,2,0,0
+2026-09-24,2026,Kosovo,Republic of Ireland,1,0,0
+2026-09-24,2026,Laos,Brunei,3,1,1
+2026-09-24,2026,Libya,Botswana,2,2,0
+2026-09-24,2026,Liechtenstein,Lithuania,0,2,0
+2026-09-24,2026,Mauritania,Central African Republic,3,1,1
+2026-09-24,2026,Myanmar,Timor-Leste,2,0,1
+2026-09-24,2026,Namibia,Congo,1,0,1
+2026-09-24,2026,Netherlands,Germany,1,1,0
+2026-09-24,2026,Norway,Denmark,3,2,0
+2026-09-24,2026,Palestine,New Zealand,2,2,1
+2026-09-24,2026,Papua New Guinea,New Caledonia,1,2,1
+2026-09-24,2026,Portugal,Wales,1,0,0
+2026-09-24,2026,Puerto Rico,Guyana,0,1,1
+2026-09-24,2026,Qatar,Bahrain,2,0,1
+2026-09-24,2026,Serbia,Greece,1,2,0
+2026-09-24,2026,Sierra Leone,Zimbabwe,2,3,1
+2026-09-24,2026,Solomon Islands,Vanuatu,3,3,1
+2026-09-24,2026,South Korea,Ecuador,3,0,0
+2026-09-24,2026,Tunisia,Uganda,1,1,0
+2026-09-24,2026,United Arab Emirates,Yemen,4,0,1
+2026-09-24,2026,Uzbekistan,Iran,3,1,0
+2026-09-25,2026,Algeria,Zambia,3,1,0
+2026-09-25,2026,Armenia,Latvia,2,0,0
+2026-09-25,2026,Australia,Brazil,1,1,0
+2026-09-25,2026,Bangladesh,Malaysia,0,3,1
+2026-09-25,2026,Bermuda,Guadeloupe,1,2,1
+2026-09-25,2026,Burkina Faso,Benin,1,1,0
+2026-09-25,2026,Egypt,Angola,0,0,0
+2026-09-25,2026,El Salvador,Martinique,3,1,0
+2026-09-25,2026,Gambia,Somalia,2,1,0
+2026-09-25,2026,Georgia,Northern Ireland,0,1,0
+2026-09-25,2026,Grenada,Cuba,0,3,1
+2026-09-25,2026,Honduras,Suriname,2,3,0
+2026-09-25,2026,Hungary,Ukraine,0,1,0
+2026-09-25,2026,India,Panama,1,1,0
+2026-09-25,2026,Indonesia,Singapore,2,0,0
+2026-09-25,2026,Italy,Belgium,0,2,0
+2026-09-25,2026,Jamaica,Guatemala,3,2,0
+2026-09-25,2026,Malawi,South Sudan,2,1,0
+2026-09-25,2026,Mali,Cape Verde,3,1,0
+2026-09-25,2026,Montenegro,Cyprus,2,1,0
+2026-09-25,2026,Morocco,Gabon,2,0,0
+2026-09-25,2026,Mozambique,Senegal,1,1,0
+2026-09-25,2026,Niger,Lesotho,2,1,1
+2026-09-25,2026,Nigeria,Madagascar,2,1,0
+2026-09-25,2026,Poland,Bosnia and Herzegovina,0,0,0
+2026-09-25,2026,Rwanda,Liberia,3,1,0
+2026-09-25,2026,Saint Kitts and Nevis,Bonaire,2,1,0
+2026-09-25,2026,Saint Lucia,Barbados,0,2,0
+2026-09-25,2026,Sudan,Ethiopia,1,0,1
+2026-09-25,2026,Sweden,Romania,2,1,0
+2026-09-25,2026,Tanzania,Guinea-Bissau,0,2,0
+2026-09-25,2026,Togo,Burundi,1,0,0
+2026-09-25,2026,Turkey,France,0,1,0
+2026-09-26,2026,Albania,Belarus,2,0,0
+2026-09-26,2026,Antigua and Barbuda,Anguilla,5,0,0
+2026-09-26,2026,Belize,Sint Maarten,1,0,0
+2026-09-26,2026,Bulgaria,Luxembourg,1,2,0
+2026-09-26,2026,Canada,Chile,1,0,0
+2026-09-26,2026,Colombia,Mexico,1,1,1
+2026-09-26,2026,Cook Islands,Tahiti,1,3,0
+2026-09-26,2026,Czech Republic,Croatia,1,2,0
+2026-09-26,2026,England,Spain,2,3,0
+2026-09-26,2026,Faroe Islands,Kazakhstan,1,1,0
+2026-09-26,2026,Iceland,Estonia,1,1,0
+2026-09-26,2026,Kenya,Eritrea,1,1,0
+2026-09-26,2026,Kuwait,Iraq,2,3,1
+2026-09-26,2026,Montserrat,British Virgin Islands,3,0,1
+2026-09-26,2026,North Macedonia,Switzerland,0,3,0
+2026-09-26,2026,Pakistan,Thailand,0,4,1
+2026-09-26,2026,Saint Vincent and the Grenadines,French Guiana,2,1,1
+2026-09-26,2026,San Marino,Finland,0,7,0
+2026-09-26,2026,Saudi Arabia,Oman,3,0,0
+2026-09-26,2026,Slovakia,Moldova,2,0,0
+2026-09-26,2026,Slovenia,Scotland,0,0,0
+2026-09-26,2026,South Africa,Guinea,2,1,0
+2026-09-26,2026,United States,Peru,4,1,0
+2026-09-26,2026,United States Virgin Islands,Saint Martin,2,0,0
+2026-09-26,2026,Vietnam,Philippines,1,0,1
+2026-09-27,2026,Austria,Kosovo,3,1,0
+2026-09-27,2026,Bahrain,United Arab Emirates,0,3,1
+2026-09-27,2026,Bolivia,Paraguay,0,2,1
+2026-09-27,2026,Cambodia,Myanmar,1,0,1
+2026-09-27,2026,China,New Zealand,0,3,0
+2026-09-27,2026,Curaçao,Nicaragua,6,1,0
+2026-09-27,2026,Denmark,Wales,2,0,0
+2026-09-27,2026,Dominica,Puerto Rico,0,2,0
+2026-09-27,2026,Fiji,Papua New Guinea,2,0,0
+2026-09-27,2026,Germany,Greece,0,1,0
+2026-09-27,2026,Gibraltar,Andorra,0,0,0
+2026-09-27,2026,Guyana,Cayman Islands,2,0,1
+2026-09-27,2026,Haiti,Costa Rica,2,0,1
+2026-09-27,2026,Hong Kong,Laos,4,0,0
+2026-09-27,2026,Israel,Republic of Ireland,0,3,1
+2026-09-27,2026,Jordan,Syria,1,1,0
+2026-09-27,2026,Lithuania,Azerbaijan,1,1,0
+2026-09-27,2026,Malta,Liechtenstein,2,0,0
+2026-09-27,2026,Norway,Portugal,1,2,0
+2026-09-27,2026,Serbia,Netherlands,1,2,0
+2026-09-27,2026,Seychelles,Sri Lanka,0,3,0
+2026-09-27,2026,Trinidad and Tobago,Dominican Republic,1,2,0
+2026-09-27,2026,Vanuatu,New Caledonia,4,1,1
+2026-09-27,2026,Yemen,Qatar,0,1,1
+2026-09-28,2026,Armenia,Montenegro,2,3,0
+2026-09-28,2026,Belgium,France,0,1,0
+2026-09-28,2026,Central African Republic,Burkina Faso,0,1,1
+2026-09-28,2026,Cuba,Bonaire,2,0,1
+2026-09-28,2026,Equatorial Guinea,Sierra Leone,1,0,1
+2026-09-28,2026,Georgia,Ukraine,0,0,0
+2026-09-28,2026,Guadeloupe,Barbados,2,2,1
+2026-09-28,2026,Guatemala,El Salvador,6,0,0
+2026-09-28,2026,Indonesia,Malaysia,0,0,0
+2026-09-28,2026,Jamaica,Honduras,0,1,0
+2026-09-28,2026,Japan,Venezuela,2,1,0
+2026-09-28,2026,Kyrgyzstan,Maldives,5,0,0
+2026-09-28,2026,Latvia,Cyprus,0,0,0
+2026-09-28,2026,Northern Ireland,Hungary,0,0,0
+2026-09-28,2026,Palestine,Tajikistan,4,2,1
+2026-09-28,2026,Romania,Bosnia and Herzegovina,2,4,0
+2026-09-28,2026,Saint Kitts and Nevis,Grenada,3,0,0
+2026-09-28,2026,Saint Lucia,Bermuda,5,2,0
+2026-09-28,2026,Singapore,Bangladesh,1,0,1
+2026-09-28,2026,South Korea,Uruguay,1,4,0
+2026-09-28,2026,Suriname,Martinique,2,1,0
+2026-09-28,2026,Sweden,Poland,3,1,0
+2026-09-28,2026,Tunisia,Botswana,2,2,0
+2026-09-28,2026,Turkey,Italy,1,4,0
+2026-09-28,2026,Zimbabwe,DR Congo,1,2,0
+2026-09-29,2026,Anguilla,Aruba,0,2,1
+2026-09-29,2026,Australia,Brazil,2,4,0
+2026-09-29,2026,Belize,Saint Vincent and the Grenadines,0,1,0
+2026-09-29,2026,Benin,Mauritania,2,1,1
+2026-09-29,2026,Bulgaria,Estonia,0,0,0
+2026-09-29,2026,Burundi,Algeria,2,2,0
+2026-09-29,2026,Cape Verde,Rwanda,1,2,0
+2026-09-29,2026,Comoros,Namibia,1,0,0
+2026-09-29,2026,Congo,Cameroon,1,1,0
+2026-09-29,2026,Czech Republic,England,0,2,0
+2026-09-29,2026,Ethiopia,Senegal,0,1,0
+2026-09-29,2026,Finland,Belarus,0,0,0
+2026-09-29,2026,French Guiana,Sint Maarten,1,0,1
+2026-09-29,2026,Gabon,Niger,2,0,0
+2026-09-29,2026,Ghana,Gambia,2,4,0
+2026-09-29,2026,Guinea-Bissau,Nigeria,3,0,1
+2026-09-29,2026,Lesotho,Morocco,0,2,1
+2026-09-29,2026,Liberia,Mali,0,1,0
+2026-09-29,2026,Luxembourg,Iceland,0,3,0
+2026-09-29,2026,Madagascar,Tanzania,1,1,0
+2026-09-29,2026,Mexico,Peru,1,1,1
+2026-09-29,2026,Moldova,Faroe Islands,1,1,0
+2026-09-29,2026,Mozambique,Sudan,4,1,0
+2026-09-29,2026,Oman,Kuwait,3,1,1
+2026-09-29,2026,Philippines,Pakistan,2,2,1
+2026-09-29,2026,Russia,Iran,2,0,0
+2026-09-29,2026,San Marino,Albania,0,3,0
+2026-09-29,2026,Saudi Arabia,Iraq,2,0,0
+2026-09-29,2026,Scotland,Switzerland,0,3,0
+2026-09-29,2026,Slovakia,Kazakhstan,2,1,0
+2026-09-29,2026,Slovenia,North Macedonia,2,0,0
+2026-09-29,2026,Somalia,Ivory Coast,0,2,1
+2026-09-29,2026,South Sudan,Egypt,0,5,0
+2026-09-29,2026,Spain,Croatia,4,1,0
+2026-09-29,2026,Thailand,Vietnam,2,0,1
+2026-09-29,2026,Turks and Caicos Islands,British Virgin Islands,3,0,0
+2026-09-29,2026,Uganda,Libya,1,0,0
+2026-09-29,2026,United States,Chile,4,2,0
+2026-09-29,2026,United States Virgin Islands,Bahamas,3,1,0
+2026-09-29,2026,Zambia,Togo,2,0,0
+2026-09-30,2026,Argentina,Bolivia,4,0,0
+2026-09-30,2026,Bahrain,Yemen,2,5,1
+2026-09-30,2026,Eritrea,South Africa,0,5,1
+2026-09-30,2026,Fiji,New Caledonia,2,1,0
+2026-09-30,2026,Hong Kong,Brunei,2,0,0
+2026-09-30,2026,Lithuania,Andorra,3,0,0
+2026-09-30,2026,Papua New Guinea,Solomon Islands,1,1,1
+2026-09-30,2026,Seychelles,Sri Lanka,0,2,0
+2026-09-30,2026,Timor-Leste,Cambodia,2,2,1
+2026-09-30,2026,United Arab Emirates,Qatar,1,1,1
+2026-10-01,2026,Antigua and Barbuda,Anguilla,3,0,0
+2026-10-01,2026,Argentina,Bolivia,4,0,0
+2026-10-01,2026,Azerbaijan,Liechtenstein,0,0,0
+2026-10-01,2026,British Virgin Islands,Montserrat,0,2,1
+2026-10-01,2026,Cook Islands,Tahiti,3,2,0
+2026-10-01,2026,Curaçao,Trinidad and Tobago,1,0,0
+2026-10-01,2026,Denmark,Portugal,2,4,0
+2026-10-01,2026,Dominica,Guyana,1,5,1
+2026-10-01,2026,Dominican Republic,Haiti,1,4,0
+2026-10-01,2026,Germany,Serbia,2,0,0
+2026-10-01,2026,Greece,Netherlands,2,2,0
+2026-10-01,2026,Guinea,Kenya,1,0,0
+2026-10-01,2026,Indonesia,Bangladesh,9,2,0
+2026-10-01,2026,Israel,Kosovo,0,0,1
+2026-10-01,2026,Japan,Ecuador,0,0,0
+2026-10-01,2026,Lebanon,Maldives,6,0,1
+2026-10-01,2026,Malaysia,Singapore,6,0,1
+2026-10-01,2026,Malta,Gibraltar,1,1,0
+2026-10-01,2026,Nicaragua,Costa Rica,0,3,0
+2026-10-01,2026,Panama,New Zealand,1,1,1
+2026-10-01,2026,Puerto Rico,Cayman Islands,3,0,0
+2026-10-01,2026,Republic of Ireland,Austria,2,2,0
+2026-10-01,2026,United States Virgin Islands,Saint Martin,0,5,0
+2026-10-01,2026,Uzbekistan,Syria,4,1,0
+2026-10-01,2026,Wales,Norway,2,1,0
+2026-10-02,2026,Barbados,Bermuda,4,1,0
+2026-10-02,2026,Belgium,Turkey,3,0,0
+2026-10-02,2026,Bonaire,Grenada,2,3,1
+2026-10-02,2026,Bosnia and Herzegovina,Sweden,1,1,0
+2026-10-02,2026,China,Palestine,0,5,0
+2026-10-02,2026,Colombia,Paraguay,0,1,1
+2026-10-02,2026,Cyprus,Armenia,2,0,0
+2026-10-02,2026,DR Congo,Uganda,0,2,1
+2026-10-02,2026,El Salvador,Jamaica,0,2,0
+2026-10-02,2026,Faroe Islands,Slovakia,1,1,0
+2026-10-02,2026,France,Italy,1,1,0
+2026-10-02,2026,Hungary,Georgia,1,0,0
+2026-10-02,2026,Kazakhstan,Moldova,1,2,0
+2026-10-02,2026,Latvia,Montenegro,1,2,0
+2026-10-02,2026,Martinique,Honduras,2,1,0
+2026-10-02,2026,Mauritius,Sri Lanka,3,0,0
+2026-10-02,2026,Poland,Romania,6,0,0
+2026-10-02,2026,Saint Kitts and Nevis,Cuba,3,3,1
+2026-10-02,2026,Saint Lucia,Guadeloupe,3,0,1
+2026-10-02,2026,South Korea,Venezuela,0,0,0
+2026-10-02,2026,Suriname,Guatemala,0,0,0
+2026-10-02,2026,Thailand,Philippines,1,2,1
+2026-10-02,2026,Ukraine,Northern Ireland,0,3,1
+2026-10-02,2026,Vietnam,Pakistan,4,2,1
+2026-10-03,2026,Argentina,Burkina Faso,7,0,0
+2026-10-03,2026,Belarus,San Marino,4,0,1
+2026-10-03,2026,Belize,French Guiana,0,2,0
+2026-10-03,2026,Canada,Peru,2,0,0
+2026-10-03,2026,Croatia,England,0,7,0
+2026-10-03,2026,Estonia,Luxembourg,1,0,0
+2026-10-03,2026,Fiji,Vanuatu,1,0,0
+2026-10-03,2026,Finland,Albania,2,1,0
+2026-10-03,2026,Hong Kong,Cambodia,2,0,0
+2026-10-03,2026,Iceland,Bulgaria,3,0,0
+2026-10-03,2026,India,Brazil,0,4,0
+2026-10-03,2026,Ivory Coast,Cameroon,0,1,0
+2026-10-03,2026,North Macedonia,Scotland,0,2,0
+2026-10-03,2026,Russia,Namibia,6,0,0
+2026-10-03,2026,Saudi Arabia,Qatar,0,0,0
+2026-10-03,2026,Sint Maarten,Saint Vincent and the Grenadines,2,4,1
+2026-10-03,2026,Spain,Czech Republic,3,1,0
+2026-10-03,2026,Switzerland,Slovenia,2,1,0
+2026-10-03,2026,United Arab Emirates,Oman,1,0,1
+2026-10-03,2026,United States,Mexico,3,0,0
+2026-10-04,2026,Aruba,Anguilla,3,2,1
+2026-10-04,2026,Azerbaijan,Lithuania,1,0,0
+2026-10-04,2026,Costa Rica,Haiti,2,0,0
+2026-10-04,2026,Egypt,South Africa,0,1,0
+2026-10-04,2026,Greece,Germany,0,0,0
+2026-10-04,2026,Guyana,Dominica,8,1,1
+2026-10-04,2026,Kosovo,Austria,1,1,0
+2026-10-04,2026,Kyrgyzstan,Lebanon,3,1,0
+2026-10-04,2026,Malta,Andorra,1,0,0
+2026-10-04,2026,Morocco,Mali,1,1,0
+2026-10-04,2026,Netherlands,Serbia,2,1,0
+2026-10-04,2026,Nicaragua,Dominican Republic,1,2,0
+2026-10-04,2026,Portugal,Norway,2,1,0
+2026-10-04,2026,Puerto Rico,Cayman Islands,1,0,0
+2026-10-04,2026,Republic of Ireland,Israel,1,1,1
+2026-10-04,2026,Senegal,Comoros,1,0,1
+2026-10-04,2026,Trinidad and Tobago,Curaçao,1,1,0
+2026-10-04,2026,Turks and Caicos Islands,British Virgin Islands,3,0,0
+2026-10-04,2026,Wales,Denmark,0,1,0
+2026-10-05,2026,Barbados,Bermuda,2,1,0
+2026-10-05,2026,Bosnia and Herzegovina,Poland,1,0,0
+2026-10-05,2026,Cuba,Saint Kitts and Nevis,2,2,1
+2026-10-05,2026,Cyprus,Latvia,2,1,0
+2026-10-05,2026,Ecuador,Panama,1,1,1
+2026-10-05,2026,France,Belgium,4,1,0
+2026-10-05,2026,Grenada,Bonaire,1,4,1
+2026-10-05,2026,Guadeloupe,Saint Lucia,0,1,1
+2026-10-05,2026,Guatemala,Suriname,1,0,0
+2026-10-05,2026,Honduras,Jamaica,1,1,0
+2026-10-05,2026,Indonesia,Thailand,2,2,0
+2026-10-05,2026,Italy,Turkey,3,1,0
+2026-10-05,2026,Japan,New Zealand,2,1,0
+2026-10-05,2026,Liechtenstein,Gibraltar,0,2,0
+2026-10-05,2026,Malaysia,Vietnam,1,0,1
+2026-10-05,2026,Martinique,El Salvador,1,1,0
+2026-10-05,2026,Mauritius,Sri Lanka,2,3,0
+2026-10-05,2026,Montenegro,Armenia,0,0,0
+2026-10-05,2026,Northern Ireland,Georgia,0,0,0
+2026-10-05,2026,Romania,Sweden,0,1,0
+2026-10-05,2026,Rwanda,Kenya,0,0,0
+2026-10-05,2026,Uganda,DR Congo,1,1,1
+2026-10-05,2026,Ukraine,Hungary,1,2,1
+2026-10-06,2026,Albania,San Marino,2,1,0
+2026-10-06,2026,Algeria,Niger,2,1,0
+2026-10-06,2026,Angola,Malawi,3,1,0
+2026-10-06,2026,Antigua and Barbuda,Aruba,3,2,0
+2026-10-06,2026,Argentina,Benin,3,0,0
+2026-10-06,2026,Belarus,Finland,1,0,1
+2026-10-06,2026,Belize,French Guiana,0,1,0
+2026-10-06,2026,China,Tajikistan,0,1,0
+2026-10-06,2026,Colombia,Peru,2,0,1
+2026-10-06,2026,Croatia,Spain,1,2,0
+2026-10-06,2026,England,Czech Republic,3,0,0
+2026-10-06,2026,Estonia,Iceland,0,0,0
+2026-10-06,2026,India,Uruguay,1,6,0
+2026-10-06,2026,Jordan,Venezuela,0,0,0
+2026-10-06,2026,Kazakhstan,Faroe Islands,2,2,0
+2026-10-06,2026,Luxembourg,Bulgaria,0,2,0
+2026-10-06,2026,Mexico,Chile,0,2,1
+2026-10-06,2026,Moldova,Slovakia,0,4,0
+2026-10-06,2026,Russia,Nigeria,3,3,0
+2026-10-06,2026,Saint Martin,Bahamas,6,0,1
+2026-10-06,2026,Saint Vincent and the Grenadines,Sint Maarten,4,0,1
+2026-10-06,2026,Saudi Arabia,United Arab Emirates,2,0,0
+2026-10-06,2026,Scotland,Slovenia,1,2,0
+2026-10-06,2026,South Korea,Uzbekistan,2,0,0
+2026-10-06,2026,Switzerland,North Macedonia,3,0,0
+2026-10-06,2026,Turks and Caicos Islands,Montserrat,1,4,0
+2026-10-06,2026,United States,Canada,1,0,0
+2026-11-05,2026,Bangladesh,Bhutan,1,0,0
+2026-11-05,2026,Pakistan,India,2,3,1
+2026-11-08,2026,Maldives,Pakistan,0,3,1
+2026-11-08,2026,Sri Lanka,Bhutan,2,2,1
+2026-11-11,2026,Bangladesh,Sri Lanka,4,0,0
+2026-11-11,2026,India,Maldives,1,0,1
+2026-11-11,2026,Vietnam,Taiwan,2,0,0
+2026-11-12,2026,Albania,Finland,2,0,0
+2026-11-12,2026,Armenia,Cyprus,1,1,0
+2026-11-12,2026,Benin,Central African Republic,4,1,0
+2026-11-12,2026,Cameroon,Namibia,2,0,0
+2026-11-12,2026,Cuba,Bonaire,7,1,0
+2026-11-12,2026,Curaçao,Panama,0,0,0
+2026-11-12,2026,Czech Republic,Spain,0,2,0
+2026-11-12,2026,DR Congo,Sierra Leone,3,1,0
+2026-11-12,2026,England,Croatia,2,1,0
+2026-11-12,2026,Equatorial Guinea,Zimbabwe,0,0,1
+2026-11-12,2026,Ghana,Somalia,2,0,0
+2026-11-12,2026,Guadeloupe,Barbados,3,0,0
+2026-11-12,2026,Guinea,Eritrea,2,1,0
+2026-11-12,2026,Guyana,Cayman Islands,6,0,0
+2026-11-12,2026,Italy,France,3,1,0
+2026-11-12,2026,Ivory Coast,Gambia,2,1,0
+2026-11-12,2026,Lithuania,Suriname,0,0,0
+2026-11-12,2026,Madagascar,Guinea-Bissau,1,1,1
+2026-11-12,2026,Malta,Eswatini,1,1,0
+2026-11-12,2026,Montenegro,Latvia,2,1,0
+2026-11-12,2026,New Zealand,India,5,0,0
+2026-11-12,2026,San Marino,Belarus,0,2,0
+2026-11-12,2026,Senegal,Sudan,4,1,0
+2026-11-12,2026,Turkey,Belgium,1,2,0
+2026-11-12,2026,Uzbekistan,Russia,2,3,0
+2026-11-13,2026,Andorra,Gibraltar,2,0,0
+2026-11-13,2026,Argentina,Uruguay,1,2,0
+2026-11-13,2026,Bermuda,Saint Lucia,1,2,1
+2026-11-13,2026,Bulgaria,Iceland,0,5,0
+2026-11-13,2026,Burkina Faso,Mauritania,1,0,0
+2026-11-13,2026,Cape Verde,Liberia,4,2,0
+2026-11-13,2026,Colombia,Chile,1,0,0
+2026-11-13,2026,Comoros,Congo,0,0,0
+2026-11-13,2026,Ecuador,Costa Rica,2,0,0
+2026-11-13,2026,Egypt,Malawi,5,0,0
+2026-11-13,2026,Gabon,Lesotho,2,0,0
+2026-11-13,2026,Grenada,Saint Kitts and Nevis,3,2,1
+2026-11-13,2026,Guatemala,Canada,2,3,0
+2026-11-13,2026,Iraq,Lebanon,0,0,0
+2026-11-13,2026,Kuwait,Syria,3,0,0
+2026-11-13,2026,Liechtenstein,Azerbaijan,0,1,0
+2026-11-13,2026,Luxembourg,Estonia,0,1,0
+2026-11-13,2026,Mali,Rwanda,3,2,0
+2026-11-13,2026,Moldova,Kazakhstan,2,1,0
+2026-11-13,2026,Morocco,Niger,5,1,0
+2026-11-13,2026,Mozambique,Ethiopia,0,1,0
+2026-11-13,2026,Netherlands,Greece,7,0,0
+2026-11-13,2026,Nigeria,Tanzania,3,1,0
+2026-11-13,2026,Peru,Bolivia,2,0,0
+2026-11-13,2026,Puerto Rico,Dominica,4,2,1
+2026-11-13,2026,Qatar,Australia,0,3,0
+2026-11-13,2026,Saudi Arabia,South Korea,3,2,1
+2026-11-13,2026,Scotland,North Macedonia,2,1,0
+2026-11-13,2026,Serbia,Germany,1,3,0
+2026-11-13,2026,Singapore,Paraguay,1,4,0
+2026-11-13,2026,Slovakia,Faroe Islands,2,2,0
+2026-11-13,2026,Slovenia,Switzerland,0,0,0
+2026-11-13,2026,South Africa,Kenya,2,2,0
+2026-11-13,2026,Tahiti,Cook Islands,4,0,0
+2026-11-13,2026,Tunisia,Libya,0,2,0
+2026-11-13,2026,United Arab Emirates,Honduras,3,1,0
+2026-11-13,2026,Zambia,Burundi,1,1,0
+2026-11-14,2026,Algeria,Togo,1,0,0
+2026-11-14,2026,Angola,South Sudan,2,0,0
+2026-11-14,2026,Austria,Republic of Ireland,1,0,0
+2026-11-14,2026,Bahrain,Yemen,3,1,1
+2026-11-14,2026,Bangladesh,Pakistan,0,1,0
+2026-11-14,2026,Basque Country,Venezuela,1,0,0
+2026-11-14,2026,China,Malaysia,2,0,0
+2026-11-14,2026,Georgia,Hungary,0,2,0
+2026-11-14,2026,India,Bhutan,2,1,1
+2026-11-14,2026,Iran,Palestine,2,0,1
+2026-11-14,2026,Jamaica,Mexico,3,2,0
+2026-11-14,2026,Japan,Brazil,3,2,1
+2026-11-14,2026,Kosovo,Israel,0,0,0
+2026-11-14,2026,Northern Ireland,Ukraine,1,0,0
+2026-11-14,2026,Norway,Wales,3,1,0
+2026-11-14,2026,Oman,Tajikistan,0,1,1
+2026-11-14,2026,Portugal,Denmark,1,4,0
+2026-11-14,2026,Romania,Poland,2,1,0
+2026-11-14,2026,Saint Vincent and the Grenadines,Belize,1,0,0
+2026-11-14,2026,Sint Maarten,French Guiana,1,5,1
+2026-11-14,2026,Sweden,Bosnia and Herzegovina,3,2,0
+2026-11-14,2026,Taiwan,Kyrgyzstan,0,3,1
+2026-11-14,2026,Thailand,Brunei,6,0,0
+2026-11-14,2026,Uganda,Botswana,1,1,0
+2026-11-14,2026,United States,Haiti,6,0,0
+2026-11-15,2026,Belarus,Albania,0,2,1
+2026-11-15,2026,Belgium,Italy,4,1,0
+2026-11-15,2026,Croatia,Czech Republic,2,1,0
+2026-11-15,2026,Cyprus,Montenegro,1,4,0
+2026-11-15,2026,Finland,San Marino,7,2,0
+2026-11-15,2026,France,Turkey,2,1,0
+2026-11-15,2026,Latvia,Armenia,0,0,0
+2026-11-15,2026,New Zealand,India,3,0,0
+2026-11-15,2026,Panama,Curaçao,2,0,0
+2026-11-15,2026,Spain,England,2,3,0
+2026-11-15,2026,Suriname,Eswatini,4,0,1
+2026-11-16,2026,Andorra,Azerbaijan,1,3,0
+2026-11-16,2026,Canada,Guatemala,4,1,0
+2026-11-16,2026,Central African Republic,Benin,0,1,1
+2026-11-16,2026,Cuba,Grenada,9,0,0
+2026-11-16,2026,Eritrea,Guinea,1,3,1
+2026-11-16,2026,Estonia,Bulgaria,2,1,0
+2026-11-16,2026,Faroe Islands,Moldova,1,0,0
+2026-11-16,2026,Germany,Netherlands,5,0,0
+2026-11-16,2026,Ghana,Somalia,1,0,0
+2026-11-16,2026,Gibraltar,Malta,1,1,0
+2026-11-16,2026,Greece,Serbia,1,0,0
+2026-11-16,2026,Guadeloupe,Bermuda,4,1,0
+2026-11-16,2026,Guyana,Puerto Rico,4,2,0
+2026-11-16,2026,Iceland,Luxembourg,3,0,0
+2026-11-16,2026,Kazakhstan,Slovakia,2,2,0
+2026-11-16,2026,Lithuania,Liechtenstein,2,1,0
+2026-11-16,2026,Namibia,Cameroon,0,3,1
+2026-11-16,2026,North Macedonia,Slovenia,0,3,0
+2026-11-16,2026,Sudan,Senegal,2,4,1
+2026-11-16,2026,Switzerland,Scotland,4,0,0
+2026-11-16,2026,Tahiti,Cook Islands,3,3,0
+2026-11-16,2026,Zimbabwe,Equatorial Guinea,3,0,0
+2026-11-17,2026,Argentina,Costa Rica,7,0,0
+2026-11-17,2026,Belize,Sint Maarten,1,2,1
+2026-11-17,2026,Bosnia and Herzegovina,Romania,2,1,0
+2026-11-17,2026,Botswana,Uganda,1,1,0
+2026-11-17,2026,Burundi,Zambia,1,1,0
+2026-11-17,2026,Chile,Colombia,0,0,0
+2026-11-17,2026,China,Bahrain,2,2,0
+2026-11-17,2026,Congo,Comoros,0,1,0
+2026-11-17,2026,Denmark,Norway,2,3,0
+2026-11-17,2026,Dominica,Cayman Islands,5,0,1
+2026-11-17,2026,Ecuador,Bolivia,2,0,0
+2026-11-17,2026,Ethiopia,Mozambique,0,1,0
+2026-11-17,2026,Gambia,Ivory Coast,2,2,0
+2026-11-17,2026,Guinea-Bissau,Madagascar,2,0,0
+2026-11-17,2026,Hungary,Northern Ireland,1,1,0
+2026-11-17,2026,Iraq,Iran,1,1,0
+2026-11-17,2026,Israel,Austria,1,1,1
+2026-11-17,2026,Japan,Paraguay,1,2,1
+2026-11-17,2026,Jordan,Australia,2,0,1
+2026-11-17,2026,Kenya,South Africa,1,2,0
+2026-11-17,2026,Kuwait,Honduras,0,2,0
+2026-11-17,2026,Lebanon,Palestine,0,0,1
+2026-11-17,2026,Lesotho,Gabon,2,1,1
+2026-11-17,2026,Liberia,Cape Verde,2,0,0
+2026-11-17,2026,Libya,Tunisia,1,1,0
+2026-11-17,2026,Malawi,Egypt,0,0,0
+2026-11-17,2026,Malaysia,Yemen,2,1,1
+2026-11-17,2026,Mauritania,Burkina Faso,1,3,0
+2026-11-17,2026,Mexico,Jamaica,1,0,0
+2026-11-17,2026,Morocco,Niger,1,0,0
+2026-11-17,2026,Oman,Brunei,7,0,1
+2026-11-17,2026,Poland,Sweden,1,1,0
+2026-11-17,2026,Qatar,South Korea,0,1,0
+2026-11-17,2026,Republic of Ireland,Kosovo,3,0,0
+2026-11-17,2026,Russia,Venezuela,2,0,0
+2026-11-17,2026,Rwanda,Mali,0,2,0
+2026-11-17,2026,Saint Kitts and Nevis,Bonaire,3,2,1
+2026-11-17,2026,Saint Lucia,Barbados,2,0,1
+2026-11-17,2026,Saint Vincent and the Grenadines,French Guiana,0,1,0
+2026-11-17,2026,Saudi Arabia,Uzbekistan,1,2,1
+2026-11-17,2026,Sierra Leone,DR Congo,1,1,1
+2026-11-17,2026,Singapore,Brazil,0,7,0
+2026-11-17,2026,South Sudan,Angola,0,1,0
+2026-11-17,2026,Tanzania,Nigeria,0,0,0
+2026-11-17,2026,Thailand,Tajikistan,3,0,0
+2026-11-17,2026,Togo,Algeria,3,0,0
+2026-11-17,2026,Ukraine,Georgia,1,0,1
+2026-11-17,2026,United Arab Emirates,Syria,4,2,0
+2026-11-17,2026,United States,Haiti,2,0,0
+2026-11-17,2026,Uruguay,Dominican Republic,5,0,0
+2026-11-17,2026,Vietnam,Kyrgyzstan,1,2,0
+2026-11-17,2026,Wales,Portugal,2,3,0

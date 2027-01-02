@@ -1,0 +1,333 @@
+date,season,home,away,home_score,away_score,neutral
+2024-09-25,2024,AZ Alkmaar,IF Elfsborg,3,2,0
+2024-09-25,2024,Anderlecht,Ferencváros,2,1,0
+2024-09-25,2024,Bodø/Glimt,Porto,3,2,0
+2024-09-25,2024,Dynamo Kyiv,Lazio,0,3,0
+2024-09-25,2024,FC Midtjylland,TSG Hoffenheim,1,1,0
+2024-09-25,2024,Galatasaray,PAOK,3,1,0
+2024-09-25,2024,Ludogorez Rasgrad,Slavia Prague,0,2,0
+2024-09-25,2024,Manchester United,Twente,1,1,0
+2024-09-25,2024,Nice,Real Sociedad,1,1,0
+2024-09-26,2024,Ajax,Beşiktaş,4,0,0
+2024-09-26,2024,Braga,Maccabi Tel Aviv,2,1,0
+2024-09-26,2024,Eintracht Frankfurt,Viktoria Plzeň,3,3,0
+2024-09-26,2024,FCSB,RFS,4,1,0
+2024-09-26,2024,Fenerbahçe,Union Saint-Gilloise,2,1,0
+2024-09-26,2024,Lyon,Olympiacos,2,0,0
+2024-09-26,2024,Malmö FF,Rangers,0,2,0
+2024-09-26,2024,Roma,Athletic Bilbao,1,1,0
+2024-09-26,2024,Tottenham Hotspur,Qarabag FK,3,0,0
+2024-10-03,2024,Athletic Bilbao,AZ Alkmaar,2,0,0
+2024-10-03,2024,Beşiktaş,Eintracht Frankfurt,1,3,0
+2024-10-03,2024,Ferencváros,Tottenham Hotspur,1,2,0
+2024-10-03,2024,IF Elfsborg,Roma,1,0,0
+2024-10-03,2024,Lazio,Nice,4,1,0
+2024-10-03,2024,Maccabi Tel Aviv,FC Midtjylland,0,2,0
+2024-10-03,2024,Olympiacos,Braga,3,0,0
+2024-10-03,2024,PAOK,FCSB,0,1,0
+2024-10-03,2024,Porto,Manchester United,3,3,0
+2024-10-03,2024,Qarabag FK,Malmö FF,1,2,0
+2024-10-03,2024,RFS,Galatasaray,2,2,0
+2024-10-03,2024,Rangers,Lyon,1,4,0
+2024-10-03,2024,Real Sociedad,Anderlecht,1,2,0
+2024-10-03,2024,Slavia Prague,Ajax,1,1,0
+2024-10-03,2024,TSG Hoffenheim,Dynamo Kyiv,2,0,0
+2024-10-03,2024,Twente,Fenerbahçe,1,1,0
+2024-10-03,2024,Union Saint-Gilloise,Bodø/Glimt,0,0,0
+2024-10-03,2024,Viktoria Plzeň,Ludogorez Rasgrad,0,0,0
+2024-10-23,2024,Braga,Bodø/Glimt,1,2,0
+2024-10-23,2024,Galatasaray,IF Elfsborg,4,3,0
+2024-10-24,2024,Anderlecht,Ludogorez Rasgrad,2,0,0
+2024-10-24,2024,Athletic Bilbao,Slavia Prague,1,0,0
+2024-10-24,2024,Eintracht Frankfurt,RFS,1,0,0
+2024-10-24,2024,FC Midtjylland,Union Saint-Gilloise,1,0,0
+2024-10-24,2024,Fenerbahçe,Manchester United,1,1,0
+2024-10-24,2024,Ferencváros,Nice,1,0,0
+2024-10-24,2024,Lyon,Beşiktaş,0,1,0
+2024-10-24,2024,Maccabi Tel Aviv,Real Sociedad,1,2,0
+2024-10-24,2024,Malmö FF,Olympiacos,0,1,0
+2024-10-24,2024,PAOK,Viktoria Plzeň,2,2,0
+2024-10-24,2024,Porto,TSG Hoffenheim,2,0,0
+2024-10-24,2024,Qarabag FK,Ajax,0,3,0
+2024-10-24,2024,Rangers,FCSB,4,0,0
+2024-10-24,2024,Roma,Dynamo Kyiv,1,0,0
+2024-10-24,2024,Tottenham Hotspur,AZ Alkmaar,1,0,0
+2024-10-24,2024,Twente,Lazio,0,2,0
+2024-11-06,2024,Beşiktaş,Malmö FF,2,1,0
+2024-11-07,2024,AZ Alkmaar,Fenerbahçe,3,1,0
+2024-11-07,2024,Ajax,Maccabi Tel Aviv,5,0,0
+2024-11-07,2024,Bodø/Glimt,Qarabag FK,1,2,0
+2024-11-07,2024,Dynamo Kyiv,Ferencváros,0,4,0
+2024-11-07,2024,Eintracht Frankfurt,Slavia Prague,1,0,0
+2024-11-07,2024,FCSB,FC Midtjylland,2,0,0
+2024-11-07,2024,Galatasaray,Tottenham Hotspur,3,2,0
+2024-11-07,2024,IF Elfsborg,Braga,1,1,0
+2024-11-07,2024,Lazio,Porto,2,1,0
+2024-11-07,2024,Ludogorez Rasgrad,Athletic Bilbao,1,2,0
+2024-11-07,2024,Manchester United,PAOK,2,0,0
+2024-11-07,2024,Nice,Twente,2,2,0
+2024-11-07,2024,Olympiacos,Rangers,1,1,0
+2024-11-07,2024,RFS,Anderlecht,1,1,0
+2024-11-07,2024,TSG Hoffenheim,Lyon,2,2,0
+2024-11-07,2024,Union Saint-Gilloise,Roma,1,1,0
+2024-11-07,2024,Viktoria Plzeň,Real Sociedad,2,1,0
+2024-11-28,2024,AZ Alkmaar,Galatasaray,1,1,0
+2024-11-28,2024,Anderlecht,Porto,2,2,0
+2024-11-28,2024,Athletic Bilbao,IF Elfsborg,3,0,0
+2024-11-28,2024,Beşiktaş,Maccabi Tel Aviv,1,3,0
+2024-11-28,2024,Braga,TSG Hoffenheim,3,0,0
+2024-11-28,2024,Dynamo Kyiv,Viktoria Plzeň,1,2,0
+2024-11-28,2024,FC Midtjylland,Eintracht Frankfurt,1,2,0
+2024-11-28,2024,FCSB,Olympiacos,0,0,0
+2024-11-28,2024,Ferencváros,Malmö FF,4,1,0
+2024-11-28,2024,Lazio,Ludogorez Rasgrad,0,0,0
+2024-11-28,2024,Manchester United,Bodø/Glimt,3,2,0
+2024-11-28,2024,Nice,Rangers,1,4,0
+2024-11-28,2024,Qarabag FK,Lyon,1,4,0
+2024-11-28,2024,RFS,PAOK,0,2,0
+2024-11-28,2024,Real Sociedad,Ajax,2,0,0
+2024-11-28,2024,Slavia Prague,Fenerbahçe,1,2,0
+2024-11-28,2024,Tottenham Hotspur,Roma,2,2,0
+2024-11-28,2024,Twente,Union Saint-Gilloise,0,1,0
+2024-12-11,2024,Fenerbahçe,Athletic Bilbao,0,2,0
+2024-12-12,2024,Ajax,Lazio,1,3,0
+2024-12-12,2024,Bodø/Glimt,Beşiktaş,2,1,0
+2024-12-12,2024,IF Elfsborg,Qarabag FK,1,0,0
+2024-12-12,2024,Ludogorez Rasgrad,AZ Alkmaar,2,2,0
+2024-12-12,2024,Lyon,Eintracht Frankfurt,3,2,0
+2024-12-12,2024,Maccabi Tel Aviv,RFS,2,1,0
+2024-12-12,2024,Malmö FF,Galatasaray,2,2,0
+2024-12-12,2024,Olympiacos,Twente,0,0,0
+2024-12-12,2024,PAOK,Ferencváros,5,0,0
+2024-12-12,2024,Porto,FC Midtjylland,2,0,0
+2024-12-12,2024,Rangers,Tottenham Hotspur,1,1,0
+2024-12-12,2024,Real Sociedad,Dynamo Kyiv,3,0,0
+2024-12-12,2024,Roma,Braga,3,0,0
+2024-12-12,2024,Slavia Prague,Anderlecht,1,2,0
+2024-12-12,2024,TSG Hoffenheim,FCSB,0,0,0
+2024-12-12,2024,Union Saint-Gilloise,Nice,2,1,0
+2024-12-12,2024,Viktoria Plzeň,Manchester United,1,2,0
+2025-01-21,2024,Galatasaray,Dynamo Kyiv,3,3,0
+2025-01-22,2024,Beşiktaş,Athletic Bilbao,4,1,0
+2025-01-23,2024,AZ Alkmaar,Roma,1,0,0
+2025-01-23,2024,Bodø/Glimt,Maccabi Tel Aviv,3,1,0
+2025-01-23,2024,Eintracht Frankfurt,Ferencváros,2,0,0
+2025-01-23,2024,Fenerbahçe,Lyon,0,0,0
+2025-01-23,2024,IF Elfsborg,Nice,1,0,0
+2025-01-23,2024,Lazio,Real Sociedad,3,1,0
+2025-01-23,2024,Ludogorez Rasgrad,FC Midtjylland,0,2,0
+2025-01-23,2024,Malmö FF,Twente,2,3,0
+2025-01-23,2024,Manchester United,Rangers,2,1,0
+2025-01-23,2024,PAOK,Slavia Prague,2,0,0
+2025-01-23,2024,Porto,Olympiacos,0,1,0
+2025-01-23,2024,Qarabag FK,FCSB,2,3,0
+2025-01-23,2024,RFS,Ajax,1,0,0
+2025-01-23,2024,TSG Hoffenheim,Tottenham Hotspur,2,3,0
+2025-01-23,2024,Union Saint-Gilloise,Braga,2,1,0
+2025-01-23,2024,Viktoria Plzeň,Anderlecht,2,0,0
+2025-01-30,2024,Ajax,Galatasaray,2,1,0
+2025-01-30,2024,Anderlecht,TSG Hoffenheim,3,4,0
+2025-01-30,2024,Athletic Bilbao,Viktoria Plzeň,3,1,0
+2025-01-30,2024,Braga,Lazio,1,0,0
+2025-01-30,2024,Dynamo Kyiv,RFS,1,0,0
+2025-01-30,2024,FC Midtjylland,Fenerbahçe,2,2,0
+2025-01-30,2024,FCSB,Manchester United,0,2,0
+2025-01-30,2024,Ferencváros,AZ Alkmaar,4,3,0
+2025-01-30,2024,Lyon,Ludogorez Rasgrad,1,1,0
+2025-01-30,2024,Maccabi Tel Aviv,Porto,0,1,0
+2025-01-30,2024,Nice,Bodø/Glimt,1,1,0
+2025-01-30,2024,Olympiacos,Qarabag FK,3,0,0
+2025-01-30,2024,Rangers,Union Saint-Gilloise,2,1,0
+2025-01-30,2024,Real Sociedad,PAOK,2,0,0
+2025-01-30,2024,Roma,Eintracht Frankfurt,2,0,0
+2025-01-30,2024,Slavia Prague,Malmö FF,2,2,0
+2025-01-30,2024,Tottenham Hotspur,IF Elfsborg,3,0,0
+2025-01-30,2024,Twente,Beşiktaş,1,0,0
+2025-02-13,2024,AZ Alkmaar,Galatasaray,4,1,0
+2025-02-13,2024,FC Midtjylland,Real Sociedad,1,2,0
+2025-02-13,2024,Fenerbahçe,Anderlecht,3,0,0
+2025-02-13,2024,Ferencváros,Viktoria Plzeň,1,0,0
+2025-02-13,2024,PAOK,FCSB,1,2,0
+2025-02-13,2024,Porto,Roma,1,1,0
+2025-02-13,2024,Twente,Bodø/Glimt,2,1,0
+2025-02-13,2024,Union Saint-Gilloise,Ajax,0,2,0
+2025-02-20,2024,Ajax,Union Saint-Gilloise,0,2,0
+2025-02-20,2024,Anderlecht,Fenerbahçe,2,2,0
+2025-02-20,2024,Bodø/Glimt,Twente,3,2,0
+2025-02-20,2024,FCSB,PAOK,2,0,0
+2025-02-20,2024,Galatasaray,AZ Alkmaar,2,2,0
+2025-02-20,2024,Real Sociedad,FC Midtjylland,5,2,0
+2025-02-20,2024,Roma,Porto,3,2,0
+2025-02-20,2024,Viktoria Plzeň,Ferencváros,3,0,0
+2025-03-06,2024,AZ Alkmaar,Tottenham Hotspur,1,0,0
+2025-03-06,2024,Ajax,Eintracht Frankfurt,1,2,0
+2025-03-06,2024,Bodø/Glimt,Olympiacos,3,0,0
+2025-03-06,2024,FCSB,Lyon,1,3,0
+2025-03-06,2024,Fenerbahçe,Rangers,1,3,0
+2025-03-06,2024,Real Sociedad,Manchester United,1,1,0
+2025-03-06,2024,Roma,Athletic Bilbao,2,1,0
+2025-03-06,2024,Viktoria Plzeň,Lazio,1,2,0
+2025-03-13,2024,Athletic Bilbao,Roma,3,1,0
+2025-03-13,2024,Eintracht Frankfurt,Ajax,4,1,0
+2025-03-13,2024,Lazio,Viktoria Plzeň,1,1,0
+2025-03-13,2024,Lyon,FCSB,4,0,0
+2025-03-13,2024,Manchester United,Real Sociedad,4,1,0
+2025-03-13,2024,Olympiacos,Bodø/Glimt,2,1,0
+2025-03-13,2024,Rangers,Fenerbahçe,0,2,0
+2025-03-13,2024,Tottenham Hotspur,AZ Alkmaar,3,1,0
+2025-04-10,2024,Bodø/Glimt,Lazio,2,0,0
+2025-04-10,2024,Lyon,Manchester United,2,2,0
+2025-04-10,2024,Rangers,Athletic Bilbao,0,0,0
+2025-04-10,2024,Tottenham Hotspur,Eintracht Frankfurt,1,1,0
+2025-04-17,2024,Athletic Bilbao,Rangers,2,0,0
+2025-04-17,2024,Eintracht Frankfurt,Tottenham Hotspur,0,1,0
+2025-04-17,2024,Lazio,Bodø/Glimt,2,0,0
+2025-04-17,2024,Manchester United,Lyon,2,2,0
+2025-05-01,2024,Athletic Bilbao,Manchester United,0,3,0
+2025-05-01,2024,Tottenham Hotspur,Bodø/Glimt,3,1,0
+2025-05-08,2024,Bodø/Glimt,Tottenham Hotspur,0,2,0
+2025-05-08,2024,Manchester United,Athletic Bilbao,4,1,0
+2025-05-21,2024,Tottenham Hotspur,Manchester United,1,0,1
+2026-09-16,2026,AC Milan,Benfica,0,2,0
+2026-09-16,2026,Anderlecht,Lyon,1,2,0
+2026-09-16,2026,Bayer 04 Leverkusen,NK Celje,2,0,0
+2026-09-16,2026,FC Ararat-Armenia,Sparta Prague,1,4,0
+2026-09-16,2026,Hapoel Be'er Sheva,Dinamo Zagreb,0,0,0
+2026-09-16,2026,Olympiacos,Jagiellonia,2,1,0
+2026-09-16,2026,Omonia,Celta Vigo,1,0,0
+2026-09-16,2026,Sturm Graz,Rennes,0,0,0
+2026-09-16,2026,Sunderland,AZ Alkmaar,1,0,0
+2026-09-17,2026,Beşiktaş,Marseille,4,1,0
+2026-09-17,2026,Celtic,Ferencváros,1,3,0
+2026-09-17,2026,Crystal Palace,Lech Poznan,4,0,0
+2026-09-17,2026,Juventus,NEC Nijmegen,5,0,0
+2026-09-17,2026,Levski Sofia,RB Salzburg,0,1,0
+2026-09-17,2026,Lillestrøm SK,SC União Torreense,1,2,0
+2026-09-17,2026,OFI Crete,TSG Hoffenheim,2,0,0
+2026-09-17,2026,Real Sociedad,Bournemouth,1,2,0
+2026-09-17,2026,Viktoria Plzeň,Union Saint-Gilloise,0,3,0
+2026-10-15,2026,Benfica,Celtic,4,1,0
+2026-10-15,2026,Bournemouth,Sturm Graz,3,0,0
+2026-10-15,2026,Celta Vigo,Juventus,1,2,0
+2026-10-15,2026,Dinamo Zagreb,Anderlecht,1,0,0
+2026-10-15,2026,Ferencváros,Viktoria Plzeň,2,1,0
+2026-10-15,2026,Jagiellonia,FC Ararat-Armenia,3,1,0
+2026-10-15,2026,Lech Poznan,Bayer 04 Leverkusen,0,4,0
+2026-10-15,2026,Lyon,Crystal Palace,3,2,0
+2026-10-15,2026,Marseille,Olympiacos,0,1,0
+2026-10-15,2026,NEC Nijmegen,Levski Sofia,1,1,0
+2026-10-15,2026,NK Celje,Omonia,0,3,0
+2026-10-15,2026,RB Salzburg,AC Milan,0,4,0
+2026-10-15,2026,Rennes,OFI Crete,2,1,0
+2026-10-15,2026,SC União Torreense,Sunderland,1,2,0
+2026-10-15,2026,Sparta Prague,Lillestrøm SK,1,1,0
+2026-10-15,2026,TSG Hoffenheim,Beşiktaş,2,3,0
+2026-10-15,2026,Union Saint-Gilloise,Real Sociedad,1,1,0
+2026-10-22,2026,Beşiktaş,Crystal Palace,2,2,0
+2026-10-22,2026,Bournemouth,AC Milan,3,0,0
+2026-10-22,2026,Celtic,Celta Vigo,1,2,0
+2026-10-22,2026,Dinamo Zagreb,NEC Nijmegen,2,4,0
+2026-10-22,2026,FC Ararat-Armenia,AZ Alkmaar,0,4,0
+2026-10-22,2026,Ferencváros,SC União Torreense,4,1,0
+2026-10-22,2026,Jagiellonia,Anderlecht,0,3,0
+2026-10-22,2026,Juventus,Rennes,2,2,0
+2026-10-22,2026,Lech Poznan,Sunderland,1,1,0
+2026-10-22,2026,Lillestrøm SK,Real Sociedad,0,6,0
+2026-10-22,2026,NK Celje,RB Salzburg,2,2,0
+2026-10-22,2026,OFI Crete,Bayer 04 Leverkusen,0,2,0
+2026-10-22,2026,Olympiacos,Sparta Prague,1,0,0
+2026-10-22,2026,Omonia,Benfica,1,4,0
+2026-10-22,2026,Sturm Graz,Marseille,1,0,0
+2026-10-22,2026,TSG Hoffenheim,Lyon,3,0,0
+2026-10-22,2026,Union Saint-Gilloise,Hapoel Be'er Sheva,4,0,0
+2026-10-22,2026,Viktoria Plzeň,Levski Sofia,1,2,0
+2026-11-04,2026,Rennes,Olympiacos,0,0,0
+2026-11-05,2026,AC Milan,Ferencváros,0,2,0
+2026-11-05,2026,AZ Alkmaar,Juventus,1,2,0
+2026-11-05,2026,Anderlecht,RB Salzburg,2,0,0
+2026-11-05,2026,Bayer 04 Leverkusen,Marseille,0,1,0
+2026-11-05,2026,Benfica,Lech Poznan,3,1,0
+2026-11-05,2026,Celta Vigo,Union Saint-Gilloise,1,2,0
+2026-11-05,2026,Celtic,Beşiktaş,3,2,0
+2026-11-05,2026,Crystal Palace,TSG Hoffenheim,1,1,0
+2026-11-05,2026,Hapoel Be'er Sheva,OFI Crete,0,2,0
+2026-11-05,2026,Levski Sofia,Jagiellonia,1,0,0
+2026-11-05,2026,Lillestrøm SK,Viktoria Plzeň,0,1,0
+2026-11-05,2026,NEC Nijmegen,Omonia,3,1,0
+2026-11-05,2026,Real Sociedad,Lyon,1,1,0
+2026-11-05,2026,SC União Torreense,FC Ararat-Armenia,3,2,0
+2026-11-05,2026,Sparta Prague,Bournemouth,1,3,0
+2026-11-05,2026,Sturm Graz,NK Celje,2,3,0
+2026-11-05,2026,Sunderland,Dinamo Zagreb,0,2,0
+2026-11-26,2026,Beşiktaş,Hapoel Be'er Sheva,2,1,0
+2026-11-26,2026,Celta Vigo,Bournemouth,1,2,0
+2026-11-26,2026,Crystal Palace,Real Sociedad,2,1,0
+2026-11-26,2026,Dinamo Zagreb,Bayer 04 Leverkusen,0,2,0
+2026-11-26,2026,Ferencváros,NK Celje,0,0,0
+2026-11-26,2026,Juventus,Omonia,4,1,0
+2026-11-26,2026,Lyon,Lillestrøm SK,0,0,0
+2026-11-26,2026,Marseille,Levski Sofia,1,0,0
+2026-11-26,2026,NEC Nijmegen,Rennes,3,1,0
+2026-11-26,2026,OFI Crete,Anderlecht,1,3,0
+2026-11-26,2026,Olympiacos,AC Milan,2,4,0
+2026-11-26,2026,RB Salzburg,FC Ararat-Armenia,2,0,0
+2026-11-26,2026,SC União Torreense,Celtic,1,2,0
+2026-11-26,2026,Sparta Prague,AZ Alkmaar,2,4,0
+2026-11-26,2026,Sunderland,Jagiellonia,1,1,0
+2026-11-26,2026,TSG Hoffenheim,Sturm Graz,3,1,0
+2026-11-26,2026,Union Saint-Gilloise,Lech Poznan,2,2,0
+2026-11-26,2026,Viktoria Plzeň,Benfica,4,0,0
+2026-12-10,2026,AC Milan,Sunderland,3,0,0
+2026-12-10,2026,AZ Alkmaar,Sturm Graz,1,0,0
+2026-12-10,2026,Anderlecht,TSG Hoffenheim,1,4,0
+2026-12-10,2026,Bayer 04 Leverkusen,Beşiktaş,4,0,0
+2026-12-10,2026,Benfica,OFI Crete,6,1,0
+2026-12-10,2026,Bournemouth,Viktoria Plzeň,2,3,0
+2026-12-10,2026,FC Ararat-Armenia,NEC Nijmegen,2,3,0
+2026-12-10,2026,Hapoel Be'er Sheva,Juventus,1,5,0
+2026-12-10,2026,Jagiellonia,Crystal Palace,2,2,0
+2026-12-10,2026,Lech Poznan,Ferencváros,2,1,0
+2026-12-10,2026,Levski Sofia,Lillestrøm SK,3,3,0
+2026-12-10,2026,Lyon,Union Saint-Gilloise,2,2,0
+2026-12-10,2026,Marseille,Celta Vigo,1,1,0
+2026-12-10,2026,NK Celje,Olympiacos,1,1,0
+2026-12-10,2026,Omonia,Celtic,2,3,0
+2026-12-10,2026,RB Salzburg,Sparta Prague,1,0,0
+2026-12-10,2026,Real Sociedad,SC União Torreense,3,2,0
+2026-12-10,2026,Rennes,Dinamo Zagreb,2,1,0
+2027-01-21,2026,AZ Alkmaar,Dinamo Zagreb,,,0
+2027-01-21,2026,Anderlecht,Sunderland,,,0
+2027-01-21,2026,Bayer 04 Leverkusen,RB Salzburg,,,0
+2027-01-21,2026,Beşiktaş,Union Saint-Gilloise,,,0
+2027-01-21,2026,Celtic,Marseille,,,0
+2027-01-21,2026,Crystal Palace,Sparta Prague,,,0
+2027-01-21,2026,FC Ararat-Armenia,NK Celje,,,0
+2027-01-21,2026,Ferencváros,Juventus,,,0
+2027-01-21,2026,Hapoel Be'er Sheva,Celta Vigo,,,0
+2027-01-21,2026,Jagiellonia,Lyon,,,0
+2027-01-21,2026,Lech Poznan,SC União Torreense,,,0
+2027-01-21,2026,Levski Sofia,AC Milan,,,0
+2027-01-21,2026,Lillestrøm SK,Bournemouth,,,0
+2027-01-21,2026,NEC Nijmegen,Benfica,,,0
+2027-01-21,2026,Olympiacos,TSG Hoffenheim,,,0
+2027-01-21,2026,Real Sociedad,Viktoria Plzeň,,,0
+2027-01-21,2026,Rennes,Omonia,,,0
+2027-01-21,2026,Sturm Graz,OFI Crete,,,0
+2027-01-28,2026,AC Milan,FC Ararat-Armenia,,,0
+2027-01-28,2026,Benfica,AZ Alkmaar,,,0
+2027-01-28,2026,Bournemouth,Hapoel Be'er Sheva,,,0
+2027-01-28,2026,Celta Vigo,Lillestrøm SK,,,0
+2027-01-28,2026,Dinamo Zagreb,Sturm Graz,,,0
+2027-01-28,2026,Juventus,Real Sociedad,,,0
+2027-01-28,2026,Lyon,Bayer 04 Leverkusen,,,0
+2027-01-28,2026,Marseille,Anderlecht,,,0
+2027-01-28,2026,NK Celje,NEC Nijmegen,,,0
+2027-01-28,2026,OFI Crete,Lech Poznan,,,0
+2027-01-28,2026,Omonia,Beşiktaş,,,0
+2027-01-28,2026,RB Salzburg,Crystal Palace,,,0
+2027-01-28,2026,SC União Torreense,Olympiacos,,,0
+2027-01-28,2026,Sparta Prague,Rennes,,,0
+2027-01-28,2026,Sunderland,Levski Sofia,,,0
+2027-01-28,2026,TSG Hoffenheim,Ferencváros,,,0
+2027-01-28,2026,Union Saint-Gilloise,Celtic,,,0
+2027-01-28,2026,Viktoria Plzeň,Jagiellonia,,,0

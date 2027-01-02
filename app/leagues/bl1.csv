@@ -1,0 +1,2143 @@
+date,season,home,away,home_score,away_score,neutral
+2020-09-18,2020,FC Bayern München,FC Schalke 04,8,0,0
+2020-09-19,2020,1. FC Köln,TSG Hoffenheim,2,3,0
+2020-09-19,2020,1. FC Union Berlin,FC Augsburg,1,3,0
+2020-09-19,2020,Borussia Dortmund,Borussia Mönchengladbach,3,0,0
+2020-09-19,2020,Eintracht Frankfurt,DSC Arminia Bielefeld,1,1,0
+2020-09-19,2020,SV Werder Bremen,Hertha BSC,1,4,0
+2020-09-19,2020,VfB Stuttgart,SC Freiburg,2,3,0
+2020-09-20,2020,RB Leipzig,1. FSV Mainz 05,3,1,0
+2020-09-20,2020,VfL Wolfsburg,Bayer 04 Leverkusen,0,0,0
+2020-09-25,2020,Hertha BSC,Eintracht Frankfurt,1,3,0
+2020-09-26,2020,1. FSV Mainz 05,VfB Stuttgart,1,4,0
+2020-09-26,2020,Bayer 04 Leverkusen,RB Leipzig,1,1,0
+2020-09-26,2020,Borussia Mönchengladbach,1. FC Union Berlin,1,1,0
+2020-09-26,2020,DSC Arminia Bielefeld,1. FC Köln,1,0,0
+2020-09-26,2020,FC Augsburg,Borussia Dortmund,2,0,0
+2020-09-26,2020,FC Schalke 04,SV Werder Bremen,1,3,0
+2020-09-27,2020,SC Freiburg,VfL Wolfsburg,1,1,0
+2020-09-27,2020,TSG Hoffenheim,FC Bayern München,4,1,0
+2020-10-02,2020,1. FC Union Berlin,1. FSV Mainz 05,4,0,0
+2020-10-03,2020,1. FC Köln,Borussia Mönchengladbach,1,3,0
+2020-10-03,2020,Borussia Dortmund,SC Freiburg,4,0,0
+2020-10-03,2020,Eintracht Frankfurt,TSG Hoffenheim,2,1,0
+2020-10-03,2020,RB Leipzig,FC Schalke 04,4,0,0
+2020-10-03,2020,SV Werder Bremen,DSC Arminia Bielefeld,1,0,0
+2020-10-03,2020,VfB Stuttgart,Bayer 04 Leverkusen,1,1,0
+2020-10-04,2020,FC Bayern München,Hertha BSC,4,3,0
+2020-10-04,2020,VfL Wolfsburg,FC Augsburg,0,0,0
+2020-10-17,2020,1. FSV Mainz 05,Bayer 04 Leverkusen,0,1,0
+2020-10-17,2020,Borussia Mönchengladbach,VfL Wolfsburg,1,1,0
+2020-10-17,2020,DSC Arminia Bielefeld,FC Bayern München,1,4,0
+2020-10-17,2020,FC Augsburg,RB Leipzig,0,2,0
+2020-10-17,2020,Hertha BSC,VfB Stuttgart,0,2,0
+2020-10-17,2020,SC Freiburg,SV Werder Bremen,1,1,0
+2020-10-17,2020,TSG Hoffenheim,Borussia Dortmund,0,1,0
+2020-10-18,2020,1. FC Köln,Eintracht Frankfurt,1,1,0
+2020-10-18,2020,FC Schalke 04,1. FC Union Berlin,1,1,0
+2020-10-23,2020,VfB Stuttgart,1. FC Köln,1,1,0
+2020-10-24,2020,1. FC Union Berlin,SC Freiburg,1,1,0
+2020-10-24,2020,1. FSV Mainz 05,Borussia Mönchengladbach,2,3,0
+2020-10-24,2020,Borussia Dortmund,FC Schalke 04,3,0,0
+2020-10-24,2020,FC Bayern München,Eintracht Frankfurt,5,0,0
+2020-10-24,2020,RB Leipzig,Hertha BSC,2,1,0
+2020-10-25,2020,SV Werder Bremen,TSG Hoffenheim,1,1,0
+2020-10-25,2020,VfL Wolfsburg,DSC Arminia Bielefeld,2,1,0
+2020-10-26,2020,Bayer 04 Leverkusen,FC Augsburg,3,1,0
+2020-10-30,2020,FC Schalke 04,VfB Stuttgart,1,1,0
+2020-10-31,2020,1. FC Köln,FC Bayern München,1,2,0
+2020-10-31,2020,Borussia Mönchengladbach,RB Leipzig,1,0,0
+2020-10-31,2020,DSC Arminia Bielefeld,Borussia Dortmund,0,2,0
+2020-10-31,2020,Eintracht Frankfurt,SV Werder Bremen,1,1,0
+2020-10-31,2020,FC Augsburg,1. FSV Mainz 05,3,1,0
+2020-11-01,2020,Hertha BSC,VfL Wolfsburg,1,1,0
+2020-11-01,2020,SC Freiburg,Bayer 04 Leverkusen,2,4,0
+2020-11-02,2020,TSG Hoffenheim,1. FC Union Berlin,1,3,0
+2020-11-06,2020,SV Werder Bremen,1. FC Köln,1,1,0
+2020-11-07,2020,1. FC Union Berlin,DSC Arminia Bielefeld,5,0,0
+2020-11-07,2020,1. FSV Mainz 05,FC Schalke 04,2,2,0
+2020-11-07,2020,Borussia Dortmund,FC Bayern München,2,3,0
+2020-11-07,2020,FC Augsburg,Hertha BSC,0,3,0
+2020-11-07,2020,RB Leipzig,SC Freiburg,3,0,0
+2020-11-07,2020,VfB Stuttgart,Eintracht Frankfurt,2,2,0
+2020-11-08,2020,Bayer 04 Leverkusen,Borussia Mönchengladbach,4,3,0
+2020-11-08,2020,VfL Wolfsburg,TSG Hoffenheim,2,1,0
+2020-11-21,2020,Borussia Mönchengladbach,FC Augsburg,1,1,0
+2020-11-21,2020,DSC Arminia Bielefeld,Bayer 04 Leverkusen,1,2,0
+2020-11-21,2020,Eintracht Frankfurt,RB Leipzig,1,1,0
+2020-11-21,2020,FC Bayern München,SV Werder Bremen,1,1,0
+2020-11-21,2020,FC Schalke 04,VfL Wolfsburg,0,2,0
+2020-11-21,2020,Hertha BSC,Borussia Dortmund,2,5,0
+2020-11-21,2020,TSG Hoffenheim,VfB Stuttgart,3,3,0
+2020-11-22,2020,1. FC Köln,1. FC Union Berlin,1,2,0
+2020-11-22,2020,SC Freiburg,1. FSV Mainz 05,1,3,0
+2020-11-27,2020,VfL Wolfsburg,SV Werder Bremen,5,3,0
+2020-11-28,2020,1. FC Union Berlin,Eintracht Frankfurt,3,3,0
+2020-11-28,2020,Borussia Dortmund,1. FC Köln,1,2,0
+2020-11-28,2020,Borussia Mönchengladbach,FC Schalke 04,4,1,0
+2020-11-28,2020,FC Augsburg,SC Freiburg,1,1,0
+2020-11-28,2020,RB Leipzig,DSC Arminia Bielefeld,2,1,0
+2020-11-28,2020,VfB Stuttgart,FC Bayern München,1,3,0
+2020-11-29,2020,1. FSV Mainz 05,TSG Hoffenheim,1,1,0
+2020-11-29,2020,Bayer 04 Leverkusen,Hertha BSC,0,0,0
+2020-12-04,2020,Hertha BSC,1. FC Union Berlin,3,1,0
+2020-12-05,2020,1. FC Köln,VfL Wolfsburg,2,2,0
+2020-12-05,2020,DSC Arminia Bielefeld,1. FSV Mainz 05,2,1,0
+2020-12-05,2020,Eintracht Frankfurt,Borussia Dortmund,1,1,0
+2020-12-05,2020,FC Bayern München,RB Leipzig,3,3,0
+2020-12-05,2020,SC Freiburg,Borussia Mönchengladbach,2,2,0
+2020-12-06,2020,FC Schalke 04,Bayer 04 Leverkusen,0,3,0
+2020-12-06,2020,SV Werder Bremen,VfB Stuttgart,1,2,0
+2020-12-07,2020,TSG Hoffenheim,FC Augsburg,3,1,0
+2020-12-11,2020,VfL Wolfsburg,Eintracht Frankfurt,2,1,0
+2020-12-12,2020,1. FC Union Berlin,FC Bayern München,1,1,0
+2020-12-12,2020,1. FSV Mainz 05,1. FC Köln,0,1,0
+2020-12-12,2020,Borussia Dortmund,VfB Stuttgart,1,5,0
+2020-12-12,2020,Borussia Mönchengladbach,Hertha BSC,1,1,0
+2020-12-12,2020,RB Leipzig,SV Werder Bremen,2,0,0
+2020-12-12,2020,SC Freiburg,DSC Arminia Bielefeld,2,0,0
+2020-12-13,2020,Bayer 04 Leverkusen,TSG Hoffenheim,4,1,0
+2020-12-13,2020,FC Augsburg,FC Schalke 04,2,2,0
+2020-12-15,2020,Eintracht Frankfurt,Borussia Mönchengladbach,3,3,0
+2020-12-15,2020,Hertha BSC,1. FSV Mainz 05,0,0,0
+2020-12-15,2020,SV Werder Bremen,Borussia Dortmund,1,2,0
+2020-12-15,2020,VfB Stuttgart,1. FC Union Berlin,2,2,0
+2020-12-16,2020,1. FC Köln,Bayer 04 Leverkusen,0,4,0
+2020-12-16,2020,DSC Arminia Bielefeld,FC Augsburg,0,1,0
+2020-12-16,2020,FC Bayern München,VfL Wolfsburg,2,1,0
+2020-12-16,2020,FC Schalke 04,SC Freiburg,0,2,0
+2020-12-16,2020,TSG Hoffenheim,RB Leipzig,0,1,0
+2020-12-18,2020,1. FC Union Berlin,Borussia Dortmund,2,1,0
+2020-12-19,2020,1. FSV Mainz 05,SV Werder Bremen,0,1,0
+2020-12-19,2020,Bayer 04 Leverkusen,FC Bayern München,1,2,0
+2020-12-19,2020,Borussia Mönchengladbach,TSG Hoffenheim,1,2,0
+2020-12-19,2020,FC Augsburg,Eintracht Frankfurt,0,2,0
+2020-12-19,2020,FC Schalke 04,DSC Arminia Bielefeld,0,1,0
+2020-12-19,2020,RB Leipzig,1. FC Köln,0,0,0
+2020-12-20,2020,SC Freiburg,Hertha BSC,4,1,0
+2020-12-20,2020,VfL Wolfsburg,VfB Stuttgart,1,0,0
+2021-01-02,2020,1. FC Köln,FC Augsburg,0,1,0
+2021-01-02,2020,DSC Arminia Bielefeld,Borussia Mönchengladbach,0,1,0
+2021-01-02,2020,Eintracht Frankfurt,Bayer 04 Leverkusen,2,1,0
+2021-01-02,2020,Hertha BSC,FC Schalke 04,3,0,0
+2021-01-02,2020,SV Werder Bremen,1. FC Union Berlin,0,2,0
+2021-01-02,2020,TSG Hoffenheim,SC Freiburg,1,3,0
+2021-01-02,2020,VfB Stuttgart,RB Leipzig,0,1,0
+2021-01-03,2020,Borussia Dortmund,VfL Wolfsburg,2,0,0
+2021-01-03,2020,FC Bayern München,1. FSV Mainz 05,5,2,0
+2021-01-08,2020,Borussia Mönchengladbach,FC Bayern München,3,2,0
+2021-01-09,2020,1. FC Union Berlin,VfL Wolfsburg,2,2,0
+2021-01-09,2020,1. FSV Mainz 05,Eintracht Frankfurt,0,2,0
+2021-01-09,2020,Bayer 04 Leverkusen,SV Werder Bremen,1,1,0
+2021-01-09,2020,FC Schalke 04,TSG Hoffenheim,4,0,0
+2021-01-09,2020,RB Leipzig,Borussia Dortmund,1,3,0
+2021-01-09,2020,SC Freiburg,1. FC Köln,5,0,0
+2021-01-10,2020,DSC Arminia Bielefeld,Hertha BSC,1,0,0
+2021-01-10,2020,FC Augsburg,VfB Stuttgart,1,4,0
+2021-01-15,2020,1. FC Union Berlin,Bayer 04 Leverkusen,1,0,0
+2021-01-16,2020,1. FC Köln,Hertha BSC,0,0,0
+2021-01-16,2020,Borussia Dortmund,1. FSV Mainz 05,1,1,0
+2021-01-16,2020,SV Werder Bremen,FC Augsburg,2,0,0
+2021-01-16,2020,TSG Hoffenheim,DSC Arminia Bielefeld,0,0,0
+2021-01-16,2020,VfB Stuttgart,Borussia Mönchengladbach,2,2,0
+2021-01-16,2020,VfL Wolfsburg,RB Leipzig,2,2,0
+2021-01-17,2020,Eintracht Frankfurt,FC Schalke 04,3,1,0
+2021-01-17,2020,FC Bayern München,SC Freiburg,2,1,0
+2021-01-19,2020,1. FSV Mainz 05,VfL Wolfsburg,0,2,0
+2021-01-19,2020,Bayer 04 Leverkusen,Borussia Dortmund,2,1,0
+2021-01-19,2020,Borussia Mönchengladbach,SV Werder Bremen,1,0,0
+2021-01-19,2020,Hertha BSC,TSG Hoffenheim,0,3,0
+2021-01-20,2020,DSC Arminia Bielefeld,VfB Stuttgart,3,0,0
+2021-01-20,2020,FC Augsburg,FC Bayern München,0,1,0
+2021-01-20,2020,FC Schalke 04,1. FC Köln,1,2,0
+2021-01-20,2020,RB Leipzig,1. FC Union Berlin,1,0,0
+2021-01-20,2020,SC Freiburg,Eintracht Frankfurt,2,2,0
+2021-01-22,2020,Borussia Mönchengladbach,Borussia Dortmund,4,2,0
+2021-01-23,2020,1. FSV Mainz 05,RB Leipzig,3,2,0
+2021-01-23,2020,Bayer 04 Leverkusen,VfL Wolfsburg,0,1,0
+2021-01-23,2020,DSC Arminia Bielefeld,Eintracht Frankfurt,1,5,0
+2021-01-23,2020,FC Augsburg,1. FC Union Berlin,2,1,0
+2021-01-23,2020,Hertha BSC,SV Werder Bremen,1,4,0
+2021-01-23,2020,SC Freiburg,VfB Stuttgart,2,1,0
+2021-01-24,2020,FC Schalke 04,FC Bayern München,0,4,0
+2021-01-24,2020,TSG Hoffenheim,1. FC Köln,3,0,0
+2021-01-29,2020,VfB Stuttgart,1. FSV Mainz 05,2,0,0
+2021-01-30,2020,1. FC Union Berlin,Borussia Mönchengladbach,1,1,0
+2021-01-30,2020,Borussia Dortmund,FC Augsburg,3,1,0
+2021-01-30,2020,Eintracht Frankfurt,Hertha BSC,3,1,0
+2021-01-30,2020,FC Bayern München,TSG Hoffenheim,4,1,0
+2021-01-30,2020,RB Leipzig,Bayer 04 Leverkusen,1,0,0
+2021-01-30,2020,SV Werder Bremen,FC Schalke 04,1,1,0
+2021-01-31,2020,1. FC Köln,DSC Arminia Bielefeld,3,1,0
+2021-01-31,2020,VfL Wolfsburg,SC Freiburg,3,0,0
+2021-02-05,2020,Hertha BSC,FC Bayern München,0,1,0
+2021-02-06,2020,1. FSV Mainz 05,1. FC Union Berlin,1,0,0
+2021-02-06,2020,Bayer 04 Leverkusen,VfB Stuttgart,5,2,0
+2021-02-06,2020,Borussia Mönchengladbach,1. FC Köln,1,2,0
+2021-02-06,2020,FC Augsburg,VfL Wolfsburg,0,2,0
+2021-02-06,2020,FC Schalke 04,RB Leipzig,0,3,0
+2021-02-06,2020,SC Freiburg,Borussia Dortmund,2,1,0
+2021-02-07,2020,TSG Hoffenheim,Eintracht Frankfurt,1,3,0
+2021-02-12,2020,RB Leipzig,FC Augsburg,2,1,0
+2021-02-13,2020,1. FC Union Berlin,FC Schalke 04,0,0,0
+2021-02-13,2020,Bayer 04 Leverkusen,1. FSV Mainz 05,2,2,0
+2021-02-13,2020,Borussia Dortmund,TSG Hoffenheim,2,2,0
+2021-02-13,2020,SV Werder Bremen,SC Freiburg,0,0,0
+2021-02-13,2020,VfB Stuttgart,Hertha BSC,1,1,0
+2021-02-14,2020,Eintracht Frankfurt,1. FC Köln,2,0,0
+2021-02-14,2020,VfL Wolfsburg,Borussia Mönchengladbach,0,0,0
+2021-02-15,2020,FC Bayern München,DSC Arminia Bielefeld,3,3,0
+2021-02-19,2020,DSC Arminia Bielefeld,VfL Wolfsburg,0,3,0
+2021-02-20,2020,1. FC Köln,VfB Stuttgart,0,1,0
+2021-02-20,2020,Borussia Mönchengladbach,1. FSV Mainz 05,1,2,0
+2021-02-20,2020,Eintracht Frankfurt,FC Bayern München,2,1,0
+2021-02-20,2020,FC Schalke 04,Borussia Dortmund,0,4,0
+2021-02-20,2020,SC Freiburg,1. FC Union Berlin,0,1,0
+2021-02-21,2020,FC Augsburg,Bayer 04 Leverkusen,1,1,0
+2021-02-21,2020,Hertha BSC,RB Leipzig,0,3,0
+2021-02-21,2020,TSG Hoffenheim,SV Werder Bremen,4,0,0
+2021-02-26,2020,SV Werder Bremen,Eintracht Frankfurt,2,1,0
+2021-02-27,2020,Borussia Dortmund,DSC Arminia Bielefeld,3,0,0
+2021-02-27,2020,FC Bayern München,1. FC Köln,5,1,0
+2021-02-27,2020,RB Leipzig,Borussia Mönchengladbach,3,2,0
+2021-02-27,2020,VfB Stuttgart,FC Schalke 04,5,1,0
+2021-02-27,2020,VfL Wolfsburg,Hertha BSC,2,0,0
+2021-02-28,2020,1. FC Union Berlin,TSG Hoffenheim,1,1,0
+2021-02-28,2020,1. FSV Mainz 05,FC Augsburg,0,1,0
+2021-02-28,2020,Bayer 04 Leverkusen,SC Freiburg,1,2,0
+2021-03-05,2020,FC Schalke 04,1. FSV Mainz 05,0,0,0
+2021-03-06,2020,Borussia Mönchengladbach,Bayer 04 Leverkusen,0,1,0
+2021-03-06,2020,Eintracht Frankfurt,VfB Stuttgart,1,1,0
+2021-03-06,2020,FC Bayern München,Borussia Dortmund,4,2,0
+2021-03-06,2020,Hertha BSC,FC Augsburg,2,1,0
+2021-03-06,2020,SC Freiburg,RB Leipzig,0,3,0
+2021-03-06,2020,TSG Hoffenheim,VfL Wolfsburg,2,1,0
+2021-03-07,2020,1. FC Köln,SV Werder Bremen,1,1,0
+2021-03-07,2020,DSC Arminia Bielefeld,1. FC Union Berlin,0,0,0
+2021-03-10,2020,DSC Arminia Bielefeld,SV Werder Bremen,0,2,0
+2021-03-12,2020,FC Augsburg,Borussia Mönchengladbach,3,1,0
+2021-03-13,2020,1. FC Union Berlin,1. FC Köln,2,1,0
+2021-03-13,2020,1. FSV Mainz 05,SC Freiburg,1,0,0
+2021-03-13,2020,Borussia Dortmund,Hertha BSC,2,0,0
+2021-03-13,2020,SV Werder Bremen,FC Bayern München,1,3,0
+2021-03-13,2020,VfL Wolfsburg,FC Schalke 04,5,0,0
+2021-03-14,2020,Bayer 04 Leverkusen,DSC Arminia Bielefeld,1,2,0
+2021-03-14,2020,RB Leipzig,Eintracht Frankfurt,1,1,0
+2021-03-14,2020,VfB Stuttgart,TSG Hoffenheim,2,0,0
+2021-03-19,2020,DSC Arminia Bielefeld,RB Leipzig,0,1,0
+2021-03-20,2020,1. FC Köln,Borussia Dortmund,2,2,0
+2021-03-20,2020,Eintracht Frankfurt,1. FC Union Berlin,5,2,0
+2021-03-20,2020,FC Bayern München,VfB Stuttgart,4,0,0
+2021-03-20,2020,FC Schalke 04,Borussia Mönchengladbach,0,3,0
+2021-03-20,2020,SV Werder Bremen,VfL Wolfsburg,1,2,0
+2021-03-21,2020,Hertha BSC,Bayer 04 Leverkusen,3,0,0
+2021-03-21,2020,SC Freiburg,FC Augsburg,2,0,0
+2021-03-21,2020,TSG Hoffenheim,1. FSV Mainz 05,1,2,0
+2021-04-03,2020,1. FSV Mainz 05,DSC Arminia Bielefeld,1,1,0
+2021-04-03,2020,Bayer 04 Leverkusen,FC Schalke 04,2,1,0
+2021-04-03,2020,Borussia Dortmund,Eintracht Frankfurt,1,2,0
+2021-04-03,2020,Borussia Mönchengladbach,SC Freiburg,2,1,0
+2021-04-03,2020,FC Augsburg,TSG Hoffenheim,2,1,0
+2021-04-03,2020,RB Leipzig,FC Bayern München,0,1,0
+2021-04-03,2020,VfL Wolfsburg,1. FC Köln,1,0,0
+2021-04-04,2020,1. FC Union Berlin,Hertha BSC,1,1,0
+2021-04-04,2020,VfB Stuttgart,SV Werder Bremen,1,0,0
+2021-04-09,2020,DSC Arminia Bielefeld,SC Freiburg,1,0,0
+2021-04-10,2020,Eintracht Frankfurt,VfL Wolfsburg,4,3,0
+2021-04-10,2020,FC Bayern München,1. FC Union Berlin,1,1,0
+2021-04-10,2020,Hertha BSC,Borussia Mönchengladbach,2,2,0
+2021-04-10,2020,SV Werder Bremen,RB Leipzig,1,4,0
+2021-04-10,2020,VfB Stuttgart,Borussia Dortmund,2,3,0
+2021-04-11,2020,1. FC Köln,1. FSV Mainz 05,2,3,0
+2021-04-11,2020,FC Schalke 04,FC Augsburg,1,0,0
+2021-04-12,2020,TSG Hoffenheim,Bayer 04 Leverkusen,0,0,0
+2021-04-16,2020,RB Leipzig,TSG Hoffenheim,0,0,0
+2021-04-17,2020,1. FC Union Berlin,VfB Stuttgart,2,1,0
+2021-04-17,2020,Bayer 04 Leverkusen,1. FC Köln,3,0,0
+2021-04-17,2020,Borussia Mönchengladbach,Eintracht Frankfurt,4,0,0
+2021-04-17,2020,FC Augsburg,DSC Arminia Bielefeld,0,0,0
+2021-04-17,2020,SC Freiburg,FC Schalke 04,4,0,0
+2021-04-17,2020,VfL Wolfsburg,FC Bayern München,2,3,0
+2021-04-18,2020,Borussia Dortmund,SV Werder Bremen,4,1,0
+2021-04-20,2020,1. FC Köln,RB Leipzig,2,1,0
+2021-04-20,2020,DSC Arminia Bielefeld,FC Schalke 04,1,0,0
+2021-04-20,2020,Eintracht Frankfurt,FC Augsburg,2,0,0
+2021-04-20,2020,FC Bayern München,Bayer 04 Leverkusen,2,0,0
+2021-04-21,2020,Borussia Dortmund,1. FC Union Berlin,2,0,0
+2021-04-21,2020,SV Werder Bremen,1. FSV Mainz 05,0,1,0
+2021-04-21,2020,TSG Hoffenheim,Borussia Mönchengladbach,3,2,0
+2021-04-21,2020,VfB Stuttgart,VfL Wolfsburg,1,3,0
+2021-04-23,2020,FC Augsburg,1. FC Köln,2,3,0
+2021-04-24,2020,1. FC Union Berlin,SV Werder Bremen,3,1,0
+2021-04-24,2020,1. FSV Mainz 05,FC Bayern München,2,1,0
+2021-04-24,2020,Bayer 04 Leverkusen,Eintracht Frankfurt,3,1,0
+2021-04-24,2020,SC Freiburg,TSG Hoffenheim,1,1,0
+2021-04-24,2020,VfL Wolfsburg,Borussia Dortmund,0,2,0
+2021-04-25,2020,Borussia Mönchengladbach,DSC Arminia Bielefeld,5,0,0
+2021-04-25,2020,RB Leipzig,VfB Stuttgart,2,0,0
+2021-05-03,2020,1. FSV Mainz 05,Hertha BSC,1,1,0
+2021-05-06,2020,Hertha BSC,SC Freiburg,3,0,0
+2021-05-07,2020,VfB Stuttgart,FC Augsburg,2,1,0
+2021-05-08,2020,Borussia Dortmund,RB Leipzig,3,2,0
+2021-05-08,2020,FC Bayern München,Borussia Mönchengladbach,6,0,0
+2021-05-08,2020,SV Werder Bremen,Bayer 04 Leverkusen,0,0,0
+2021-05-08,2020,TSG Hoffenheim,FC Schalke 04,4,2,0
+2021-05-08,2020,VfL Wolfsburg,1. FC Union Berlin,3,0,0
+2021-05-09,2020,1. FC Köln,SC Freiburg,1,4,0
+2021-05-09,2020,Eintracht Frankfurt,1. FSV Mainz 05,1,1,0
+2021-05-09,2020,Hertha BSC,DSC Arminia Bielefeld,0,0,0
+2021-05-12,2020,FC Schalke 04,Hertha BSC,1,2,0
+2021-05-15,2020,Bayer 04 Leverkusen,1. FC Union Berlin,1,1,0
+2021-05-15,2020,Borussia Mönchengladbach,VfB Stuttgart,1,2,0
+2021-05-15,2020,DSC Arminia Bielefeld,TSG Hoffenheim,1,1,0
+2021-05-15,2020,FC Augsburg,SV Werder Bremen,2,0,0
+2021-05-15,2020,FC Schalke 04,Eintracht Frankfurt,4,3,0
+2021-05-15,2020,Hertha BSC,1. FC Köln,0,0,0
+2021-05-15,2020,SC Freiburg,FC Bayern München,2,2,0
+2021-05-16,2020,1. FSV Mainz 05,Borussia Dortmund,1,3,0
+2021-05-16,2020,RB Leipzig,VfL Wolfsburg,2,2,0
+2021-05-22,2020,1. FC Köln,FC Schalke 04,1,0,0
+2021-05-22,2020,1. FC Union Berlin,RB Leipzig,2,1,0
+2021-05-22,2020,Borussia Dortmund,Bayer 04 Leverkusen,3,1,0
+2021-05-22,2020,Eintracht Frankfurt,SC Freiburg,3,1,0
+2021-05-22,2020,FC Bayern München,FC Augsburg,5,2,0
+2021-05-22,2020,SV Werder Bremen,Borussia Mönchengladbach,2,4,0
+2021-05-22,2020,TSG Hoffenheim,Hertha BSC,2,1,0
+2021-05-22,2020,VfB Stuttgart,DSC Arminia Bielefeld,0,2,0
+2021-05-22,2020,VfL Wolfsburg,1. FSV Mainz 05,2,3,0
+2021-08-13,2021,Borussia Mönchengladbach,FC Bayern München,1,1,0
+2021-08-14,2021,1. FC Union Berlin,Bayer 04 Leverkusen,1,1,0
+2021-08-14,2021,Borussia Dortmund,Eintracht Frankfurt,5,2,0
+2021-08-14,2021,DSC Arminia Bielefeld,SC Freiburg,0,0,0
+2021-08-14,2021,FC Augsburg,TSG Hoffenheim,0,4,0
+2021-08-14,2021,VfB Stuttgart,SpVgg Greuther Fürth,5,1,0
+2021-08-14,2021,VfL Wolfsburg,VfL Bochum,1,0,0
+2021-08-15,2021,1. FC Köln,Hertha BSC,3,1,0
+2021-08-15,2021,1. FSV Mainz 05,RB Leipzig,1,0,0
+2021-08-20,2021,RB Leipzig,VfB Stuttgart,4,0,0
+2021-08-21,2021,Bayer 04 Leverkusen,Borussia Mönchengladbach,4,0,0
+2021-08-21,2021,Eintracht Frankfurt,FC Augsburg,0,0,0
+2021-08-21,2021,Hertha BSC,VfL Wolfsburg,1,2,0
+2021-08-21,2021,SC Freiburg,Borussia Dortmund,2,1,0
+2021-08-21,2021,SpVgg Greuther Fürth,DSC Arminia Bielefeld,1,1,0
+2021-08-21,2021,VfL Bochum,1. FSV Mainz 05,2,0,0
+2021-08-22,2021,FC Bayern München,1. FC Köln,3,2,0
+2021-08-22,2021,TSG Hoffenheim,1. FC Union Berlin,2,2,0
+2021-08-27,2021,Borussia Dortmund,TSG Hoffenheim,3,2,0
+2021-08-28,2021,1. FC Köln,VfL Bochum,2,1,0
+2021-08-28,2021,1. FSV Mainz 05,SpVgg Greuther Fürth,3,0,0
+2021-08-28,2021,DSC Arminia Bielefeld,Eintracht Frankfurt,1,1,0
+2021-08-28,2021,FC Augsburg,Bayer 04 Leverkusen,1,4,0
+2021-08-28,2021,FC Bayern München,Hertha BSC,5,0,0
+2021-08-28,2021,VfB Stuttgart,SC Freiburg,2,3,0
+2021-08-29,2021,1. FC Union Berlin,Borussia Mönchengladbach,2,1,0
+2021-08-29,2021,VfL Wolfsburg,RB Leipzig,1,0,0
+2021-09-11,2021,1. FC Union Berlin,FC Augsburg,0,0,0
+2021-09-11,2021,Bayer 04 Leverkusen,Borussia Dortmund,3,4,0
+2021-09-11,2021,RB Leipzig,FC Bayern München,1,4,0
+2021-09-11,2021,SC Freiburg,1. FC Köln,1,1,0
+2021-09-11,2021,SpVgg Greuther Fürth,VfL Wolfsburg,0,2,0
+2021-09-11,2021,TSG Hoffenheim,1. FSV Mainz 05,0,2,0
+2021-09-12,2021,Borussia Mönchengladbach,DSC Arminia Bielefeld,3,1,0
+2021-09-12,2021,Eintracht Frankfurt,VfB Stuttgart,1,1,0
+2021-09-12,2021,VfL Bochum,Hertha BSC,1,3,0
+2021-09-17,2021,Hertha BSC,SpVgg Greuther Fürth,2,1,0
+2021-09-18,2021,1. FC Köln,RB Leipzig,1,1,0
+2021-09-18,2021,1. FSV Mainz 05,SC Freiburg,0,0,0
+2021-09-18,2021,DSC Arminia Bielefeld,TSG Hoffenheim,0,0,0
+2021-09-18,2021,FC Augsburg,Borussia Mönchengladbach,1,0,0
+2021-09-18,2021,FC Bayern München,VfL Bochum,7,0,0
+2021-09-19,2021,Borussia Dortmund,1. FC Union Berlin,4,2,0
+2021-09-19,2021,VfB Stuttgart,Bayer 04 Leverkusen,1,3,0
+2021-09-19,2021,VfL Wolfsburg,Eintracht Frankfurt,1,1,0
+2021-09-24,2021,SpVgg Greuther Fürth,FC Bayern München,1,3,0
+2021-09-25,2021,1. FC Union Berlin,DSC Arminia Bielefeld,1,0,0
+2021-09-25,2021,Bayer 04 Leverkusen,1. FSV Mainz 05,1,0,0
+2021-09-25,2021,Borussia Mönchengladbach,Borussia Dortmund,1,0,0
+2021-09-25,2021,Eintracht Frankfurt,1. FC Köln,1,1,0
+2021-09-25,2021,RB Leipzig,Hertha BSC,6,0,0
+2021-09-25,2021,TSG Hoffenheim,VfL Wolfsburg,3,1,0
+2021-09-26,2021,SC Freiburg,FC Augsburg,3,0,0
+2021-09-26,2021,VfL Bochum,VfB Stuttgart,0,0,0
+2021-10-01,2021,1. FC Köln,SpVgg Greuther Fürth,3,1,0
+2021-10-02,2021,Borussia Dortmund,FC Augsburg,2,1,0
+2021-10-02,2021,Hertha BSC,SC Freiburg,1,2,0
+2021-10-02,2021,RB Leipzig,VfL Bochum,3,0,0
+2021-10-02,2021,VfB Stuttgart,TSG Hoffenheim,3,1,0
+2021-10-02,2021,VfL Wolfsburg,Borussia Mönchengladbach,1,3,0
+2021-10-03,2021,1. FSV Mainz 05,1. FC Union Berlin,1,2,0
+2021-10-03,2021,DSC Arminia Bielefeld,Bayer 04 Leverkusen,0,4,0
+2021-10-03,2021,FC Bayern München,Eintracht Frankfurt,1,2,0
+2021-10-15,2021,TSG Hoffenheim,1. FC Köln,5,0,0
+2021-10-16,2021,1. FC Union Berlin,VfL Wolfsburg,2,0,0
+2021-10-16,2021,Borussia Dortmund,1. FSV Mainz 05,3,1,0
+2021-10-16,2021,Borussia Mönchengladbach,VfB Stuttgart,1,1,0
+2021-10-16,2021,Eintracht Frankfurt,Hertha BSC,1,2,0
+2021-10-16,2021,SC Freiburg,RB Leipzig,1,1,0
+2021-10-16,2021,SpVgg Greuther Fürth,VfL Bochum,0,1,0
+2021-10-17,2021,Bayer 04 Leverkusen,FC Bayern München,1,5,0
+2021-10-17,2021,FC Augsburg,DSC Arminia Bielefeld,1,1,0
+2021-10-22,2021,1. FSV Mainz 05,FC Augsburg,4,1,0
+2021-10-23,2021,DSC Arminia Bielefeld,Borussia Dortmund,1,3,0
+2021-10-23,2021,FC Bayern München,TSG Hoffenheim,4,0,0
+2021-10-23,2021,Hertha BSC,Borussia Mönchengladbach,1,0,0
+2021-10-23,2021,RB Leipzig,SpVgg Greuther Fürth,4,1,0
+2021-10-23,2021,VfL Wolfsburg,SC Freiburg,0,2,0
+2021-10-24,2021,1. FC Köln,Bayer 04 Leverkusen,2,2,0
+2021-10-24,2021,VfB Stuttgart,1. FC Union Berlin,1,1,0
+2021-10-24,2021,VfL Bochum,Eintracht Frankfurt,2,0,0
+2021-10-29,2021,TSG Hoffenheim,Hertha BSC,2,0,0
+2021-10-30,2021,1. FC Union Berlin,FC Bayern München,2,5,0
+2021-10-30,2021,Bayer 04 Leverkusen,VfL Wolfsburg,0,2,0
+2021-10-30,2021,Borussia Dortmund,1. FC Köln,2,0,0
+2021-10-30,2021,DSC Arminia Bielefeld,1. FSV Mainz 05,1,2,0
+2021-10-30,2021,Eintracht Frankfurt,RB Leipzig,1,1,0
+2021-10-30,2021,SC Freiburg,SpVgg Greuther Fürth,3,1,0
+2021-10-31,2021,Borussia Mönchengladbach,VfL Bochum,2,1,0
+2021-10-31,2021,FC Augsburg,VfB Stuttgart,4,1,0
+2021-11-05,2021,1. FSV Mainz 05,Borussia Mönchengladbach,1,1,0
+2021-11-06,2021,FC Bayern München,SC Freiburg,2,1,0
+2021-11-06,2021,RB Leipzig,Borussia Dortmund,2,1,0
+2021-11-06,2021,VfB Stuttgart,DSC Arminia Bielefeld,0,1,0
+2021-11-06,2021,VfL Bochum,TSG Hoffenheim,2,0,0
+2021-11-06,2021,VfL Wolfsburg,FC Augsburg,1,0,0
+2021-11-07,2021,1. FC Köln,1. FC Union Berlin,2,2,0
+2021-11-07,2021,Hertha BSC,Bayer 04 Leverkusen,1,1,0
+2021-11-07,2021,SpVgg Greuther Fürth,Eintracht Frankfurt,1,2,0
+2021-11-19,2021,FC Augsburg,FC Bayern München,2,1,0
+2021-11-20,2021,1. FC Union Berlin,Hertha BSC,2,0,0
+2021-11-20,2021,Bayer 04 Leverkusen,VfL Bochum,1,0,0
+2021-11-20,2021,Borussia Dortmund,VfB Stuttgart,2,1,0
+2021-11-20,2021,Borussia Mönchengladbach,SpVgg Greuther Fürth,4,0,0
+2021-11-20,2021,DSC Arminia Bielefeld,VfL Wolfsburg,2,2,0
+2021-11-20,2021,TSG Hoffenheim,RB Leipzig,2,0,0
+2021-11-21,2021,1. FSV Mainz 05,1. FC Köln,1,1,0
+2021-11-21,2021,SC Freiburg,Eintracht Frankfurt,0,2,0
+2021-11-26,2021,VfB Stuttgart,1. FSV Mainz 05,2,1,0
+2021-11-27,2021,1. FC Köln,Borussia Mönchengladbach,4,1,0
+2021-11-27,2021,FC Bayern München,DSC Arminia Bielefeld,1,0,0
+2021-11-27,2021,Hertha BSC,FC Augsburg,1,1,0
+2021-11-27,2021,SpVgg Greuther Fürth,TSG Hoffenheim,3,6,0
+2021-11-27,2021,VfL Bochum,SC Freiburg,2,1,0
+2021-11-27,2021,VfL Wolfsburg,Borussia Dortmund,1,3,0
+2021-11-28,2021,Eintracht Frankfurt,1. FC Union Berlin,2,1,0
+2021-11-28,2021,RB Leipzig,Bayer 04 Leverkusen,1,3,0
+2021-12-03,2021,1. FC Union Berlin,RB Leipzig,2,1,0
+2021-12-04,2021,1. FSV Mainz 05,VfL Wolfsburg,3,0,0
+2021-12-04,2021,Bayer 04 Leverkusen,SpVgg Greuther Fürth,7,1,0
+2021-12-04,2021,Borussia Dortmund,FC Bayern München,2,3,0
+2021-12-04,2021,DSC Arminia Bielefeld,1. FC Köln,1,1,0
+2021-12-04,2021,FC Augsburg,VfL Bochum,2,3,0
+2021-12-04,2021,TSG Hoffenheim,Eintracht Frankfurt,3,2,0
+2021-12-05,2021,Borussia Mönchengladbach,SC Freiburg,0,6,0
+2021-12-05,2021,VfB Stuttgart,Hertha BSC,2,2,0
+2021-12-10,2021,1. FC Köln,FC Augsburg,0,2,0
+2021-12-11,2021,FC Bayern München,1. FSV Mainz 05,2,1,0
+2021-12-11,2021,Hertha BSC,DSC Arminia Bielefeld,2,0,0
+2021-12-11,2021,RB Leipzig,Borussia Mönchengladbach,4,1,0
+2021-12-11,2021,SC Freiburg,TSG Hoffenheim,1,2,0
+2021-12-11,2021,VfL Bochum,Borussia Dortmund,1,1,0
+2021-12-11,2021,VfL Wolfsburg,VfB Stuttgart,0,2,0
+2021-12-12,2021,Eintracht Frankfurt,Bayer 04 Leverkusen,5,2,0
+2021-12-12,2021,SpVgg Greuther Fürth,1. FC Union Berlin,1,0,0
+2021-12-14,2021,1. FSV Mainz 05,Hertha BSC,4,0,0
+2021-12-14,2021,DSC Arminia Bielefeld,VfL Bochum,2,0,0
+2021-12-14,2021,VfB Stuttgart,FC Bayern München,0,5,0
+2021-12-14,2021,VfL Wolfsburg,1. FC Köln,2,3,0
+2021-12-15,2021,1. FC Union Berlin,SC Freiburg,0,0,0
+2021-12-15,2021,Bayer 04 Leverkusen,TSG Hoffenheim,2,2,0
+2021-12-15,2021,Borussia Dortmund,SpVgg Greuther Fürth,3,0,0
+2021-12-15,2021,Borussia Mönchengladbach,Eintracht Frankfurt,2,3,0
+2021-12-15,2021,FC Augsburg,RB Leipzig,1,1,0
+2021-12-17,2021,FC Bayern München,VfL Wolfsburg,4,0,0
+2021-12-18,2021,Eintracht Frankfurt,1. FSV Mainz 05,1,0,0
+2021-12-18,2021,Hertha BSC,Borussia Dortmund,3,2,0
+2021-12-18,2021,RB Leipzig,DSC Arminia Bielefeld,0,2,0
+2021-12-18,2021,SpVgg Greuther Fürth,FC Augsburg,0,0,0
+2021-12-18,2021,TSG Hoffenheim,Borussia Mönchengladbach,1,1,0
+2021-12-18,2021,VfL Bochum,1. FC Union Berlin,0,1,0
+2021-12-19,2021,1. FC Köln,VfB Stuttgart,1,0,0
+2021-12-19,2021,SC Freiburg,Bayer 04 Leverkusen,2,1,0
+2022-01-07,2021,FC Bayern München,Borussia Mönchengladbach,1,2,0
+2022-01-08,2021,Bayer 04 Leverkusen,1. FC Union Berlin,2,2,0
+2022-01-08,2021,Eintracht Frankfurt,Borussia Dortmund,2,3,0
+2022-01-08,2021,RB Leipzig,1. FSV Mainz 05,4,1,0
+2022-01-08,2021,SC Freiburg,DSC Arminia Bielefeld,2,2,0
+2022-01-08,2021,SpVgg Greuther Fürth,VfB Stuttgart,0,0,0
+2022-01-08,2021,TSG Hoffenheim,FC Augsburg,3,1,0
+2022-01-09,2021,Hertha BSC,1. FC Köln,1,3,0
+2022-01-09,2021,VfL Bochum,VfL Wolfsburg,1,0,0
+2022-01-14,2021,Borussia Dortmund,SC Freiburg,5,1,0
+2022-01-15,2021,1. FC Köln,FC Bayern München,0,4,0
+2022-01-15,2021,1. FC Union Berlin,TSG Hoffenheim,2,1,0
+2022-01-15,2021,1. FSV Mainz 05,VfL Bochum,1,0,0
+2022-01-15,2021,Borussia Mönchengladbach,Bayer 04 Leverkusen,1,2,0
+2022-01-15,2021,VfB Stuttgart,RB Leipzig,0,2,0
+2022-01-15,2021,VfL Wolfsburg,Hertha BSC,0,0,0
+2022-01-16,2021,DSC Arminia Bielefeld,SpVgg Greuther Fürth,2,2,0
+2022-01-16,2021,FC Augsburg,Eintracht Frankfurt,1,1,0
+2022-01-21,2021,Eintracht Frankfurt,DSC Arminia Bielefeld,0,2,0
+2022-01-22,2021,Bayer 04 Leverkusen,FC Augsburg,5,1,0
+2022-01-22,2021,Borussia Mönchengladbach,1. FC Union Berlin,1,2,0
+2022-01-22,2021,SC Freiburg,VfB Stuttgart,2,0,0
+2022-01-22,2021,SpVgg Greuther Fürth,1. FSV Mainz 05,2,1,0
+2022-01-22,2021,TSG Hoffenheim,Borussia Dortmund,2,3,0
+2022-01-22,2021,VfL Bochum,1. FC Köln,2,2,0
+2022-01-23,2021,Hertha BSC,FC Bayern München,1,4,0
+2022-01-23,2021,RB Leipzig,VfL Wolfsburg,2,0,0
+2022-02-04,2021,Hertha BSC,VfL Bochum,1,1,0
+2022-02-05,2021,1. FC Köln,SC Freiburg,1,0,0
+2022-02-05,2021,1. FSV Mainz 05,TSG Hoffenheim,2,0,0
+2022-02-05,2021,DSC Arminia Bielefeld,Borussia Mönchengladbach,1,1,0
+2022-02-05,2021,FC Augsburg,1. FC Union Berlin,2,0,0
+2022-02-05,2021,FC Bayern München,RB Leipzig,3,2,0
+2022-02-05,2021,VfB Stuttgart,Eintracht Frankfurt,2,3,0
+2022-02-06,2021,Borussia Dortmund,Bayer 04 Leverkusen,2,5,0
+2022-02-06,2021,VfL Wolfsburg,SpVgg Greuther Fürth,4,1,0
+2022-02-11,2021,RB Leipzig,1. FC Köln,3,1,0
+2022-02-12,2021,Bayer 04 Leverkusen,VfB Stuttgart,4,2,0
+2022-02-12,2021,Borussia Mönchengladbach,FC Augsburg,3,2,0
+2022-02-12,2021,Eintracht Frankfurt,VfL Wolfsburg,0,2,0
+2022-02-12,2021,SC Freiburg,1. FSV Mainz 05,1,1,0
+2022-02-12,2021,SpVgg Greuther Fürth,Hertha BSC,2,1,0
+2022-02-12,2021,VfL Bochum,FC Bayern München,4,2,0
+2022-02-13,2021,1. FC Union Berlin,Borussia Dortmund,0,3,0
+2022-02-13,2021,TSG Hoffenheim,DSC Arminia Bielefeld,2,0,0
+2022-02-18,2021,1. FSV Mainz 05,Bayer 04 Leverkusen,3,2,0
+2022-02-19,2021,1. FC Köln,Eintracht Frankfurt,1,0,0
+2022-02-19,2021,DSC Arminia Bielefeld,1. FC Union Berlin,1,0,0
+2022-02-19,2021,FC Augsburg,SC Freiburg,1,2,0
+2022-02-19,2021,VfB Stuttgart,VfL Bochum,1,1,0
+2022-02-19,2021,VfL Wolfsburg,TSG Hoffenheim,1,2,0
+2022-02-20,2021,Borussia Dortmund,Borussia Mönchengladbach,6,0,0
+2022-02-20,2021,FC Bayern München,SpVgg Greuther Fürth,4,1,0
+2022-02-20,2021,Hertha BSC,RB Leipzig,1,6,0
+2022-02-25,2021,TSG Hoffenheim,VfB Stuttgart,2,1,0
+2022-02-26,2021,1. FC Union Berlin,1. FSV Mainz 05,3,1,0
+2022-02-26,2021,Bayer 04 Leverkusen,DSC Arminia Bielefeld,3,0,0
+2022-02-26,2021,Borussia Mönchengladbach,VfL Wolfsburg,2,2,0
+2022-02-26,2021,Eintracht Frankfurt,FC Bayern München,0,1,0
+2022-02-26,2021,SC Freiburg,Hertha BSC,3,0,0
+2022-02-26,2021,SpVgg Greuther Fürth,1. FC Köln,1,1,0
+2022-02-27,2021,FC Augsburg,Borussia Dortmund,1,1,0
+2022-02-27,2021,VfL Bochum,RB Leipzig,0,1,0
+2022-03-04,2021,DSC Arminia Bielefeld,FC Augsburg,0,1,0
+2022-03-05,2021,FC Bayern München,Bayer 04 Leverkusen,1,1,0
+2022-03-05,2021,Hertha BSC,Eintracht Frankfurt,1,4,0
+2022-03-05,2021,RB Leipzig,SC Freiburg,1,1,0
+2022-03-05,2021,VfB Stuttgart,Borussia Mönchengladbach,3,2,0
+2022-03-05,2021,VfL Bochum,SpVgg Greuther Fürth,2,1,0
+2022-03-05,2021,VfL Wolfsburg,1. FC Union Berlin,1,0,0
+2022-03-06,2021,1. FC Köln,TSG Hoffenheim,0,1,0
+2022-03-12,2021,1. FC Union Berlin,VfB Stuttgart,1,1,0
+2022-03-12,2021,Borussia Mönchengladbach,Hertha BSC,2,0,0
+2022-03-12,2021,SC Freiburg,VfL Wolfsburg,3,2,0
+2022-03-12,2021,TSG Hoffenheim,FC Bayern München,1,1,0
+2022-03-13,2021,Bayer 04 Leverkusen,1. FC Köln,0,1,0
+2022-03-13,2021,Borussia Dortmund,DSC Arminia Bielefeld,1,0,0
+2022-03-13,2021,Eintracht Frankfurt,VfL Bochum,2,1,0
+2022-03-13,2021,SpVgg Greuther Fürth,RB Leipzig,1,6,0
+2022-03-16,2021,1. FSV Mainz 05,Borussia Dortmund,0,1,0
+2022-03-18,2021,VfL Bochum,Borussia Mönchengladbach,0,2,0
+2022-03-19,2021,1. FSV Mainz 05,DSC Arminia Bielefeld,4,0,0
+2022-03-19,2021,FC Bayern München,1. FC Union Berlin,4,0,0
+2022-03-19,2021,Hertha BSC,TSG Hoffenheim,3,0,0
+2022-03-19,2021,SpVgg Greuther Fürth,SC Freiburg,0,0,0
+2022-03-19,2021,VfB Stuttgart,FC Augsburg,3,2,0
+2022-03-20,2021,1. FC Köln,Borussia Dortmund,1,1,0
+2022-03-20,2021,RB Leipzig,Eintracht Frankfurt,0,0,0
+2022-03-20,2021,VfL Wolfsburg,Bayer 04 Leverkusen,0,2,0
+2022-04-01,2021,1. FC Union Berlin,1. FC Köln,1,0,0
+2022-04-02,2021,Bayer 04 Leverkusen,Hertha BSC,2,1,0
+2022-04-02,2021,Borussia Dortmund,RB Leipzig,1,4,0
+2022-04-02,2021,DSC Arminia Bielefeld,VfB Stuttgart,1,1,0
+2022-04-02,2021,Eintracht Frankfurt,SpVgg Greuther Fürth,0,0,0
+2022-04-02,2021,SC Freiburg,FC Bayern München,1,4,0
+2022-04-02,2021,TSG Hoffenheim,VfL Bochum,1,2,0
+2022-04-03,2021,Borussia Mönchengladbach,1. FSV Mainz 05,1,1,0
+2022-04-03,2021,FC Augsburg,VfL Wolfsburg,3,0,0
+2022-04-06,2021,FC Augsburg,1. FSV Mainz 05,2,1,0
+2022-04-08,2021,VfB Stuttgart,Borussia Dortmund,0,2,0
+2022-04-09,2021,1. FC Köln,1. FSV Mainz 05,3,2,0
+2022-04-09,2021,FC Bayern München,FC Augsburg,1,0,0
+2022-04-09,2021,Hertha BSC,1. FC Union Berlin,1,4,0
+2022-04-09,2021,SpVgg Greuther Fürth,Borussia Mönchengladbach,0,2,0
+2022-04-09,2021,VfL Wolfsburg,DSC Arminia Bielefeld,4,0,0
+2022-04-10,2021,Eintracht Frankfurt,SC Freiburg,1,2,0
+2022-04-10,2021,RB Leipzig,TSG Hoffenheim,3,0,0
+2022-04-10,2021,VfL Bochum,Bayer 04 Leverkusen,0,0,0
+2022-04-16,2021,1. FSV Mainz 05,VfB Stuttgart,0,0,0
+2022-04-16,2021,Borussia Dortmund,VfL Wolfsburg,6,1,0
+2022-04-16,2021,Borussia Mönchengladbach,1. FC Köln,1,3,0
+2022-04-16,2021,FC Augsburg,Hertha BSC,0,1,0
+2022-04-16,2021,SC Freiburg,VfL Bochum,3,0,0
+2022-04-17,2021,1. FC Union Berlin,Eintracht Frankfurt,2,0,0
+2022-04-17,2021,Bayer 04 Leverkusen,RB Leipzig,0,1,0
+2022-04-17,2021,DSC Arminia Bielefeld,FC Bayern München,0,3,0
+2022-04-17,2021,TSG Hoffenheim,SpVgg Greuther Fürth,0,0,0
+2022-04-22,2021,VfL Wolfsburg,1. FSV Mainz 05,5,0,0
+2022-04-23,2021,1. FC Köln,DSC Arminia Bielefeld,3,1,0
+2022-04-23,2021,Eintracht Frankfurt,TSG Hoffenheim,2,2,0
+2022-04-23,2021,FC Bayern München,Borussia Dortmund,3,1,0
+2022-04-23,2021,RB Leipzig,1. FC Union Berlin,1,2,0
+2022-04-23,2021,SC Freiburg,Borussia Mönchengladbach,3,3,0
+2022-04-23,2021,SpVgg Greuther Fürth,Bayer 04 Leverkusen,1,4,0
+2022-04-24,2021,Hertha BSC,VfB Stuttgart,2,0,0
+2022-04-24,2021,VfL Bochum,FC Augsburg,0,2,0
+2022-04-29,2021,1. FC Union Berlin,SpVgg Greuther Fürth,1,1,0
+2022-04-30,2021,1. FSV Mainz 05,FC Bayern München,3,1,0
+2022-04-30,2021,Borussia Dortmund,VfL Bochum,3,4,0
+2022-04-30,2021,DSC Arminia Bielefeld,Hertha BSC,1,1,0
+2022-04-30,2021,FC Augsburg,1. FC Köln,1,4,0
+2022-04-30,2021,TSG Hoffenheim,SC Freiburg,3,4,0
+2022-04-30,2021,VfB Stuttgart,VfL Wolfsburg,1,1,0
+2022-05-02,2021,Bayer 04 Leverkusen,Eintracht Frankfurt,2,0,0
+2022-05-02,2021,Borussia Mönchengladbach,RB Leipzig,3,1,0
+2022-05-06,2021,VfL Bochum,DSC Arminia Bielefeld,2,1,0
+2022-05-07,2021,1. FC Köln,VfL Wolfsburg,0,1,0
+2022-05-07,2021,Hertha BSC,1. FSV Mainz 05,1,2,0
+2022-05-07,2021,SC Freiburg,1. FC Union Berlin,1,4,0
+2022-05-07,2021,SpVgg Greuther Fürth,Borussia Dortmund,1,3,0
+2022-05-07,2021,TSG Hoffenheim,Bayer 04 Leverkusen,2,4,0
+2022-05-08,2021,Eintracht Frankfurt,Borussia Mönchengladbach,1,1,0
+2022-05-08,2021,FC Bayern München,VfB Stuttgart,2,2,0
+2022-05-08,2021,RB Leipzig,FC Augsburg,4,0,0
+2022-05-14,2021,1. FC Union Berlin,VfL Bochum,3,2,0
+2022-05-14,2021,1. FSV Mainz 05,Eintracht Frankfurt,2,2,0
+2022-05-14,2021,Bayer 04 Leverkusen,SC Freiburg,2,1,0
+2022-05-14,2021,Borussia Dortmund,Hertha BSC,2,1,0
+2022-05-14,2021,Borussia Mönchengladbach,TSG Hoffenheim,5,1,0
+2022-05-14,2021,DSC Arminia Bielefeld,RB Leipzig,1,1,0
+2022-05-14,2021,FC Augsburg,SpVgg Greuther Fürth,2,1,0
+2022-05-14,2021,VfB Stuttgart,1. FC Köln,2,1,0
+2022-05-14,2021,VfL Wolfsburg,FC Bayern München,2,2,0
+2022-08-05,2022,Eintracht Frankfurt,FC Bayern München,1,6,0
+2022-08-06,2022,1. FC Union Berlin,Hertha BSC,3,1,0
+2022-08-06,2022,Borussia Dortmund,Bayer 04 Leverkusen,1,0,0
+2022-08-06,2022,Borussia Mönchengladbach,TSG Hoffenheim,3,1,0
+2022-08-06,2022,FC Augsburg,SC Freiburg,0,4,0
+2022-08-06,2022,VfL Bochum,1. FSV Mainz 05,1,2,0
+2022-08-06,2022,VfL Wolfsburg,SV Werder Bremen,2,2,0
+2022-08-07,2022,1. FC Köln,FC Schalke 04,3,1,0
+2022-08-07,2022,VfB Stuttgart,RB Leipzig,1,1,0
+2022-08-12,2022,SC Freiburg,Borussia Dortmund,1,3,0
+2022-08-13,2022,Bayer 04 Leverkusen,FC Augsburg,1,2,0
+2022-08-13,2022,FC Schalke 04,Borussia Mönchengladbach,2,2,0
+2022-08-13,2022,Hertha BSC,Eintracht Frankfurt,1,1,0
+2022-08-13,2022,RB Leipzig,1. FC Köln,2,2,0
+2022-08-13,2022,SV Werder Bremen,VfB Stuttgart,2,2,0
+2022-08-13,2022,TSG Hoffenheim,VfL Bochum,3,2,0
+2022-08-14,2022,1. FSV Mainz 05,1. FC Union Berlin,0,0,0
+2022-08-14,2022,FC Bayern München,VfL Wolfsburg,2,0,0
+2022-08-19,2022,Borussia Mönchengladbach,Hertha BSC,1,0,0
+2022-08-20,2022,1. FC Union Berlin,RB Leipzig,2,1,0
+2022-08-20,2022,Bayer 04 Leverkusen,TSG Hoffenheim,0,3,0
+2022-08-20,2022,Borussia Dortmund,SV Werder Bremen,2,3,0
+2022-08-20,2022,FC Augsburg,1. FSV Mainz 05,1,2,0
+2022-08-20,2022,VfB Stuttgart,SC Freiburg,0,1,0
+2022-08-20,2022,VfL Wolfsburg,FC Schalke 04,0,0,0
+2022-08-21,2022,Eintracht Frankfurt,1. FC Köln,1,1,0
+2022-08-21,2022,VfL Bochum,FC Bayern München,0,7,0
+2022-08-26,2022,SC Freiburg,VfL Bochum,1,0,0
+2022-08-27,2022,1. FSV Mainz 05,Bayer 04 Leverkusen,0,3,0
+2022-08-27,2022,FC Bayern München,Borussia Mönchengladbach,1,1,0
+2022-08-27,2022,FC Schalke 04,1. FC Union Berlin,1,6,0
+2022-08-27,2022,Hertha BSC,Borussia Dortmund,0,1,0
+2022-08-27,2022,RB Leipzig,VfL Wolfsburg,2,0,0
+2022-08-27,2022,TSG Hoffenheim,FC Augsburg,1,0,0
+2022-08-28,2022,1. FC Köln,VfB Stuttgart,0,0,0
+2022-08-28,2022,SV Werder Bremen,Eintracht Frankfurt,3,4,0
+2022-09-02,2022,Borussia Dortmund,TSG Hoffenheim,1,0,0
+2022-09-03,2022,1. FC Union Berlin,FC Bayern München,1,1,0
+2022-09-03,2022,Bayer 04 Leverkusen,SC Freiburg,2,3,0
+2022-09-03,2022,Eintracht Frankfurt,RB Leipzig,4,0,0
+2022-09-03,2022,VfB Stuttgart,FC Schalke 04,1,1,0
+2022-09-03,2022,VfL Bochum,SV Werder Bremen,0,2,0
+2022-09-03,2022,VfL Wolfsburg,1. FC Köln,2,4,0
+2022-09-04,2022,Borussia Mönchengladbach,1. FSV Mainz 05,0,1,0
+2022-09-04,2022,FC Augsburg,Hertha BSC,0,2,0
+2022-09-09,2022,SV Werder Bremen,FC Augsburg,0,1,0
+2022-09-10,2022,Eintracht Frankfurt,VfL Wolfsburg,0,1,0
+2022-09-10,2022,FC Bayern München,VfB Stuttgart,2,2,0
+2022-09-10,2022,FC Schalke 04,VfL Bochum,3,1,0
+2022-09-10,2022,Hertha BSC,Bayer 04 Leverkusen,2,2,0
+2022-09-10,2022,RB Leipzig,Borussia Dortmund,3,0,0
+2022-09-10,2022,TSG Hoffenheim,1. FSV Mainz 05,4,1,0
+2022-09-11,2022,1. FC Köln,1. FC Union Berlin,0,1,0
+2022-09-11,2022,SC Freiburg,Borussia Mönchengladbach,0,0,0
+2022-09-16,2022,1. FSV Mainz 05,Hertha BSC,1,1,0
+2022-09-17,2022,Bayer 04 Leverkusen,SV Werder Bremen,1,1,0
+2022-09-17,2022,Borussia Dortmund,FC Schalke 04,1,0,0
+2022-09-17,2022,Borussia Mönchengladbach,RB Leipzig,3,0,0
+2022-09-17,2022,FC Augsburg,FC Bayern München,1,0,0
+2022-09-17,2022,VfB Stuttgart,Eintracht Frankfurt,1,3,0
+2022-09-18,2022,1. FC Union Berlin,VfL Wolfsburg,2,0,0
+2022-09-18,2022,TSG Hoffenheim,SC Freiburg,0,0,0
+2022-09-18,2022,VfL Bochum,1. FC Köln,1,1,0
+2022-09-30,2022,FC Bayern München,Bayer 04 Leverkusen,4,0,0
+2022-10-01,2022,1. FC Köln,Borussia Dortmund,3,2,0
+2022-10-01,2022,Eintracht Frankfurt,1. FC Union Berlin,2,0,0
+2022-10-01,2022,RB Leipzig,VfL Bochum,4,0,0
+2022-10-01,2022,SC Freiburg,1. FSV Mainz 05,2,1,0
+2022-10-01,2022,SV Werder Bremen,Borussia Mönchengladbach,5,1,0
+2022-10-01,2022,VfL Wolfsburg,VfB Stuttgart,3,2,0
+2022-10-02,2022,FC Schalke 04,FC Augsburg,2,3,0
+2022-10-02,2022,Hertha BSC,TSG Hoffenheim,1,1,0
+2022-10-07,2022,TSG Hoffenheim,SV Werder Bremen,1,2,0
+2022-10-08,2022,1. FSV Mainz 05,RB Leipzig,1,1,0
+2022-10-08,2022,Bayer 04 Leverkusen,FC Schalke 04,4,0,0
+2022-10-08,2022,Borussia Dortmund,FC Bayern München,2,2,0
+2022-10-08,2022,FC Augsburg,VfL Wolfsburg,1,1,0
+2022-10-08,2022,VfL Bochum,Eintracht Frankfurt,3,0,0
+2022-10-09,2022,Borussia Mönchengladbach,1. FC Köln,5,2,0
+2022-10-09,2022,Hertha BSC,SC Freiburg,2,2,0
+2022-10-09,2022,VfB Stuttgart,1. FC Union Berlin,0,1,0
+2022-10-14,2022,FC Schalke 04,TSG Hoffenheim,0,3,0
+2022-10-15,2022,Eintracht Frankfurt,Bayer 04 Leverkusen,5,1,0
+2022-10-15,2022,RB Leipzig,Hertha BSC,3,2,0
+2022-10-15,2022,SV Werder Bremen,1. FSV Mainz 05,0,2,0
+2022-10-15,2022,VfB Stuttgart,VfL Bochum,4,1,0
+2022-10-15,2022,VfL Wolfsburg,Borussia Mönchengladbach,2,2,0
+2022-10-16,2022,1. FC Köln,FC Augsburg,3,2,0
+2022-10-16,2022,1. FC Union Berlin,Borussia Dortmund,2,0,0
+2022-10-16,2022,FC Bayern München,SC Freiburg,5,0,0
+2022-10-21,2022,1. FSV Mainz 05,1. FC Köln,5,0,0
+2022-10-22,2022,Bayer 04 Leverkusen,VfL Wolfsburg,2,2,0
+2022-10-22,2022,Borussia Dortmund,VfB Stuttgart,5,0,0
+2022-10-22,2022,Borussia Mönchengladbach,Eintracht Frankfurt,1,3,0
+2022-10-22,2022,FC Augsburg,RB Leipzig,3,3,0
+2022-10-22,2022,SC Freiburg,SV Werder Bremen,2,0,0
+2022-10-22,2022,TSG Hoffenheim,FC Bayern München,0,2,0
+2022-10-23,2022,Hertha BSC,FC Schalke 04,2,1,0
+2022-10-23,2022,VfL Bochum,1. FC Union Berlin,2,1,0
+2022-10-28,2022,SV Werder Bremen,Hertha BSC,1,0,0
+2022-10-29,2022,Eintracht Frankfurt,Borussia Dortmund,1,2,0
+2022-10-29,2022,FC Bayern München,1. FSV Mainz 05,6,2,0
+2022-10-29,2022,RB Leipzig,Bayer 04 Leverkusen,2,0,0
+2022-10-29,2022,VfB Stuttgart,FC Augsburg,2,1,0
+2022-10-29,2022,VfL Wolfsburg,VfL Bochum,4,0,0
+2022-10-30,2022,1. FC Köln,TSG Hoffenheim,1,1,0
+2022-10-30,2022,1. FC Union Berlin,Borussia Mönchengladbach,2,1,0
+2022-10-30,2022,FC Schalke 04,SC Freiburg,0,2,0
+2022-11-04,2022,Borussia Mönchengladbach,VfB Stuttgart,3,1,0
+2022-11-05,2022,1. FSV Mainz 05,VfL Wolfsburg,0,3,0
+2022-11-05,2022,Borussia Dortmund,VfL Bochum,3,0,0
+2022-11-05,2022,FC Augsburg,Eintracht Frankfurt,1,2,0
+2022-11-05,2022,Hertha BSC,FC Bayern München,2,3,0
+2022-11-05,2022,SV Werder Bremen,FC Schalke 04,2,1,0
+2022-11-05,2022,TSG Hoffenheim,RB Leipzig,1,3,0
+2022-11-06,2022,Bayer 04 Leverkusen,1. FC Union Berlin,5,0,0
+2022-11-06,2022,SC Freiburg,1. FC Köln,2,0,0
+2022-11-08,2022,FC Bayern München,SV Werder Bremen,6,1,0
+2022-11-08,2022,VfB Stuttgart,Hertha BSC,2,1,0
+2022-11-08,2022,VfL Bochum,Borussia Mönchengladbach,2,1,0
+2022-11-08,2022,VfL Wolfsburg,Borussia Dortmund,2,0,0
+2022-11-09,2022,1. FC Köln,Bayer 04 Leverkusen,1,2,0
+2022-11-09,2022,1. FC Union Berlin,FC Augsburg,2,2,0
+2022-11-09,2022,Eintracht Frankfurt,TSG Hoffenheim,4,2,0
+2022-11-09,2022,FC Schalke 04,1. FSV Mainz 05,1,0,0
+2022-11-09,2022,RB Leipzig,SC Freiburg,3,1,0
+2022-11-11,2022,Borussia Mönchengladbach,Borussia Dortmund,4,2,0
+2022-11-12,2022,Bayer 04 Leverkusen,VfB Stuttgart,2,0,0
+2022-11-12,2022,FC Augsburg,VfL Bochum,0,1,0
+2022-11-12,2022,FC Schalke 04,FC Bayern München,0,2,0
+2022-11-12,2022,Hertha BSC,1. FC Köln,2,0,0
+2022-11-12,2022,SV Werder Bremen,RB Leipzig,1,2,0
+2022-11-12,2022,TSG Hoffenheim,VfL Wolfsburg,1,2,0
+2022-11-13,2022,1. FSV Mainz 05,Eintracht Frankfurt,1,1,0
+2022-11-13,2022,SC Freiburg,1. FC Union Berlin,4,1,0
+2023-01-20,2022,RB Leipzig,FC Bayern München,1,1,0
+2023-01-21,2022,1. FC Köln,SV Werder Bremen,7,1,0
+2023-01-21,2022,1. FC Union Berlin,TSG Hoffenheim,3,1,0
+2023-01-21,2022,Eintracht Frankfurt,FC Schalke 04,3,0,0
+2023-01-21,2022,VfB Stuttgart,1. FSV Mainz 05,1,1,0
+2023-01-21,2022,VfL Bochum,Hertha BSC,3,1,0
+2023-01-21,2022,VfL Wolfsburg,SC Freiburg,6,0,0
+2023-01-22,2022,Borussia Dortmund,FC Augsburg,4,3,0
+2023-01-22,2022,Borussia Mönchengladbach,Bayer 04 Leverkusen,2,3,0
+2023-01-24,2022,FC Bayern München,1. FC Köln,1,1,0
+2023-01-24,2022,FC Schalke 04,RB Leipzig,1,6,0
+2023-01-24,2022,Hertha BSC,VfL Wolfsburg,0,5,0
+2023-01-24,2022,TSG Hoffenheim,VfB Stuttgart,2,2,0
+2023-01-25,2022,1. FSV Mainz 05,Borussia Dortmund,1,2,0
+2023-01-25,2022,Bayer 04 Leverkusen,VfL Bochum,2,0,0
+2023-01-25,2022,FC Augsburg,Borussia Mönchengladbach,1,0,0
+2023-01-25,2022,SC Freiburg,Eintracht Frankfurt,1,1,0
+2023-01-25,2022,SV Werder Bremen,1. FC Union Berlin,1,2,0
+2023-01-27,2022,RB Leipzig,VfB Stuttgart,2,1,0
+2023-01-28,2022,1. FSV Mainz 05,VfL Bochum,5,2,0
+2023-01-28,2022,FC Bayern München,Eintracht Frankfurt,1,1,0
+2023-01-28,2022,Hertha BSC,1. FC Union Berlin,0,2,0
+2023-01-28,2022,SC Freiburg,FC Augsburg,3,1,0
+2023-01-28,2022,SV Werder Bremen,VfL Wolfsburg,2,1,0
+2023-01-28,2022,TSG Hoffenheim,Borussia Mönchengladbach,1,4,0
+2023-01-29,2022,Bayer 04 Leverkusen,Borussia Dortmund,0,2,0
+2023-01-29,2022,FC Schalke 04,1. FC Köln,0,0,0
+2023-02-03,2022,FC Augsburg,Bayer 04 Leverkusen,1,0,0
+2023-02-04,2022,1. FC Köln,RB Leipzig,0,0,0
+2023-02-04,2022,1. FC Union Berlin,1. FSV Mainz 05,2,1,0
+2023-02-04,2022,Borussia Dortmund,SC Freiburg,5,1,0
+2023-02-04,2022,Borussia Mönchengladbach,FC Schalke 04,0,0,0
+2023-02-04,2022,Eintracht Frankfurt,Hertha BSC,3,0,0
+2023-02-04,2022,VfL Bochum,TSG Hoffenheim,5,2,0
+2023-02-05,2022,VfB Stuttgart,SV Werder Bremen,0,2,0
+2023-02-05,2022,VfL Wolfsburg,FC Bayern München,2,4,0
+2023-02-10,2022,FC Schalke 04,VfL Wolfsburg,0,0,0
+2023-02-11,2022,1. FSV Mainz 05,FC Augsburg,3,1,0
+2023-02-11,2022,FC Bayern München,VfL Bochum,3,0,0
+2023-02-11,2022,RB Leipzig,1. FC Union Berlin,1,2,0
+2023-02-11,2022,SC Freiburg,VfB Stuttgart,2,1,0
+2023-02-11,2022,SV Werder Bremen,Borussia Dortmund,0,2,0
+2023-02-11,2022,TSG Hoffenheim,Bayer 04 Leverkusen,1,3,0
+2023-02-12,2022,1. FC Köln,Eintracht Frankfurt,3,0,0
+2023-02-12,2022,Hertha BSC,Borussia Mönchengladbach,4,1,0
+2023-02-17,2022,FC Augsburg,TSG Hoffenheim,1,0,0
+2023-02-18,2022,Borussia Mönchengladbach,FC Bayern München,3,2,0
+2023-02-18,2022,Eintracht Frankfurt,SV Werder Bremen,2,0,0
+2023-02-18,2022,VfB Stuttgart,1. FC Köln,3,0,0
+2023-02-18,2022,VfL Bochum,SC Freiburg,0,2,0
+2023-02-18,2022,VfL Wolfsburg,RB Leipzig,0,3,0
+2023-02-19,2022,1. FC Union Berlin,FC Schalke 04,0,0,0
+2023-02-19,2022,Bayer 04 Leverkusen,1. FSV Mainz 05,2,3,0
+2023-02-19,2022,Borussia Dortmund,Hertha BSC,4,1,0
+2023-02-24,2022,1. FSV Mainz 05,Borussia Mönchengladbach,4,0,0
+2023-02-25,2022,1. FC Köln,VfL Wolfsburg,0,2,0
+2023-02-25,2022,FC Schalke 04,VfB Stuttgart,2,1,0
+2023-02-25,2022,Hertha BSC,FC Augsburg,2,0,0
+2023-02-25,2022,RB Leipzig,Eintracht Frankfurt,2,1,0
+2023-02-25,2022,SV Werder Bremen,VfL Bochum,3,0,0
+2023-02-25,2022,TSG Hoffenheim,Borussia Dortmund,0,1,0
+2023-02-26,2022,FC Bayern München,1. FC Union Berlin,3,0,0
+2023-02-26,2022,SC Freiburg,Bayer 04 Leverkusen,1,1,0
+2023-03-03,2022,Borussia Dortmund,RB Leipzig,2,1,0
+2023-03-04,2022,1. FC Union Berlin,1. FC Köln,0,0,0
+2023-03-04,2022,1. FSV Mainz 05,TSG Hoffenheim,1,0,0
+2023-03-04,2022,Borussia Mönchengladbach,SC Freiburg,0,0,0
+2023-03-04,2022,FC Augsburg,SV Werder Bremen,2,1,0
+2023-03-04,2022,VfB Stuttgart,FC Bayern München,1,2,0
+2023-03-04,2022,VfL Bochum,FC Schalke 04,0,2,0
+2023-03-05,2022,Bayer 04 Leverkusen,Hertha BSC,4,1,0
+2023-03-05,2022,VfL Wolfsburg,Eintracht Frankfurt,2,2,0
+2023-03-10,2022,1. FC Köln,VfL Bochum,0,2,0
+2023-03-11,2022,Eintracht Frankfurt,VfB Stuttgart,1,1,0
+2023-03-11,2022,FC Bayern München,FC Augsburg,5,3,0
+2023-03-11,2022,FC Schalke 04,Borussia Dortmund,2,2,0
+2023-03-11,2022,Hertha BSC,1. FSV Mainz 05,1,1,0
+2023-03-11,2022,RB Leipzig,Borussia Mönchengladbach,3,0,0
+2023-03-12,2022,SC Freiburg,TSG Hoffenheim,2,1,0
+2023-03-12,2022,SV Werder Bremen,Bayer 04 Leverkusen,2,3,0
+2023-03-12,2022,VfL Wolfsburg,1. FC Union Berlin,1,1,0
+2023-03-17,2022,Borussia Mönchengladbach,SV Werder Bremen,2,2,0
+2023-03-18,2022,Borussia Dortmund,1. FC Köln,6,1,0
+2023-03-18,2022,FC Augsburg,FC Schalke 04,1,1,0
+2023-03-18,2022,TSG Hoffenheim,Hertha BSC,3,1,0
+2023-03-18,2022,VfB Stuttgart,VfL Wolfsburg,0,1,0
+2023-03-18,2022,VfL Bochum,RB Leipzig,1,0,0
+2023-03-19,2022,1. FC Union Berlin,Eintracht Frankfurt,2,0,0
+2023-03-19,2022,1. FSV Mainz 05,SC Freiburg,1,1,0
+2023-03-19,2022,Bayer 04 Leverkusen,FC Bayern München,2,1,0
+2023-03-31,2022,Eintracht Frankfurt,VfL Bochum,1,1,0
+2023-04-01,2022,1. FC Union Berlin,VfB Stuttgart,3,0,0
+2023-04-01,2022,FC Bayern München,Borussia Dortmund,4,2,0
+2023-04-01,2022,FC Schalke 04,Bayer 04 Leverkusen,0,3,0
+2023-04-01,2022,RB Leipzig,1. FSV Mainz 05,0,3,0
+2023-04-01,2022,SC Freiburg,Hertha BSC,1,1,0
+2023-04-01,2022,VfL Wolfsburg,FC Augsburg,2,2,0
+2023-04-02,2022,1. FC Köln,Borussia Mönchengladbach,0,0,0
+2023-04-02,2022,SV Werder Bremen,TSG Hoffenheim,1,2,0
+2023-04-08,2022,1. FSV Mainz 05,SV Werder Bremen,2,2,0
+2023-04-08,2022,Bayer 04 Leverkusen,Eintracht Frankfurt,3,1,0
+2023-04-08,2022,Borussia Dortmund,1. FC Union Berlin,2,1,0
+2023-04-08,2022,FC Augsburg,1. FC Köln,1,3,0
+2023-04-08,2022,Hertha BSC,RB Leipzig,0,1,0
+2023-04-08,2022,SC Freiburg,FC Bayern München,0,1,0
+2023-04-09,2022,Borussia Mönchengladbach,VfL Wolfsburg,2,0,0
+2023-04-09,2022,TSG Hoffenheim,FC Schalke 04,2,0,0
+2023-04-09,2022,VfL Bochum,VfB Stuttgart,2,3,0
+2023-04-14,2022,FC Schalke 04,Hertha BSC,5,2,0
+2023-04-15,2022,1. FC Köln,1. FSV Mainz 05,1,1,0
+2023-04-15,2022,Eintracht Frankfurt,Borussia Mönchengladbach,1,1,0
+2023-04-15,2022,FC Bayern München,TSG Hoffenheim,1,1,0
+2023-04-15,2022,RB Leipzig,FC Augsburg,3,2,0
+2023-04-15,2022,VfB Stuttgart,Borussia Dortmund,3,3,0
+2023-04-16,2022,1. FC Union Berlin,VfL Bochum,1,1,0
+2023-04-16,2022,SV Werder Bremen,SC Freiburg,1,2,0
+2023-04-16,2022,VfL Wolfsburg,Bayer 04 Leverkusen,0,0,0
+2023-04-21,2022,FC Augsburg,VfB Stuttgart,1,1,0
+2023-04-22,2022,1. FSV Mainz 05,FC Bayern München,3,1,0
+2023-04-22,2022,Borussia Dortmund,Eintracht Frankfurt,4,0,0
+2023-04-22,2022,Hertha BSC,SV Werder Bremen,2,4,0
+2023-04-22,2022,TSG Hoffenheim,1. FC Köln,1,3,0
+2023-04-22,2022,VfL Bochum,VfL Wolfsburg,1,5,0
+2023-04-23,2022,Bayer 04 Leverkusen,RB Leipzig,2,0,0
+2023-04-23,2022,Borussia Mönchengladbach,1. FC Union Berlin,0,1,0
+2023-04-23,2022,SC Freiburg,FC Schalke 04,4,0,0
+2023-04-28,2022,VfL Bochum,Borussia Dortmund,1,1,0
+2023-04-29,2022,1. FC Köln,SC Freiburg,0,1,0
+2023-04-29,2022,1. FC Union Berlin,Bayer 04 Leverkusen,0,0,0
+2023-04-29,2022,Eintracht Frankfurt,FC Augsburg,1,1,0
+2023-04-29,2022,FC Schalke 04,SV Werder Bremen,2,1,0
+2023-04-29,2022,RB Leipzig,TSG Hoffenheim,1,0,0
+2023-04-29,2022,VfB Stuttgart,Borussia Mönchengladbach,2,1,0
+2023-04-30,2022,FC Bayern München,Hertha BSC,2,0,0
+2023-04-30,2022,VfL Wolfsburg,1. FSV Mainz 05,3,0,0
+2023-05-05,2022,1. FSV Mainz 05,FC Schalke 04,2,3,0
+2023-05-05,2022,Bayer 04 Leverkusen,1. FC Köln,1,2,0
+2023-05-06,2022,Borussia Mönchengladbach,VfL Bochum,2,0,0
+2023-05-06,2022,FC Augsburg,1. FC Union Berlin,1,0,0
+2023-05-06,2022,Hertha BSC,VfB Stuttgart,2,1,0
+2023-05-06,2022,SC Freiburg,RB Leipzig,0,1,0
+2023-05-06,2022,SV Werder Bremen,FC Bayern München,1,2,0
+2023-05-06,2022,TSG Hoffenheim,Eintracht Frankfurt,3,1,0
+2023-05-07,2022,Borussia Dortmund,VfL Wolfsburg,6,0,0
+2023-05-12,2022,1. FC Köln,Hertha BSC,5,2,0
+2023-05-13,2022,1. FC Union Berlin,SC Freiburg,4,2,0
+2023-05-13,2022,Borussia Dortmund,Borussia Mönchengladbach,5,2,0
+2023-05-13,2022,Eintracht Frankfurt,1. FSV Mainz 05,3,0,0
+2023-05-13,2022,FC Bayern München,FC Schalke 04,6,0,0
+2023-05-13,2022,VfL Bochum,FC Augsburg,3,2,0
+2023-05-13,2022,VfL Wolfsburg,TSG Hoffenheim,2,1,0
+2023-05-14,2022,RB Leipzig,SV Werder Bremen,2,1,0
+2023-05-14,2022,VfB Stuttgart,Bayer 04 Leverkusen,1,1,0
+2023-05-19,2022,SC Freiburg,VfL Wolfsburg,2,0,0
+2023-05-20,2022,FC Bayern München,RB Leipzig,1,3,0
+2023-05-20,2022,FC Schalke 04,Eintracht Frankfurt,2,2,0
+2023-05-20,2022,Hertha BSC,VfL Bochum,1,1,0
+2023-05-20,2022,SV Werder Bremen,1. FC Köln,1,1,0
+2023-05-20,2022,TSG Hoffenheim,1. FC Union Berlin,4,2,0
+2023-05-21,2022,1. FSV Mainz 05,VfB Stuttgart,1,4,0
+2023-05-21,2022,Bayer 04 Leverkusen,Borussia Mönchengladbach,2,2,0
+2023-05-21,2022,FC Augsburg,Borussia Dortmund,0,3,0
+2023-05-27,2022,1. FC Köln,FC Bayern München,1,2,0
+2023-05-27,2022,1. FC Union Berlin,SV Werder Bremen,1,0,0
+2023-05-27,2022,Borussia Dortmund,1. FSV Mainz 05,2,2,0
+2023-05-27,2022,Borussia Mönchengladbach,FC Augsburg,2,0,0
+2023-05-27,2022,Eintracht Frankfurt,SC Freiburg,2,1,0
+2023-05-27,2022,RB Leipzig,FC Schalke 04,4,2,0
+2023-05-27,2022,VfB Stuttgart,TSG Hoffenheim,1,1,0
+2023-05-27,2022,VfL Bochum,Bayer 04 Leverkusen,3,0,0
+2023-05-27,2022,VfL Wolfsburg,Hertha BSC,1,2,0
+2023-08-18,2023,SV Werder Bremen,FC Bayern München,0,4,0
+2023-08-19,2023,Bayer 04 Leverkusen,RB Leipzig,3,2,0
+2023-08-19,2023,Borussia Dortmund,1. FC Köln,1,0,0
+2023-08-19,2023,FC Augsburg,Borussia Mönchengladbach,4,4,0
+2023-08-19,2023,TSG Hoffenheim,SC Freiburg,1,2,0
+2023-08-19,2023,VfB Stuttgart,VfL Bochum,5,0,0
+2023-08-19,2023,VfL Wolfsburg,1. FC Heidenheim 1846,2,0,0
+2023-08-20,2023,1. FC Union Berlin,1. FSV Mainz 05,4,1,0
+2023-08-20,2023,Eintracht Frankfurt,SV Darmstadt 98,1,0,0
+2023-08-25,2023,RB Leipzig,VfB Stuttgart,5,1,0
+2023-08-26,2023,1. FC Heidenheim 1846,TSG Hoffenheim,2,3,0
+2023-08-26,2023,1. FC Köln,VfL Wolfsburg,1,2,0
+2023-08-26,2023,Borussia Mönchengladbach,Bayer 04 Leverkusen,0,3,0
+2023-08-26,2023,SC Freiburg,SV Werder Bremen,1,0,0
+2023-08-26,2023,SV Darmstadt 98,1. FC Union Berlin,1,4,0
+2023-08-26,2023,VfL Bochum,Borussia Dortmund,1,1,0
+2023-08-27,2023,1. FSV Mainz 05,Eintracht Frankfurt,1,1,0
+2023-08-27,2023,FC Bayern München,FC Augsburg,3,1,0
+2023-09-01,2023,Borussia Dortmund,1. FC Heidenheim 1846,2,2,0
+2023-09-02,2023,Bayer 04 Leverkusen,SV Darmstadt 98,5,1,0
+2023-09-02,2023,Borussia Mönchengladbach,FC Bayern München,1,2,0
+2023-09-02,2023,FC Augsburg,VfL Bochum,2,2,0
+2023-09-02,2023,SV Werder Bremen,1. FSV Mainz 05,4,0,0
+2023-09-02,2023,TSG Hoffenheim,VfL Wolfsburg,3,1,0
+2023-09-02,2023,VfB Stuttgart,SC Freiburg,5,0,0
+2023-09-03,2023,1. FC Union Berlin,RB Leipzig,0,3,0
+2023-09-03,2023,Eintracht Frankfurt,1. FC Köln,1,1,0
+2023-09-15,2023,FC Bayern München,Bayer 04 Leverkusen,2,2,0
+2023-09-16,2023,1. FC Köln,TSG Hoffenheim,1,3,0
+2023-09-16,2023,1. FSV Mainz 05,VfB Stuttgart,1,3,0
+2023-09-16,2023,RB Leipzig,FC Augsburg,3,0,0
+2023-09-16,2023,SC Freiburg,Borussia Dortmund,2,4,0
+2023-09-16,2023,VfL Bochum,Eintracht Frankfurt,1,1,0
+2023-09-16,2023,VfL Wolfsburg,1. FC Union Berlin,2,1,0
+2023-09-17,2023,1. FC Heidenheim 1846,SV Werder Bremen,4,2,0
+2023-09-17,2023,SV Darmstadt 98,Borussia Mönchengladbach,3,3,0
+2023-09-22,2023,VfB Stuttgart,SV Darmstadt 98,3,1,0
+2023-09-23,2023,1. FC Union Berlin,TSG Hoffenheim,0,2,0
+2023-09-23,2023,Borussia Dortmund,VfL Wolfsburg,1,0,0
+2023-09-23,2023,Borussia Mönchengladbach,RB Leipzig,0,1,0
+2023-09-23,2023,FC Augsburg,1. FSV Mainz 05,2,1,0
+2023-09-23,2023,FC Bayern München,VfL Bochum,7,0,0
+2023-09-23,2023,SV Werder Bremen,1. FC Köln,2,1,0
+2023-09-24,2023,Bayer 04 Leverkusen,1. FC Heidenheim 1846,4,1,0
+2023-09-24,2023,Eintracht Frankfurt,SC Freiburg,0,0,0
+2023-09-29,2023,TSG Hoffenheim,Borussia Dortmund,1,3,0
+2023-09-30,2023,1. FC Heidenheim 1846,1. FC Union Berlin,1,0,0
+2023-09-30,2023,1. FC Köln,VfB Stuttgart,0,2,0
+2023-09-30,2023,1. FSV Mainz 05,Bayer 04 Leverkusen,0,3,0
+2023-09-30,2023,RB Leipzig,FC Bayern München,2,2,0
+2023-09-30,2023,VfL Bochum,Borussia Mönchengladbach,1,3,0
+2023-09-30,2023,VfL Wolfsburg,Eintracht Frankfurt,2,0,0
+2023-10-01,2023,SC Freiburg,FC Augsburg,2,0,0
+2023-10-01,2023,SV Darmstadt 98,SV Werder Bremen,4,2,0
+2023-10-06,2023,Borussia Mönchengladbach,1. FSV Mainz 05,2,2,0
+2023-10-07,2023,Borussia Dortmund,1. FC Union Berlin,4,2,0
+2023-10-07,2023,FC Augsburg,SV Darmstadt 98,1,2,0
+2023-10-07,2023,RB Leipzig,VfL Bochum,0,0,0
+2023-10-07,2023,SV Werder Bremen,TSG Hoffenheim,2,3,0
+2023-10-07,2023,VfB Stuttgart,VfL Wolfsburg,3,1,0
+2023-10-08,2023,Bayer 04 Leverkusen,1. FC Köln,3,0,0
+2023-10-08,2023,Eintracht Frankfurt,1. FC Heidenheim 1846,2,0,0
+2023-10-08,2023,FC Bayern München,SC Freiburg,3,0,0
+2023-10-20,2023,Borussia Dortmund,SV Werder Bremen,1,0,0
+2023-10-21,2023,1. FC Union Berlin,VfB Stuttgart,0,3,0
+2023-10-21,2023,1. FSV Mainz 05,FC Bayern München,1,3,0
+2023-10-21,2023,SC Freiburg,VfL Bochum,2,1,0
+2023-10-21,2023,SV Darmstadt 98,RB Leipzig,1,3,0
+2023-10-21,2023,TSG Hoffenheim,Eintracht Frankfurt,1,3,0
+2023-10-21,2023,VfL Wolfsburg,Bayer 04 Leverkusen,1,2,0
+2023-10-22,2023,1. FC Heidenheim 1846,FC Augsburg,2,5,0
+2023-10-22,2023,1. FC Köln,Borussia Mönchengladbach,3,1,0
+2023-10-27,2023,VfL Bochum,1. FSV Mainz 05,2,2,0
+2023-10-28,2023,Borussia Mönchengladbach,1. FC Heidenheim 1846,2,1,0
+2023-10-28,2023,FC Augsburg,VfL Wolfsburg,3,2,0
+2023-10-28,2023,FC Bayern München,SV Darmstadt 98,8,0,0
+2023-10-28,2023,RB Leipzig,1. FC Köln,6,0,0
+2023-10-28,2023,SV Werder Bremen,1. FC Union Berlin,2,0,0
+2023-10-28,2023,VfB Stuttgart,TSG Hoffenheim,2,3,0
+2023-10-29,2023,Bayer 04 Leverkusen,SC Freiburg,2,1,0
+2023-10-29,2023,Eintracht Frankfurt,Borussia Dortmund,3,3,0
+2023-11-03,2023,SV Darmstadt 98,VfL Bochum,1,2,0
+2023-11-04,2023,1. FC Köln,FC Augsburg,1,1,0
+2023-11-04,2023,1. FC Union Berlin,Eintracht Frankfurt,0,3,0
+2023-11-04,2023,1. FSV Mainz 05,RB Leipzig,2,0,0
+2023-11-04,2023,Borussia Dortmund,FC Bayern München,0,4,0
+2023-11-04,2023,SC Freiburg,Borussia Mönchengladbach,3,3,0
+2023-11-04,2023,TSG Hoffenheim,Bayer 04 Leverkusen,2,3,0
+2023-11-05,2023,1. FC Heidenheim 1846,VfB Stuttgart,2,0,0
+2023-11-05,2023,VfL Wolfsburg,SV Werder Bremen,2,2,0
+2023-11-10,2023,Borussia Mönchengladbach,VfL Wolfsburg,4,0,0
+2023-11-11,2023,FC Augsburg,TSG Hoffenheim,1,1,0
+2023-11-11,2023,FC Bayern München,1. FC Heidenheim 1846,4,2,0
+2023-11-11,2023,SV Darmstadt 98,1. FSV Mainz 05,0,0,0
+2023-11-11,2023,VfB Stuttgart,Borussia Dortmund,2,1,0
+2023-11-11,2023,VfL Bochum,1. FC Köln,1,1,0
+2023-11-12,2023,Bayer 04 Leverkusen,1. FC Union Berlin,4,0,0
+2023-11-12,2023,RB Leipzig,SC Freiburg,3,1,0
+2023-11-12,2023,SV Werder Bremen,Eintracht Frankfurt,2,2,0
+2023-11-24,2023,1. FC Köln,FC Bayern München,0,1,0
+2023-11-25,2023,1. FC Union Berlin,FC Augsburg,1,1,0
+2023-11-25,2023,Borussia Dortmund,Borussia Mönchengladbach,4,2,0
+2023-11-25,2023,Eintracht Frankfurt,VfB Stuttgart,1,2,0
+2023-11-25,2023,SC Freiburg,SV Darmstadt 98,1,1,0
+2023-11-25,2023,SV Werder Bremen,Bayer 04 Leverkusen,0,3,0
+2023-11-25,2023,VfL Wolfsburg,RB Leipzig,2,1,0
+2023-11-26,2023,1. FC Heidenheim 1846,VfL Bochum,0,0,0
+2023-11-26,2023,TSG Hoffenheim,1. FSV Mainz 05,1,1,0
+2023-12-01,2023,SV Darmstadt 98,1. FC Köln,0,1,0
+2023-12-02,2023,Borussia Mönchengladbach,TSG Hoffenheim,2,1,0
+2023-12-02,2023,RB Leipzig,1. FC Heidenheim 1846,2,1,0
+2023-12-02,2023,VfB Stuttgart,SV Werder Bremen,2,0,0
+2023-12-02,2023,VfL Bochum,VfL Wolfsburg,3,1,0
+2023-12-03,2023,1. FSV Mainz 05,SC Freiburg,0,1,0
+2023-12-03,2023,Bayer 04 Leverkusen,Borussia Dortmund,1,1,0
+2023-12-03,2023,FC Augsburg,Eintracht Frankfurt,2,1,0
+2023-12-08,2023,TSG Hoffenheim,VfL Bochum,3,1,0
+2023-12-09,2023,1. FC Heidenheim 1846,SV Darmstadt 98,3,2,0
+2023-12-09,2023,1. FC Union Berlin,Borussia Mönchengladbach,3,1,0
+2023-12-09,2023,Borussia Dortmund,RB Leipzig,2,3,0
+2023-12-09,2023,Eintracht Frankfurt,FC Bayern München,5,1,0
+2023-12-09,2023,SV Werder Bremen,FC Augsburg,2,0,0
+2023-12-09,2023,VfL Wolfsburg,SC Freiburg,0,1,0
+2023-12-10,2023,1. FC Köln,1. FSV Mainz 05,0,0,0
+2023-12-10,2023,VfB Stuttgart,Bayer 04 Leverkusen,1,1,0
+2023-12-15,2023,Borussia Mönchengladbach,SV Werder Bremen,2,2,0
+2023-12-16,2023,1. FSV Mainz 05,1. FC Heidenheim 1846,0,1,0
+2023-12-16,2023,FC Augsburg,Borussia Dortmund,1,1,0
+2023-12-16,2023,RB Leipzig,TSG Hoffenheim,3,1,0
+2023-12-16,2023,SV Darmstadt 98,VfL Wolfsburg,0,1,0
+2023-12-16,2023,VfL Bochum,1. FC Union Berlin,3,0,0
+2023-12-17,2023,Bayer 04 Leverkusen,Eintracht Frankfurt,3,0,0
+2023-12-17,2023,FC Bayern München,VfB Stuttgart,3,0,0
+2023-12-17,2023,SC Freiburg,1. FC Köln,2,0,0
+2023-12-19,2023,Borussia Dortmund,1. FSV Mainz 05,1,1,0
+2023-12-19,2023,SV Werder Bremen,RB Leipzig,1,1,0
+2023-12-19,2023,TSG Hoffenheim,SV Darmstadt 98,3,3,0
+2023-12-20,2023,1. FC Heidenheim 1846,SC Freiburg,3,2,0
+2023-12-20,2023,1. FC Union Berlin,1. FC Köln,2,0,0
+2023-12-20,2023,Bayer 04 Leverkusen,VfL Bochum,4,0,0
+2023-12-20,2023,Eintracht Frankfurt,Borussia Mönchengladbach,2,1,0
+2023-12-20,2023,VfB Stuttgart,FC Augsburg,3,0,0
+2023-12-20,2023,VfL Wolfsburg,FC Bayern München,1,2,0
+2024-01-12,2023,FC Bayern München,TSG Hoffenheim,3,0,0
+2024-01-13,2023,1. FC Köln,1. FC Heidenheim 1846,1,1,0
+2024-01-13,2023,1. FSV Mainz 05,VfL Wolfsburg,1,1,0
+2024-01-13,2023,FC Augsburg,Bayer 04 Leverkusen,0,1,0
+2024-01-13,2023,RB Leipzig,Eintracht Frankfurt,0,1,0
+2024-01-13,2023,SC Freiburg,1. FC Union Berlin,0,0,0
+2024-01-13,2023,SV Darmstadt 98,Borussia Dortmund,0,3,0
+2024-01-14,2023,Borussia Mönchengladbach,VfB Stuttgart,3,1,0
+2024-01-14,2023,VfL Bochum,SV Werder Bremen,1,1,0
+2024-01-20,2023,1. FC Heidenheim 1846,VfL Wolfsburg,1,1,0
+2024-01-20,2023,1. FC Köln,Borussia Dortmund,0,4,0
+2024-01-20,2023,RB Leipzig,Bayer 04 Leverkusen,2,3,0
+2024-01-20,2023,SC Freiburg,TSG Hoffenheim,3,2,0
+2024-01-20,2023,SV Darmstadt 98,Eintracht Frankfurt,2,2,0
+2024-01-20,2023,VfL Bochum,VfB Stuttgart,1,0,0
+2024-01-21,2023,Borussia Mönchengladbach,FC Augsburg,1,2,0
+2024-01-21,2023,FC Bayern München,SV Werder Bremen,0,1,0
+2024-01-24,2023,FC Bayern München,1. FC Union Berlin,1,0,0
+2024-01-26,2023,Eintracht Frankfurt,1. FSV Mainz 05,1,0,0
+2024-01-27,2023,Bayer 04 Leverkusen,Borussia Mönchengladbach,0,0,0
+2024-01-27,2023,FC Augsburg,FC Bayern München,2,3,0
+2024-01-27,2023,SV Werder Bremen,SC Freiburg,3,1,0
+2024-01-27,2023,TSG Hoffenheim,1. FC Heidenheim 1846,1,1,0
+2024-01-27,2023,VfB Stuttgart,RB Leipzig,5,2,0
+2024-01-27,2023,VfL Wolfsburg,1. FC Köln,1,1,0
+2024-01-28,2023,1. FC Union Berlin,SV Darmstadt 98,1,0,0
+2024-01-28,2023,Borussia Dortmund,VfL Bochum,3,1,0
+2024-02-02,2023,1. FC Heidenheim 1846,Borussia Dortmund,0,0,0
+2024-02-03,2023,1. FC Köln,Eintracht Frankfurt,2,0,0
+2024-02-03,2023,1. FSV Mainz 05,SV Werder Bremen,0,1,0
+2024-02-03,2023,FC Bayern München,Borussia Mönchengladbach,3,1,0
+2024-02-03,2023,SC Freiburg,VfB Stuttgart,1,3,0
+2024-02-03,2023,SV Darmstadt 98,Bayer 04 Leverkusen,0,2,0
+2024-02-03,2023,VfL Bochum,FC Augsburg,1,1,0
+2024-02-04,2023,RB Leipzig,1. FC Union Berlin,2,0,0
+2024-02-04,2023,VfL Wolfsburg,TSG Hoffenheim,2,2,0
+2024-02-07,2023,1. FSV Mainz 05,1. FC Union Berlin,1,1,0
+2024-02-09,2023,Borussia Dortmund,SC Freiburg,3,0,0
+2024-02-10,2023,1. FC Union Berlin,VfL Wolfsburg,1,0,0
+2024-02-10,2023,Bayer 04 Leverkusen,FC Bayern München,3,0,0
+2024-02-10,2023,Borussia Mönchengladbach,SV Darmstadt 98,0,0,0
+2024-02-10,2023,Eintracht Frankfurt,VfL Bochum,1,1,0
+2024-02-10,2023,FC Augsburg,RB Leipzig,2,2,0
+2024-02-10,2023,SV Werder Bremen,1. FC Heidenheim 1846,1,2,0
+2024-02-11,2023,TSG Hoffenheim,1. FC Köln,1,1,0
+2024-02-11,2023,VfB Stuttgart,1. FSV Mainz 05,3,1,0
+2024-02-16,2023,1. FC Köln,SV Werder Bremen,0,1,0
+2024-02-17,2023,1. FC Heidenheim 1846,Bayer 04 Leverkusen,1,2,0
+2024-02-17,2023,1. FSV Mainz 05,FC Augsburg,1,0,0
+2024-02-17,2023,RB Leipzig,Borussia Mönchengladbach,2,0,0
+2024-02-17,2023,SV Darmstadt 98,VfB Stuttgart,1,2,0
+2024-02-17,2023,TSG Hoffenheim,1. FC Union Berlin,0,1,0
+2024-02-17,2023,VfL Wolfsburg,Borussia Dortmund,1,1,0
+2024-02-18,2023,SC Freiburg,Eintracht Frankfurt,3,3,0
+2024-02-18,2023,VfL Bochum,FC Bayern München,3,2,0
+2024-02-23,2023,Bayer 04 Leverkusen,1. FSV Mainz 05,2,1,0
+2024-02-24,2023,1. FC Union Berlin,1. FC Heidenheim 1846,2,2,0
+2024-02-24,2023,Borussia Mönchengladbach,VfL Bochum,5,2,0
+2024-02-24,2023,FC Bayern München,RB Leipzig,2,1,0
+2024-02-24,2023,SV Werder Bremen,SV Darmstadt 98,1,1,0
+2024-02-24,2023,VfB Stuttgart,1. FC Köln,1,1,0
+2024-02-25,2023,Borussia Dortmund,TSG Hoffenheim,2,3,0
+2024-02-25,2023,Eintracht Frankfurt,VfL Wolfsburg,2,2,0
+2024-02-25,2023,FC Augsburg,SC Freiburg,2,1,0
+2024-03-01,2023,SC Freiburg,FC Bayern München,2,2,0
+2024-03-02,2023,1. FC Heidenheim 1846,Eintracht Frankfurt,1,2,0
+2024-03-02,2023,1. FC Union Berlin,Borussia Dortmund,0,2,0
+2024-03-02,2023,1. FSV Mainz 05,Borussia Mönchengladbach,1,1,0
+2024-03-02,2023,SV Darmstadt 98,FC Augsburg,0,6,0
+2024-03-02,2023,VfL Bochum,RB Leipzig,1,4,0
+2024-03-02,2023,VfL Wolfsburg,VfB Stuttgart,2,3,0
+2024-03-03,2023,1. FC Köln,Bayer 04 Leverkusen,0,2,0
+2024-03-03,2023,TSG Hoffenheim,SV Werder Bremen,2,1,0
+2024-03-08,2023,VfB Stuttgart,1. FC Union Berlin,2,0,0
+2024-03-09,2023,Borussia Mönchengladbach,1. FC Köln,3,3,0
+2024-03-09,2023,FC Augsburg,1. FC Heidenheim 1846,1,0,0
+2024-03-09,2023,FC Bayern München,1. FSV Mainz 05,8,1,0
+2024-03-09,2023,RB Leipzig,SV Darmstadt 98,2,0,0
+2024-03-09,2023,SV Werder Bremen,Borussia Dortmund,1,2,0
+2024-03-10,2023,Bayer 04 Leverkusen,VfL Wolfsburg,2,0,0
+2024-03-10,2023,Eintracht Frankfurt,TSG Hoffenheim,3,1,0
+2024-03-10,2023,VfL Bochum,SC Freiburg,1,2,0
+2024-03-15,2023,1. FC Köln,RB Leipzig,1,5,0
+2024-03-16,2023,1. FC Heidenheim 1846,Borussia Mönchengladbach,1,1,0
+2024-03-16,2023,1. FC Union Berlin,SV Werder Bremen,2,1,0
+2024-03-16,2023,1. FSV Mainz 05,VfL Bochum,2,0,0
+2024-03-16,2023,SV Darmstadt 98,FC Bayern München,2,5,0
+2024-03-16,2023,TSG Hoffenheim,VfB Stuttgart,0,3,0
+2024-03-16,2023,VfL Wolfsburg,FC Augsburg,1,3,0
+2024-03-17,2023,Borussia Dortmund,Eintracht Frankfurt,3,1,0
+2024-03-17,2023,SC Freiburg,Bayer 04 Leverkusen,2,3,0
+2024-03-30,2023,Bayer 04 Leverkusen,TSG Hoffenheim,2,1,0
+2024-03-30,2023,Borussia Mönchengladbach,SC Freiburg,0,3,0
+2024-03-30,2023,Eintracht Frankfurt,1. FC Union Berlin,0,0,0
+2024-03-30,2023,FC Bayern München,Borussia Dortmund,0,2,0
+2024-03-30,2023,RB Leipzig,1. FSV Mainz 05,0,0,0
+2024-03-30,2023,SV Werder Bremen,VfL Wolfsburg,0,2,0
+2024-03-31,2023,FC Augsburg,1. FC Köln,1,1,0
+2024-03-31,2023,VfB Stuttgart,1. FC Heidenheim 1846,3,3,0
+2024-03-31,2023,VfL Bochum,SV Darmstadt 98,2,2,0
+2024-04-05,2023,Eintracht Frankfurt,SV Werder Bremen,1,1,0
+2024-04-06,2023,1. FC Heidenheim 1846,FC Bayern München,3,2,0
+2024-04-06,2023,1. FC Köln,VfL Bochum,2,1,0
+2024-04-06,2023,1. FC Union Berlin,Bayer 04 Leverkusen,0,1,0
+2024-04-06,2023,1. FSV Mainz 05,SV Darmstadt 98,4,0,0
+2024-04-06,2023,Borussia Dortmund,VfB Stuttgart,0,1,0
+2024-04-06,2023,SC Freiburg,RB Leipzig,1,4,0
+2024-04-07,2023,TSG Hoffenheim,FC Augsburg,3,1,0
+2024-04-07,2023,VfL Wolfsburg,Borussia Mönchengladbach,1,3,0
+2024-04-12,2023,FC Augsburg,1. FC Union Berlin,2,0,0
+2024-04-13,2023,1. FSV Mainz 05,TSG Hoffenheim,4,1,0
+2024-04-13,2023,Borussia Mönchengladbach,Borussia Dortmund,1,2,0
+2024-04-13,2023,FC Bayern München,1. FC Köln,2,0,0
+2024-04-13,2023,RB Leipzig,VfL Wolfsburg,3,0,0
+2024-04-13,2023,VfB Stuttgart,Eintracht Frankfurt,3,0,0
+2024-04-13,2023,VfL Bochum,1. FC Heidenheim 1846,1,1,0
+2024-04-14,2023,Bayer 04 Leverkusen,SV Werder Bremen,5,0,0
+2024-04-14,2023,SV Darmstadt 98,SC Freiburg,0,1,0
+2024-04-19,2023,Eintracht Frankfurt,FC Augsburg,3,1,0
+2024-04-20,2023,1. FC Heidenheim 1846,RB Leipzig,1,2,0
+2024-04-20,2023,1. FC Köln,SV Darmstadt 98,0,2,0
+2024-04-20,2023,1. FC Union Berlin,FC Bayern München,1,5,0
+2024-04-20,2023,TSG Hoffenheim,Borussia Mönchengladbach,4,3,0
+2024-04-20,2023,VfL Wolfsburg,VfL Bochum,1,0,0
+2024-04-21,2023,Borussia Dortmund,Bayer 04 Leverkusen,1,1,0
+2024-04-21,2023,SC Freiburg,1. FSV Mainz 05,1,1,0
+2024-04-21,2023,SV Werder Bremen,VfB Stuttgart,2,1,0
+2024-04-26,2023,VfL Bochum,TSG Hoffenheim,3,2,0
+2024-04-27,2023,Bayer 04 Leverkusen,VfB Stuttgart,2,2,0
+2024-04-27,2023,FC Augsburg,SV Werder Bremen,0,3,0
+2024-04-27,2023,FC Bayern München,Eintracht Frankfurt,2,1,0
+2024-04-27,2023,RB Leipzig,Borussia Dortmund,4,1,0
+2024-04-27,2023,SC Freiburg,VfL Wolfsburg,1,2,0
+2024-04-28,2023,1. FSV Mainz 05,1. FC Köln,1,1,0
+2024-04-28,2023,Borussia Mönchengladbach,1. FC Union Berlin,0,0,0
+2024-04-28,2023,SV Darmstadt 98,1. FC Heidenheim 1846,0,1,0
+2024-05-03,2023,TSG Hoffenheim,RB Leipzig,1,1,0
+2024-05-04,2023,1. FC Köln,SC Freiburg,0,0,0
+2024-05-04,2023,Borussia Dortmund,FC Augsburg,5,1,0
+2024-05-04,2023,SV Werder Bremen,Borussia Mönchengladbach,2,2,0
+2024-05-04,2023,VfB Stuttgart,FC Bayern München,3,1,0
+2024-05-04,2023,VfL Wolfsburg,SV Darmstadt 98,3,0,0
+2024-05-05,2023,1. FC Heidenheim 1846,1. FSV Mainz 05,1,1,0
+2024-05-05,2023,1. FC Union Berlin,VfL Bochum,3,4,0
+2024-05-05,2023,Eintracht Frankfurt,Bayer 04 Leverkusen,1,5,0
+2024-05-10,2023,FC Augsburg,VfB Stuttgart,0,1,0
+2024-05-11,2023,1. FC Köln,1. FC Union Berlin,3,2,0
+2024-05-11,2023,1. FSV Mainz 05,Borussia Dortmund,3,0,0
+2024-05-11,2023,Borussia Mönchengladbach,Eintracht Frankfurt,1,1,0
+2024-05-11,2023,RB Leipzig,SV Werder Bremen,1,1,0
+2024-05-11,2023,SC Freiburg,1. FC Heidenheim 1846,1,1,0
+2024-05-12,2023,FC Bayern München,VfL Wolfsburg,2,0,0
+2024-05-12,2023,SV Darmstadt 98,TSG Hoffenheim,0,6,0
+2024-05-12,2023,VfL Bochum,Bayer 04 Leverkusen,0,5,0
+2024-05-18,2023,1. FC Heidenheim 1846,1. FC Köln,4,1,0
+2024-05-18,2023,1. FC Union Berlin,SC Freiburg,2,1,0
+2024-05-18,2023,Bayer 04 Leverkusen,FC Augsburg,2,1,0
+2024-05-18,2023,Borussia Dortmund,SV Darmstadt 98,4,0,0
+2024-05-18,2023,Eintracht Frankfurt,RB Leipzig,2,2,0
+2024-05-18,2023,SV Werder Bremen,VfL Bochum,4,1,0
+2024-05-18,2023,TSG Hoffenheim,FC Bayern München,4,2,0
+2024-05-18,2023,VfB Stuttgart,Borussia Mönchengladbach,4,0,0
+2024-05-18,2023,VfL Wolfsburg,1. FSV Mainz 05,1,3,0
+2024-08-23,2024,Borussia Mönchengladbach,Bayer 04 Leverkusen,2,3,0
+2024-08-24,2024,1. FSV Mainz 05,1. FC Union Berlin,1,1,0
+2024-08-24,2024,Borussia Dortmund,Eintracht Frankfurt,2,0,0
+2024-08-24,2024,FC Augsburg,SV Werder Bremen,2,2,0
+2024-08-24,2024,RB Leipzig,VfL Bochum,1,0,0
+2024-08-24,2024,SC Freiburg,VfB Stuttgart,3,1,0
+2024-08-24,2024,TSG Hoffenheim,Holstein Kiel,3,2,0
+2024-08-25,2024,FC St. Pauli,1. FC Heidenheim 1846,0,2,0
+2024-08-25,2024,VfL Wolfsburg,FC Bayern München,2,3,0
+2024-08-30,2024,1. FC Union Berlin,FC St. Pauli,1,0,0
+2024-08-31,2024,Bayer 04 Leverkusen,RB Leipzig,2,3,0
+2024-08-31,2024,Eintracht Frankfurt,TSG Hoffenheim,3,1,0
+2024-08-31,2024,Holstein Kiel,VfL Wolfsburg,0,2,0
+2024-08-31,2024,SV Werder Bremen,Borussia Dortmund,0,0,0
+2024-08-31,2024,VfB Stuttgart,1. FSV Mainz 05,3,3,0
+2024-08-31,2024,VfL Bochum,Borussia Mönchengladbach,0,2,0
+2024-09-01,2024,1. FC Heidenheim 1846,FC Augsburg,4,0,0
+2024-09-01,2024,FC Bayern München,SC Freiburg,2,0,0
+2024-09-13,2024,Borussia Dortmund,1. FC Heidenheim 1846,4,2,0
+2024-09-14,2024,Borussia Mönchengladbach,VfB Stuttgart,1,3,0
+2024-09-14,2024,Holstein Kiel,FC Bayern München,1,6,0
+2024-09-14,2024,RB Leipzig,1. FC Union Berlin,0,0,0
+2024-09-14,2024,SC Freiburg,VfL Bochum,2,1,0
+2024-09-14,2024,TSG Hoffenheim,Bayer 04 Leverkusen,1,4,0
+2024-09-14,2024,VfL Wolfsburg,Eintracht Frankfurt,1,2,0
+2024-09-15,2024,1. FSV Mainz 05,SV Werder Bremen,1,2,0
+2024-09-15,2024,FC Augsburg,FC St. Pauli,3,1,0
+2024-09-20,2024,FC Augsburg,1. FSV Mainz 05,2,3,0
+2024-09-21,2024,1. FC Heidenheim 1846,SC Freiburg,0,3,0
+2024-09-21,2024,1. FC Union Berlin,TSG Hoffenheim,2,1,0
+2024-09-21,2024,Eintracht Frankfurt,Borussia Mönchengladbach,2,0,0
+2024-09-21,2024,SV Werder Bremen,FC Bayern München,0,5,0
+2024-09-21,2024,VfL Bochum,Holstein Kiel,2,2,0
+2024-09-22,2024,Bayer 04 Leverkusen,VfL Wolfsburg,4,3,0
+2024-09-22,2024,FC St. Pauli,RB Leipzig,0,0,0
+2024-09-22,2024,VfB Stuttgart,Borussia Dortmund,5,1,0
+2024-09-27,2024,Borussia Dortmund,VfL Bochum,4,2,0
+2024-09-28,2024,1. FSV Mainz 05,1. FC Heidenheim 1846,0,2,0
+2024-09-28,2024,Borussia Mönchengladbach,1. FC Union Berlin,1,0,0
+2024-09-28,2024,FC Bayern München,Bayer 04 Leverkusen,1,1,0
+2024-09-28,2024,RB Leipzig,FC Augsburg,4,0,0
+2024-09-28,2024,SC Freiburg,FC St. Pauli,0,3,0
+2024-09-28,2024,VfL Wolfsburg,VfB Stuttgart,2,2,0
+2024-09-29,2024,Holstein Kiel,Eintracht Frankfurt,2,4,0
+2024-09-29,2024,TSG Hoffenheim,SV Werder Bremen,3,4,0
+2024-10-04,2024,FC Augsburg,Borussia Mönchengladbach,2,1,0
+2024-10-05,2024,1. FC Union Berlin,Borussia Dortmund,2,1,0
+2024-10-05,2024,Bayer 04 Leverkusen,Holstein Kiel,2,2,0
+2024-10-05,2024,FC St. Pauli,1. FSV Mainz 05,0,3,0
+2024-10-05,2024,SV Werder Bremen,SC Freiburg,0,1,0
+2024-10-05,2024,VfL Bochum,VfL Wolfsburg,1,3,0
+2024-10-06,2024,1. FC Heidenheim 1846,RB Leipzig,0,1,0
+2024-10-06,2024,Eintracht Frankfurt,FC Bayern München,3,3,0
+2024-10-06,2024,VfB Stuttgart,TSG Hoffenheim,1,1,0
+2024-10-18,2024,Borussia Dortmund,FC St. Pauli,2,1,0
+2024-10-19,2024,1. FSV Mainz 05,RB Leipzig,0,2,0
+2024-10-19,2024,Bayer 04 Leverkusen,Eintracht Frankfurt,2,1,0
+2024-10-19,2024,Borussia Mönchengladbach,1. FC Heidenheim 1846,3,2,0
+2024-10-19,2024,FC Bayern München,VfB Stuttgart,4,0,0
+2024-10-19,2024,SC Freiburg,FC Augsburg,3,1,0
+2024-10-19,2024,TSG Hoffenheim,VfL Bochum,3,1,0
+2024-10-20,2024,Holstein Kiel,1. FC Union Berlin,0,2,0
+2024-10-20,2024,VfL Wolfsburg,SV Werder Bremen,2,4,0
+2024-10-25,2024,1. FSV Mainz 05,Borussia Mönchengladbach,1,1,0
+2024-10-26,2024,FC Augsburg,Borussia Dortmund,2,1,0
+2024-10-26,2024,FC St. Pauli,VfL Wolfsburg,0,0,0
+2024-10-26,2024,RB Leipzig,SC Freiburg,3,1,0
+2024-10-26,2024,SV Werder Bremen,Bayer 04 Leverkusen,2,2,0
+2024-10-26,2024,VfB Stuttgart,Holstein Kiel,2,1,0
+2024-10-27,2024,1. FC Heidenheim 1846,TSG Hoffenheim,0,0,0
+2024-10-27,2024,1. FC Union Berlin,Eintracht Frankfurt,1,1,0
+2024-10-27,2024,VfL Bochum,FC Bayern München,0,5,0
+2024-11-01,2024,Bayer 04 Leverkusen,VfB Stuttgart,0,0,0
+2024-11-02,2024,Borussia Dortmund,RB Leipzig,2,1,0
+2024-11-02,2024,Eintracht Frankfurt,VfL Bochum,7,2,0
+2024-11-02,2024,FC Bayern München,1. FC Union Berlin,3,0,0
+2024-11-02,2024,Holstein Kiel,1. FC Heidenheim 1846,1,0,0
+2024-11-02,2024,TSG Hoffenheim,FC St. Pauli,0,2,0
+2024-11-02,2024,VfL Wolfsburg,FC Augsburg,1,1,0
+2024-11-03,2024,Borussia Mönchengladbach,SV Werder Bremen,4,1,0
+2024-11-03,2024,SC Freiburg,1. FSV Mainz 05,0,0,0
+2024-11-08,2024,1. FC Union Berlin,SC Freiburg,0,0,0
+2024-11-09,2024,1. FSV Mainz 05,Borussia Dortmund,3,1,0
+2024-11-09,2024,FC St. Pauli,FC Bayern München,0,1,0
+2024-11-09,2024,RB Leipzig,Borussia Mönchengladbach,0,0,0
+2024-11-09,2024,SV Werder Bremen,Holstein Kiel,2,1,0
+2024-11-09,2024,VfL Bochum,Bayer 04 Leverkusen,1,1,0
+2024-11-10,2024,1. FC Heidenheim 1846,VfL Wolfsburg,1,3,0
+2024-11-10,2024,FC Augsburg,TSG Hoffenheim,0,0,0
+2024-11-10,2024,VfB Stuttgart,Eintracht Frankfurt,2,3,0
+2024-11-22,2024,FC Bayern München,FC Augsburg,3,0,0
+2024-11-23,2024,Bayer 04 Leverkusen,1. FC Heidenheim 1846,5,2,0
+2024-11-23,2024,Borussia Dortmund,SC Freiburg,4,0,0
+2024-11-23,2024,Eintracht Frankfurt,SV Werder Bremen,1,0,0
+2024-11-23,2024,TSG Hoffenheim,RB Leipzig,4,3,0
+2024-11-23,2024,VfB Stuttgart,VfL Bochum,2,0,0
+2024-11-23,2024,VfL Wolfsburg,1. FC Union Berlin,1,0,0
+2024-11-24,2024,Borussia Mönchengladbach,FC St. Pauli,2,0,0
+2024-11-24,2024,Holstein Kiel,1. FSV Mainz 05,0,3,0
+2024-11-29,2024,FC St. Pauli,Holstein Kiel,3,1,0
+2024-11-30,2024,1. FC Union Berlin,Bayer 04 Leverkusen,1,2,0
+2024-11-30,2024,Borussia Dortmund,FC Bayern München,1,1,0
+2024-11-30,2024,FC Augsburg,VfL Bochum,1,0,0
+2024-11-30,2024,RB Leipzig,VfL Wolfsburg,1,5,0
+2024-11-30,2024,SC Freiburg,Borussia Mönchengladbach,3,1,0
+2024-11-30,2024,SV Werder Bremen,VfB Stuttgart,2,2,0
+2024-12-01,2024,1. FC Heidenheim 1846,Eintracht Frankfurt,0,4,0
+2024-12-01,2024,1. FSV Mainz 05,TSG Hoffenheim,2,0,0
+2024-12-06,2024,VfB Stuttgart,1. FC Union Berlin,3,2,0
+2024-12-07,2024,Bayer 04 Leverkusen,FC St. Pauli,2,1,0
+2024-12-07,2024,Borussia Mönchengladbach,Borussia Dortmund,1,1,0
+2024-12-07,2024,Eintracht Frankfurt,FC Augsburg,2,2,0
+2024-12-07,2024,FC Bayern München,1. FC Heidenheim 1846,4,2,0
+2024-12-07,2024,Holstein Kiel,RB Leipzig,0,2,0
+2024-12-07,2024,VfL Bochum,SV Werder Bremen,0,1,0
+2024-12-08,2024,TSG Hoffenheim,SC Freiburg,1,1,0
+2024-12-08,2024,VfL Wolfsburg,1. FSV Mainz 05,4,3,0
+2024-12-13,2024,SC Freiburg,VfL Wolfsburg,3,2,0
+2024-12-14,2024,1. FC Union Berlin,VfL Bochum,0,2,0
+2024-12-14,2024,1. FSV Mainz 05,FC Bayern München,2,1,0
+2024-12-14,2024,Borussia Mönchengladbach,Holstein Kiel,4,1,0
+2024-12-14,2024,FC Augsburg,Bayer 04 Leverkusen,0,2,0
+2024-12-14,2024,FC St. Pauli,SV Werder Bremen,0,2,0
+2024-12-15,2024,1. FC Heidenheim 1846,VfB Stuttgart,1,3,0
+2024-12-15,2024,Borussia Dortmund,TSG Hoffenheim,1,1,0
+2024-12-15,2024,RB Leipzig,Eintracht Frankfurt,2,1,0
+2024-12-20,2024,FC Bayern München,RB Leipzig,5,1,0
+2024-12-21,2024,Bayer 04 Leverkusen,SC Freiburg,5,1,0
+2024-12-21,2024,Eintracht Frankfurt,1. FSV Mainz 05,1,3,0
+2024-12-21,2024,Holstein Kiel,FC Augsburg,5,1,0
+2024-12-21,2024,SV Werder Bremen,1. FC Union Berlin,4,1,0
+2024-12-21,2024,TSG Hoffenheim,Borussia Mönchengladbach,1,2,0
+2024-12-21,2024,VfB Stuttgart,FC St. Pauli,0,1,0
+2024-12-22,2024,VfL Bochum,1. FC Heidenheim 1846,2,0,0
+2024-12-22,2024,VfL Wolfsburg,Borussia Dortmund,1,3,0
+2025-01-10,2024,Borussia Dortmund,Bayer 04 Leverkusen,2,3,0
+2025-01-11,2024,1. FC Heidenheim 1846,1. FC Union Berlin,2,0,0
+2025-01-11,2024,1. FSV Mainz 05,VfL Bochum,2,0,0
+2025-01-11,2024,Borussia Mönchengladbach,FC Bayern München,0,1,0
+2025-01-11,2024,FC St. Pauli,Eintracht Frankfurt,0,1,0
+2025-01-11,2024,SC Freiburg,Holstein Kiel,3,2,0
+2025-01-11,2024,TSG Hoffenheim,VfL Wolfsburg,0,1,0
+2025-01-12,2024,FC Augsburg,VfB Stuttgart,0,1,0
+2025-01-12,2024,RB Leipzig,SV Werder Bremen,4,2,0
+2025-01-14,2024,Bayer 04 Leverkusen,1. FSV Mainz 05,1,0,0
+2025-01-14,2024,Eintracht Frankfurt,SC Freiburg,4,1,0
+2025-01-14,2024,Holstein Kiel,Borussia Dortmund,4,2,0
+2025-01-14,2024,VfL Wolfsburg,Borussia Mönchengladbach,5,1,0
+2025-01-15,2024,1. FC Union Berlin,FC Augsburg,0,2,0
+2025-01-15,2024,FC Bayern München,TSG Hoffenheim,5,0,0
+2025-01-15,2024,SV Werder Bremen,1. FC Heidenheim 1846,3,3,0
+2025-01-15,2024,VfB Stuttgart,RB Leipzig,2,1,0
+2025-01-15,2024,VfL Bochum,FC St. Pauli,1,0,0
+2025-01-17,2024,Eintracht Frankfurt,Borussia Dortmund,2,0,0
+2025-01-18,2024,1. FC Heidenheim 1846,FC St. Pauli,0,2,0
+2025-01-18,2024,Bayer 04 Leverkusen,Borussia Mönchengladbach,3,1,0
+2025-01-18,2024,FC Bayern München,VfL Wolfsburg,3,2,0
+2025-01-18,2024,Holstein Kiel,TSG Hoffenheim,1,3,0
+2025-01-18,2024,VfB Stuttgart,SC Freiburg,4,0,0
+2025-01-18,2024,VfL Bochum,RB Leipzig,3,3,0
+2025-01-19,2024,1. FC Union Berlin,1. FSV Mainz 05,2,1,0
+2025-01-19,2024,SV Werder Bremen,FC Augsburg,0,2,0
+2025-01-24,2024,VfL Wolfsburg,Holstein Kiel,2,2,0
+2025-01-25,2024,1. FSV Mainz 05,VfB Stuttgart,2,0,0
+2025-01-25,2024,Borussia Dortmund,SV Werder Bremen,2,2,0
+2025-01-25,2024,Borussia Mönchengladbach,VfL Bochum,3,0,0
+2025-01-25,2024,FC Augsburg,1. FC Heidenheim 1846,2,1,0
+2025-01-25,2024,RB Leipzig,Bayer 04 Leverkusen,2,2,0
+2025-01-25,2024,SC Freiburg,FC Bayern München,1,2,0
+2025-01-26,2024,FC St. Pauli,1. FC Union Berlin,3,0,0
+2025-01-26,2024,TSG Hoffenheim,Eintracht Frankfurt,2,2,0
+2025-01-31,2024,SV Werder Bremen,1. FSV Mainz 05,1,0,0
+2025-02-01,2024,1. FC Heidenheim 1846,Borussia Dortmund,1,2,0
+2025-02-01,2024,1. FC Union Berlin,RB Leipzig,0,0,0
+2025-02-01,2024,FC Bayern München,Holstein Kiel,4,3,0
+2025-02-01,2024,FC St. Pauli,FC Augsburg,1,1,0
+2025-02-01,2024,VfB Stuttgart,Borussia Mönchengladbach,1,2,0
+2025-02-01,2024,VfL Bochum,SC Freiburg,0,1,0
+2025-02-02,2024,Bayer 04 Leverkusen,TSG Hoffenheim,3,1,0
+2025-02-02,2024,Eintracht Frankfurt,VfL Wolfsburg,1,1,0
+2025-02-07,2024,FC Bayern München,SV Werder Bremen,3,0,0
+2025-02-08,2024,1. FSV Mainz 05,FC Augsburg,0,0,0
+2025-02-08,2024,Borussia Dortmund,VfB Stuttgart,1,2,0
+2025-02-08,2024,Borussia Mönchengladbach,Eintracht Frankfurt,1,1,0
+2025-02-08,2024,SC Freiburg,1. FC Heidenheim 1846,1,0,0
+2025-02-08,2024,TSG Hoffenheim,1. FC Union Berlin,0,4,0
+2025-02-08,2024,VfL Wolfsburg,Bayer 04 Leverkusen,0,0,0
+2025-02-09,2024,Holstein Kiel,VfL Bochum,2,2,0
+2025-02-09,2024,RB Leipzig,FC St. Pauli,2,0,0
+2025-02-14,2024,FC Augsburg,RB Leipzig,0,0,0
+2025-02-15,2024,1. FC Union Berlin,Borussia Mönchengladbach,1,2,0
+2025-02-15,2024,Bayer 04 Leverkusen,FC Bayern München,0,0,0
+2025-02-15,2024,FC St. Pauli,SC Freiburg,0,1,0
+2025-02-15,2024,VfB Stuttgart,VfL Wolfsburg,1,2,0
+2025-02-15,2024,VfL Bochum,Borussia Dortmund,2,0,0
+2025-02-16,2024,1. FC Heidenheim 1846,1. FSV Mainz 05,0,2,0
+2025-02-16,2024,Eintracht Frankfurt,Holstein Kiel,3,1,0
+2025-02-16,2024,SV Werder Bremen,TSG Hoffenheim,1,3,0
+2025-02-21,2024,SC Freiburg,SV Werder Bremen,5,0,0
+2025-02-22,2024,1. FSV Mainz 05,FC St. Pauli,2,0,0
+2025-02-22,2024,Borussia Dortmund,1. FC Union Berlin,6,0,0
+2025-02-22,2024,Borussia Mönchengladbach,FC Augsburg,0,3,0
+2025-02-22,2024,Holstein Kiel,Bayer 04 Leverkusen,0,2,0
+2025-02-22,2024,VfL Wolfsburg,VfL Bochum,1,1,0
+2025-02-23,2024,FC Bayern München,Eintracht Frankfurt,4,0,0
+2025-02-23,2024,RB Leipzig,1. FC Heidenheim 1846,2,2,0
+2025-02-23,2024,TSG Hoffenheim,VfB Stuttgart,1,1,0
+2025-02-28,2024,VfB Stuttgart,FC Bayern München,1,3,0
+2025-03-01,2024,1. FC Heidenheim 1846,Borussia Mönchengladbach,0,3,0
+2025-03-01,2024,Eintracht Frankfurt,Bayer 04 Leverkusen,1,4,0
+2025-03-01,2024,FC St. Pauli,Borussia Dortmund,0,2,0
+2025-03-01,2024,RB Leipzig,1. FSV Mainz 05,1,2,0
+2025-03-01,2024,SV Werder Bremen,VfL Wolfsburg,1,2,0
+2025-03-01,2024,VfL Bochum,TSG Hoffenheim,0,1,0
+2025-03-02,2024,1. FC Union Berlin,Holstein Kiel,0,1,0
+2025-03-02,2024,FC Augsburg,SC Freiburg,0,0,0
+2025-03-07,2024,Borussia Mönchengladbach,1. FSV Mainz 05,1,3,0
+2025-03-08,2024,Bayer 04 Leverkusen,SV Werder Bremen,0,2,0
+2025-03-08,2024,Borussia Dortmund,FC Augsburg,0,1,0
+2025-03-08,2024,FC Bayern München,VfL Bochum,2,3,0
+2025-03-08,2024,Holstein Kiel,VfB Stuttgart,2,2,0
+2025-03-08,2024,SC Freiburg,RB Leipzig,0,0,0
+2025-03-08,2024,VfL Wolfsburg,FC St. Pauli,1,1,0
+2025-03-09,2024,Eintracht Frankfurt,1. FC Union Berlin,1,2,0
+2025-03-09,2024,TSG Hoffenheim,1. FC Heidenheim 1846,1,1,0
+2025-03-14,2024,FC St. Pauli,TSG Hoffenheim,1,0,0
+2025-03-15,2024,1. FC Union Berlin,FC Bayern München,1,1,0
+2025-03-15,2024,1. FSV Mainz 05,SC Freiburg,2,2,0
+2025-03-15,2024,FC Augsburg,VfL Wolfsburg,1,0,0
+2025-03-15,2024,RB Leipzig,Borussia Dortmund,2,0,0
+2025-03-15,2024,SV Werder Bremen,Borussia Mönchengladbach,2,4,0
+2025-03-16,2024,1. FC Heidenheim 1846,Holstein Kiel,3,1,0
+2025-03-16,2024,VfB Stuttgart,Bayer 04 Leverkusen,3,4,0
+2025-03-16,2024,VfL Bochum,Eintracht Frankfurt,1,3,0
+2025-03-28,2024,Bayer 04 Leverkusen,VfL Bochum,3,1,0
+2025-03-29,2024,Borussia Mönchengladbach,RB Leipzig,1,0,0
+2025-03-29,2024,Eintracht Frankfurt,VfB Stuttgart,1,0,0
+2025-03-29,2024,FC Bayern München,FC St. Pauli,3,2,0
+2025-03-29,2024,Holstein Kiel,SV Werder Bremen,0,3,0
+2025-03-29,2024,TSG Hoffenheim,FC Augsburg,1,1,0
+2025-03-29,2024,VfL Wolfsburg,1. FC Heidenheim 1846,0,1,0
+2025-03-30,2024,Borussia Dortmund,1. FSV Mainz 05,3,1,0
+2025-03-30,2024,SC Freiburg,1. FC Union Berlin,1,2,0
+2025-04-04,2024,FC Augsburg,FC Bayern München,1,3,0
+2025-04-05,2024,1. FC Heidenheim 1846,Bayer 04 Leverkusen,0,1,0
+2025-04-05,2024,1. FSV Mainz 05,Holstein Kiel,1,1,0
+2025-04-05,2024,RB Leipzig,TSG Hoffenheim,3,1,0
+2025-04-05,2024,SC Freiburg,Borussia Dortmund,1,4,0
+2025-04-05,2024,SV Werder Bremen,Eintracht Frankfurt,2,0,0
+2025-04-05,2024,VfL Bochum,VfB Stuttgart,0,4,0
+2025-04-06,2024,1. FC Union Berlin,VfL Wolfsburg,1,0,0
+2025-04-06,2024,FC St. Pauli,Borussia Mönchengladbach,1,1,0
+2025-04-11,2024,VfL Wolfsburg,RB Leipzig,2,3,0
+2025-04-12,2024,Bayer 04 Leverkusen,1. FC Union Berlin,0,0,0
+2025-04-12,2024,Borussia Mönchengladbach,SC Freiburg,1,2,0
+2025-04-12,2024,FC Bayern München,Borussia Dortmund,2,2,0
+2025-04-12,2024,Holstein Kiel,FC St. Pauli,1,2,0
+2025-04-12,2024,TSG Hoffenheim,1. FSV Mainz 05,2,0,0
+2025-04-12,2024,VfL Bochum,FC Augsburg,1,2,0
+2025-04-13,2024,Eintracht Frankfurt,1. FC Heidenheim 1846,3,0,0
+2025-04-13,2024,VfB Stuttgart,SV Werder Bremen,1,2,0
+2025-04-19,2024,1. FC Heidenheim 1846,FC Bayern München,0,4,0
+2025-04-19,2024,1. FC Union Berlin,VfB Stuttgart,4,4,0
+2025-04-19,2024,1. FSV Mainz 05,VfL Wolfsburg,2,2,0
+2025-04-19,2024,RB Leipzig,Holstein Kiel,1,1,0
+2025-04-19,2024,SC Freiburg,TSG Hoffenheim,3,2,0
+2025-04-19,2024,SV Werder Bremen,VfL Bochum,1,0,0
+2025-04-20,2024,Borussia Dortmund,Borussia Mönchengladbach,3,2,0
+2025-04-20,2024,FC Augsburg,Eintracht Frankfurt,0,0,0
+2025-04-20,2024,FC St. Pauli,Bayer 04 Leverkusen,1,1,0
+2025-04-25,2024,VfB Stuttgart,1. FC Heidenheim 1846,0,1,0
+2025-04-26,2024,Bayer 04 Leverkusen,FC Augsburg,2,0,0
+2025-04-26,2024,Eintracht Frankfurt,RB Leipzig,4,0,0
+2025-04-26,2024,FC Bayern München,1. FSV Mainz 05,3,0,0
+2025-04-26,2024,Holstein Kiel,Borussia Mönchengladbach,4,3,0
+2025-04-26,2024,TSG Hoffenheim,Borussia Dortmund,2,3,0
+2025-04-26,2024,VfL Wolfsburg,SC Freiburg,0,1,0
+2025-04-27,2024,SV Werder Bremen,FC St. Pauli,0,0,0
+2025-04-27,2024,VfL Bochum,1. FC Union Berlin,1,1,0
+2025-05-02,2024,1. FC Heidenheim 1846,VfL Bochum,0,0,0
+2025-05-03,2024,1. FC Union Berlin,SV Werder Bremen,2,2,0
+2025-05-03,2024,Borussia Dortmund,VfL Wolfsburg,4,0,0
+2025-05-03,2024,Borussia Mönchengladbach,TSG Hoffenheim,4,4,0
+2025-05-03,2024,FC St. Pauli,VfB Stuttgart,0,1,0
+2025-05-03,2024,RB Leipzig,FC Bayern München,3,3,0
+2025-05-04,2024,1. FSV Mainz 05,Eintracht Frankfurt,1,1,0
+2025-05-04,2024,FC Augsburg,Holstein Kiel,1,3,0
+2025-05-04,2024,SC Freiburg,Bayer 04 Leverkusen,2,2,0
+2025-05-09,2024,VfL Wolfsburg,TSG Hoffenheim,2,2,0
+2025-05-10,2024,1. FC Union Berlin,1. FC Heidenheim 1846,0,3,0
+2025-05-10,2024,FC Bayern München,Borussia Mönchengladbach,2,0,0
+2025-05-10,2024,Holstein Kiel,SC Freiburg,1,2,0
+2025-05-10,2024,SV Werder Bremen,RB Leipzig,0,0,0
+2025-05-10,2024,VfL Bochum,1. FSV Mainz 05,1,4,0
+2025-05-11,2024,Bayer 04 Leverkusen,Borussia Dortmund,2,4,0
+2025-05-11,2024,Eintracht Frankfurt,FC St. Pauli,2,2,0
+2025-05-11,2024,VfB Stuttgart,FC Augsburg,4,0,0
+2025-05-17,2024,1. FC Heidenheim 1846,SV Werder Bremen,1,4,0
+2025-05-17,2024,1. FSV Mainz 05,Bayer 04 Leverkusen,2,2,0
+2025-05-17,2024,Borussia Dortmund,Holstein Kiel,3,0,0
+2025-05-17,2024,Borussia Mönchengladbach,VfL Wolfsburg,0,1,0
+2025-05-17,2024,FC Augsburg,1. FC Union Berlin,1,2,0
+2025-05-17,2024,FC St. Pauli,VfL Bochum,0,2,0
+2025-05-17,2024,RB Leipzig,VfB Stuttgart,2,3,0
+2025-05-17,2024,SC Freiburg,Eintracht Frankfurt,1,3,0
+2025-05-17,2024,TSG Hoffenheim,FC Bayern München,0,4,0
+2025-08-22,2025,FC Bayern München,RB Leipzig,6,0,0
+2025-08-23,2025,1. FC Heidenheim 1846,VfL Wolfsburg,1,3,0
+2025-08-23,2025,1. FC Union Berlin,VfB Stuttgart,2,1,0
+2025-08-23,2025,Bayer 04 Leverkusen,TSG Hoffenheim,1,2,0
+2025-08-23,2025,Eintracht Frankfurt,SV Werder Bremen,4,1,0
+2025-08-23,2025,FC St. Pauli,Borussia Dortmund,3,3,0
+2025-08-23,2025,SC Freiburg,FC Augsburg,1,3,0
+2025-08-24,2025,1. FSV Mainz 05,1. FC Köln,0,1,0
+2025-08-24,2025,Borussia Mönchengladbach,Hamburger SV,0,0,0
+2025-08-29,2025,Hamburger SV,FC St. Pauli,0,2,0
+2025-08-30,2025,FC Augsburg,FC Bayern München,2,3,0
+2025-08-30,2025,RB Leipzig,1. FC Heidenheim 1846,2,0,0
+2025-08-30,2025,SV Werder Bremen,Bayer 04 Leverkusen,3,3,0
+2025-08-30,2025,TSG Hoffenheim,Eintracht Frankfurt,1,3,0
+2025-08-30,2025,VfB Stuttgart,Borussia Mönchengladbach,1,0,0
+2025-08-31,2025,1. FC Köln,SC Freiburg,4,1,0
+2025-08-31,2025,Borussia Dortmund,1. FC Union Berlin,3,0,0
+2025-08-31,2025,VfL Wolfsburg,1. FSV Mainz 05,1,1,0
+2025-09-12,2025,Bayer 04 Leverkusen,Eintracht Frankfurt,3,1,0
+2025-09-13,2025,1. FC Heidenheim 1846,Borussia Dortmund,0,2,0
+2025-09-13,2025,1. FC Union Berlin,TSG Hoffenheim,2,4,0
+2025-09-13,2025,1. FSV Mainz 05,RB Leipzig,0,1,0
+2025-09-13,2025,FC Bayern München,Hamburger SV,5,0,0
+2025-09-13,2025,SC Freiburg,VfB Stuttgart,3,1,0
+2025-09-13,2025,VfL Wolfsburg,1. FC Köln,3,3,0
+2025-09-14,2025,Borussia Mönchengladbach,SV Werder Bremen,0,4,0
+2025-09-14,2025,FC St. Pauli,FC Augsburg,2,1,0
+2025-09-19,2025,VfB Stuttgart,FC St. Pauli,2,0,0
+2025-09-20,2025,FC Augsburg,1. FSV Mainz 05,1,4,0
+2025-09-20,2025,Hamburger SV,1. FC Heidenheim 1846,2,1,0
+2025-09-20,2025,RB Leipzig,1. FC Köln,3,1,0
+2025-09-20,2025,SV Werder Bremen,SC Freiburg,0,3,0
+2025-09-20,2025,TSG Hoffenheim,FC Bayern München,1,4,0
+2025-09-21,2025,Bayer 04 Leverkusen,Borussia Mönchengladbach,1,1,0
+2025-09-21,2025,Borussia Dortmund,VfL Wolfsburg,1,0,0
+2025-09-21,2025,Eintracht Frankfurt,1. FC Union Berlin,3,4,0
+2025-09-26,2025,FC Bayern München,SV Werder Bremen,4,0,0
+2025-09-27,2025,1. FC Heidenheim 1846,FC Augsburg,2,1,0
+2025-09-27,2025,1. FSV Mainz 05,Borussia Dortmund,0,2,0
+2025-09-27,2025,Borussia Mönchengladbach,Eintracht Frankfurt,4,6,0
+2025-09-27,2025,FC St. Pauli,Bayer 04 Leverkusen,1,2,0
+2025-09-27,2025,VfL Wolfsburg,RB Leipzig,0,1,0
+2025-09-28,2025,1. FC Köln,VfB Stuttgart,1,2,0
+2025-09-28,2025,1. FC Union Berlin,Hamburger SV,0,0,0
+2025-09-28,2025,SC Freiburg,TSG Hoffenheim,1,1,0
+2025-10-03,2025,TSG Hoffenheim,1. FC Köln,0,1,0
+2025-10-04,2025,Bayer 04 Leverkusen,1. FC Union Berlin,2,0,0
+2025-10-04,2025,Borussia Dortmund,RB Leipzig,1,1,0
+2025-10-04,2025,Eintracht Frankfurt,FC Bayern München,0,3,0
+2025-10-04,2025,FC Augsburg,VfL Wolfsburg,3,1,0
+2025-10-04,2025,SV Werder Bremen,FC St. Pauli,1,0,0
+2025-10-05,2025,Borussia Mönchengladbach,SC Freiburg,0,0,0
+2025-10-05,2025,Hamburger SV,1. FSV Mainz 05,4,0,0
+2025-10-05,2025,VfB Stuttgart,1. FC Heidenheim 1846,1,0,0
+2025-10-17,2025,1. FC Union Berlin,Borussia Mönchengladbach,3,1,0
+2025-10-18,2025,1. FC Heidenheim 1846,SV Werder Bremen,2,2,0
+2025-10-18,2025,1. FC Köln,FC Augsburg,1,1,0
+2025-10-18,2025,1. FSV Mainz 05,Bayer 04 Leverkusen,3,4,0
+2025-10-18,2025,FC Bayern München,Borussia Dortmund,2,1,0
+2025-10-18,2025,RB Leipzig,Hamburger SV,2,1,0
+2025-10-18,2025,VfL Wolfsburg,VfB Stuttgart,0,3,0
+2025-10-19,2025,FC St. Pauli,TSG Hoffenheim,0,3,0
+2025-10-19,2025,SC Freiburg,Eintracht Frankfurt,2,2,0
+2025-10-24,2025,SV Werder Bremen,1. FC Union Berlin,1,0,0
+2025-10-25,2025,Borussia Dortmund,1. FC Köln,1,0,0
+2025-10-25,2025,Borussia Mönchengladbach,FC Bayern München,0,3,0
+2025-10-25,2025,Eintracht Frankfurt,FC St. Pauli,2,0,0
+2025-10-25,2025,FC Augsburg,RB Leipzig,0,6,0
+2025-10-25,2025,Hamburger SV,VfL Wolfsburg,0,1,0
+2025-10-25,2025,TSG Hoffenheim,1. FC Heidenheim 1846,3,1,0
+2025-10-26,2025,Bayer 04 Leverkusen,SC Freiburg,2,0,0
+2025-10-26,2025,VfB Stuttgart,1. FSV Mainz 05,2,1,0
+2025-10-31,2025,FC Augsburg,Borussia Dortmund,0,1,0
+2025-11-01,2025,1. FC Heidenheim 1846,Eintracht Frankfurt,1,1,0
+2025-11-01,2025,1. FC Union Berlin,SC Freiburg,0,0,0
+2025-11-01,2025,1. FSV Mainz 05,SV Werder Bremen,1,1,0
+2025-11-01,2025,FC Bayern München,Bayer 04 Leverkusen,3,0,0
+2025-11-01,2025,FC St. Pauli,Borussia Mönchengladbach,0,4,0
+2025-11-01,2025,RB Leipzig,VfB Stuttgart,3,1,0
+2025-11-02,2025,1. FC Köln,Hamburger SV,4,1,0
+2025-11-02,2025,VfL Wolfsburg,TSG Hoffenheim,2,3,0
+2025-11-07,2025,SV Werder Bremen,VfL Wolfsburg,2,1,0
+2025-11-08,2025,1. FC Union Berlin,FC Bayern München,2,2,0
+2025-11-08,2025,Bayer 04 Leverkusen,1. FC Heidenheim 1846,6,0,0
+2025-11-08,2025,Borussia Mönchengladbach,1. FC Köln,3,1,0
+2025-11-08,2025,Hamburger SV,Borussia Dortmund,1,1,0
+2025-11-08,2025,TSG Hoffenheim,RB Leipzig,3,1,0
+2025-11-09,2025,Eintracht Frankfurt,1. FSV Mainz 05,1,0,0
+2025-11-09,2025,SC Freiburg,FC St. Pauli,2,1,0
+2025-11-09,2025,VfB Stuttgart,FC Augsburg,3,2,0
+2025-11-21,2025,1. FSV Mainz 05,TSG Hoffenheim,1,1,0
+2025-11-22,2025,1. FC Heidenheim 1846,Borussia Mönchengladbach,0,3,0
+2025-11-22,2025,1. FC Köln,Eintracht Frankfurt,3,4,0
+2025-11-22,2025,Borussia Dortmund,VfB Stuttgart,3,3,0
+2025-11-22,2025,FC Augsburg,Hamburger SV,1,0,0
+2025-11-22,2025,FC Bayern München,SC Freiburg,6,2,0
+2025-11-22,2025,VfL Wolfsburg,Bayer 04 Leverkusen,1,3,0
+2025-11-23,2025,FC St. Pauli,1. FC Union Berlin,0,1,0
+2025-11-23,2025,RB Leipzig,SV Werder Bremen,2,0,0
+2025-11-28,2025,Borussia Mönchengladbach,RB Leipzig,0,0,0
+2025-11-29,2025,1. FC Union Berlin,1. FC Heidenheim 1846,1,2,0
+2025-11-29,2025,Bayer 04 Leverkusen,Borussia Dortmund,1,2,0
+2025-11-29,2025,FC Bayern München,FC St. Pauli,3,1,0
+2025-11-29,2025,SV Werder Bremen,1. FC Köln,1,1,0
+2025-11-29,2025,TSG Hoffenheim,FC Augsburg,3,0,0
+2025-11-30,2025,Eintracht Frankfurt,VfL Wolfsburg,1,1,0
+2025-11-30,2025,Hamburger SV,VfB Stuttgart,2,1,0
+2025-11-30,2025,SC Freiburg,1. FSV Mainz 05,4,0,0
+2025-12-05,2025,1. FSV Mainz 05,Borussia Mönchengladbach,0,1,0
+2025-12-06,2025,1. FC Heidenheim 1846,SC Freiburg,2,1,0
+2025-12-06,2025,1. FC Köln,FC St. Pauli,1,1,0
+2025-12-06,2025,FC Augsburg,Bayer 04 Leverkusen,2,0,0
+2025-12-06,2025,RB Leipzig,Eintracht Frankfurt,6,0,0
+2025-12-06,2025,VfB Stuttgart,FC Bayern München,0,5,0
+2025-12-06,2025,VfL Wolfsburg,1. FC Union Berlin,3,1,0
+2025-12-07,2025,Borussia Dortmund,TSG Hoffenheim,2,0,0
+2025-12-07,2025,Hamburger SV,SV Werder Bremen,3,2,0
+2025-12-12,2025,1. FC Union Berlin,RB Leipzig,3,1,0
+2025-12-13,2025,Bayer 04 Leverkusen,1. FC Köln,2,0,0
+2025-12-13,2025,Borussia Mönchengladbach,VfL Wolfsburg,1,3,0
+2025-12-13,2025,Eintracht Frankfurt,FC Augsburg,1,0,0
+2025-12-13,2025,FC St. Pauli,1. FC Heidenheim 1846,2,1,0
+2025-12-13,2025,TSG Hoffenheim,Hamburger SV,4,1,0
+2025-12-14,2025,FC Bayern München,1. FSV Mainz 05,2,2,0
+2025-12-14,2025,SC Freiburg,Borussia Dortmund,1,1,0
+2025-12-14,2025,SV Werder Bremen,VfB Stuttgart,0,4,0
+2025-12-19,2025,Borussia Dortmund,Borussia Mönchengladbach,2,0,0
+2025-12-20,2025,1. FC Köln,1. FC Union Berlin,0,1,0
+2025-12-20,2025,FC Augsburg,SV Werder Bremen,0,0,0
+2025-12-20,2025,Hamburger SV,Eintracht Frankfurt,1,1,0
+2025-12-20,2025,RB Leipzig,Bayer 04 Leverkusen,1,3,0
+2025-12-20,2025,VfB Stuttgart,TSG Hoffenheim,0,0,0
+2025-12-20,2025,VfL Wolfsburg,SC Freiburg,3,4,0
+2025-12-21,2025,1. FC Heidenheim 1846,FC Bayern München,0,4,0
+2025-12-21,2025,1. FSV Mainz 05,FC St. Pauli,0,0,0
+2026-01-09,2025,Eintracht Frankfurt,Borussia Dortmund,3,3,0
+2026-01-10,2025,1. FC Heidenheim 1846,1. FC Köln,2,2,0
+2026-01-10,2025,1. FC Union Berlin,1. FSV Mainz 05,2,2,0
+2026-01-10,2025,Bayer 04 Leverkusen,VfB Stuttgart,1,4,0
+2026-01-10,2025,SC Freiburg,Hamburger SV,2,1,0
+2026-01-11,2025,Borussia Mönchengladbach,FC Augsburg,4,0,0
+2026-01-11,2025,FC Bayern München,VfL Wolfsburg,8,1,0
+2026-01-13,2025,1. FSV Mainz 05,1. FC Heidenheim 1846,2,1,0
+2026-01-13,2025,Borussia Dortmund,SV Werder Bremen,3,0,0
+2026-01-13,2025,VfB Stuttgart,Eintracht Frankfurt,3,2,0
+2026-01-14,2025,1. FC Köln,FC Bayern München,1,3,0
+2026-01-14,2025,RB Leipzig,SC Freiburg,2,0,0
+2026-01-14,2025,TSG Hoffenheim,Borussia Mönchengladbach,5,1,0
+2026-01-14,2025,VfL Wolfsburg,FC St. Pauli,2,1,0
+2026-01-15,2025,FC Augsburg,1. FC Union Berlin,1,1,0
+2026-01-16,2025,SV Werder Bremen,Eintracht Frankfurt,3,3,0
+2026-01-17,2025,1. FC Köln,1. FSV Mainz 05,2,1,0
+2026-01-17,2025,Borussia Dortmund,FC St. Pauli,3,2,0
+2026-01-17,2025,Hamburger SV,Borussia Mönchengladbach,0,0,0
+2026-01-17,2025,RB Leipzig,FC Bayern München,1,5,0
+2026-01-17,2025,TSG Hoffenheim,Bayer 04 Leverkusen,1,0,0
+2026-01-17,2025,VfL Wolfsburg,1. FC Heidenheim 1846,1,1,0
+2026-01-18,2025,FC Augsburg,SC Freiburg,2,2,0
+2026-01-18,2025,VfB Stuttgart,1. FC Union Berlin,1,1,0
+2026-01-23,2025,FC St. Pauli,Hamburger SV,0,0,0
+2026-01-24,2025,1. FC Heidenheim 1846,RB Leipzig,0,3,0
+2026-01-24,2025,1. FC Union Berlin,Borussia Dortmund,0,3,0
+2026-01-24,2025,1. FSV Mainz 05,VfL Wolfsburg,3,1,0
+2026-01-24,2025,Bayer 04 Leverkusen,SV Werder Bremen,1,0,0
+2026-01-24,2025,Eintracht Frankfurt,TSG Hoffenheim,1,3,0
+2026-01-24,2025,FC Bayern München,FC Augsburg,1,2,0
+2026-01-25,2025,Borussia Mönchengladbach,VfB Stuttgart,0,3,0
+2026-01-25,2025,SC Freiburg,1. FC Köln,2,1,0
+2026-01-27,2025,FC St. Pauli,RB Leipzig,1,1,0
+2026-01-27,2025,SV Werder Bremen,TSG Hoffenheim,0,2,0
+2026-01-30,2025,1. FC Köln,VfL Wolfsburg,1,0,0
+2026-01-31,2025,Eintracht Frankfurt,Bayer 04 Leverkusen,1,3,0
+2026-01-31,2025,FC Augsburg,FC St. Pauli,2,1,0
+2026-01-31,2025,Hamburger SV,FC Bayern München,2,2,0
+2026-01-31,2025,RB Leipzig,1. FSV Mainz 05,1,2,0
+2026-01-31,2025,SV Werder Bremen,Borussia Mönchengladbach,1,1,0
+2026-01-31,2025,TSG Hoffenheim,1. FC Union Berlin,3,1,0
+2026-02-01,2025,Borussia Dortmund,1. FC Heidenheim 1846,3,2,0
+2026-02-01,2025,VfB Stuttgart,SC Freiburg,1,0,0
+2026-02-06,2025,1. FC Union Berlin,Eintracht Frankfurt,1,1,0
+2026-02-07,2025,1. FC Heidenheim 1846,Hamburger SV,0,2,0
+2026-02-07,2025,1. FSV Mainz 05,FC Augsburg,2,0,0
+2026-02-07,2025,Borussia Mönchengladbach,Bayer 04 Leverkusen,1,1,0
+2026-02-07,2025,FC St. Pauli,VfB Stuttgart,2,1,0
+2026-02-07,2025,SC Freiburg,SV Werder Bremen,1,0,0
+2026-02-07,2025,VfL Wolfsburg,Borussia Dortmund,1,2,0
+2026-02-08,2025,1. FC Köln,RB Leipzig,1,2,0
+2026-02-08,2025,FC Bayern München,TSG Hoffenheim,5,1,0
+2026-02-13,2025,Borussia Dortmund,1. FSV Mainz 05,4,0,0
+2026-02-14,2025,Bayer 04 Leverkusen,FC St. Pauli,4,0,0
+2026-02-14,2025,Eintracht Frankfurt,Borussia Mönchengladbach,3,0,0
+2026-02-14,2025,Hamburger SV,1. FC Union Berlin,3,2,0
+2026-02-14,2025,SV Werder Bremen,FC Bayern München,0,3,0
+2026-02-14,2025,TSG Hoffenheim,SC Freiburg,3,0,0
+2026-02-14,2025,VfB Stuttgart,1. FC Köln,3,1,0
+2026-02-15,2025,FC Augsburg,1. FC Heidenheim 1846,1,0,0
+2026-02-15,2025,RB Leipzig,VfL Wolfsburg,2,2,0
+2026-02-20,2025,1. FSV Mainz 05,Hamburger SV,1,1,0
+2026-02-21,2025,1. FC Köln,TSG Hoffenheim,2,2,0
+2026-02-21,2025,1. FC Union Berlin,Bayer 04 Leverkusen,1,0,0
+2026-02-21,2025,FC Bayern München,Eintracht Frankfurt,3,2,0
+2026-02-21,2025,RB Leipzig,Borussia Dortmund,2,2,0
+2026-02-21,2025,VfL Wolfsburg,FC Augsburg,2,3,0
+2026-02-22,2025,1. FC Heidenheim 1846,VfB Stuttgart,3,3,0
+2026-02-22,2025,FC St. Pauli,SV Werder Bremen,2,1,0
+2026-02-22,2025,SC Freiburg,Borussia Mönchengladbach,2,1,0
+2026-02-27,2025,FC Augsburg,1. FC Köln,2,0,0
+2026-02-28,2025,Bayer 04 Leverkusen,1. FSV Mainz 05,1,1,0
+2026-02-28,2025,Borussia Dortmund,FC Bayern München,2,3,0
+2026-02-28,2025,Borussia Mönchengladbach,1. FC Union Berlin,1,0,0
+2026-02-28,2025,SV Werder Bremen,1. FC Heidenheim 1846,2,0,0
+2026-02-28,2025,TSG Hoffenheim,FC St. Pauli,0,1,0
+2026-03-01,2025,Eintracht Frankfurt,SC Freiburg,2,0,0
+2026-03-01,2025,Hamburger SV,RB Leipzig,1,2,0
+2026-03-01,2025,VfB Stuttgart,VfL Wolfsburg,4,0,0
+2026-03-04,2025,Hamburger SV,Bayer 04 Leverkusen,0,1,0
+2026-03-06,2025,FC Bayern München,Borussia Mönchengladbach,4,1,0
+2026-03-07,2025,1. FC Heidenheim 1846,TSG Hoffenheim,2,4,0
+2026-03-07,2025,1. FC Köln,Borussia Dortmund,1,2,0
+2026-03-07,2025,1. FSV Mainz 05,VfB Stuttgart,2,2,0
+2026-03-07,2025,RB Leipzig,FC Augsburg,2,1,0
+2026-03-07,2025,SC Freiburg,Bayer 04 Leverkusen,3,3,0
+2026-03-07,2025,VfL Wolfsburg,Hamburger SV,1,2,0
+2026-03-08,2025,1. FC Union Berlin,SV Werder Bremen,1,4,0
+2026-03-08,2025,FC St. Pauli,Eintracht Frankfurt,0,0,0
+2026-03-13,2025,Borussia Mönchengladbach,FC St. Pauli,2,0,0
+2026-03-14,2025,Bayer 04 Leverkusen,FC Bayern München,1,1,0
+2026-03-14,2025,Borussia Dortmund,FC Augsburg,2,0,0
+2026-03-14,2025,Eintracht Frankfurt,1. FC Heidenheim 1846,1,0,0
+2026-03-14,2025,Hamburger SV,1. FC Köln,1,1,0
+2026-03-14,2025,TSG Hoffenheim,VfL Wolfsburg,1,1,0
+2026-03-15,2025,SC Freiburg,1. FC Union Berlin,0,1,0
+2026-03-15,2025,SV Werder Bremen,1. FSV Mainz 05,0,2,0
+2026-03-15,2025,VfB Stuttgart,RB Leipzig,1,0,0
+2026-03-20,2025,RB Leipzig,TSG Hoffenheim,5,0,0
+2026-03-21,2025,1. FC Heidenheim 1846,Bayer 04 Leverkusen,3,3,0
+2026-03-21,2025,1. FC Köln,Borussia Mönchengladbach,3,3,0
+2026-03-21,2025,Borussia Dortmund,Hamburger SV,3,2,0
+2026-03-21,2025,FC Bayern München,1. FC Union Berlin,4,0,0
+2026-03-21,2025,VfL Wolfsburg,SV Werder Bremen,0,1,0
+2026-03-22,2025,1. FSV Mainz 05,Eintracht Frankfurt,2,1,0
+2026-03-22,2025,FC Augsburg,VfB Stuttgart,2,5,0
+2026-03-22,2025,FC St. Pauli,SC Freiburg,1,2,0
+2026-04-04,2025,Bayer 04 Leverkusen,VfL Wolfsburg,6,3,0
+2026-04-04,2025,Borussia Mönchengladbach,1. FC Heidenheim 1846,2,2,0
+2026-04-04,2025,Hamburger SV,FC Augsburg,1,1,0
+2026-04-04,2025,SC Freiburg,FC Bayern München,2,3,0
+2026-04-04,2025,SV Werder Bremen,RB Leipzig,1,2,0
+2026-04-04,2025,TSG Hoffenheim,1. FSV Mainz 05,1,2,0
+2026-04-04,2025,VfB Stuttgart,Borussia Dortmund,0,2,0
+2026-04-05,2025,1. FC Union Berlin,FC St. Pauli,1,1,0
+2026-04-05,2025,Eintracht Frankfurt,1. FC Köln,2,2,0
+2026-04-10,2025,FC Augsburg,TSG Hoffenheim,2,2,0
+2026-04-11,2025,1. FC Heidenheim 1846,1. FC Union Berlin,3,1,0
+2026-04-11,2025,Borussia Dortmund,Bayer 04 Leverkusen,0,1,0
+2026-04-11,2025,FC St. Pauli,FC Bayern München,0,5,0
+2026-04-11,2025,RB Leipzig,Borussia Mönchengladbach,1,0,0
+2026-04-11,2025,VfL Wolfsburg,Eintracht Frankfurt,1,2,0
+2026-04-12,2025,1. FC Köln,SV Werder Bremen,3,1,0
+2026-04-12,2025,1. FSV Mainz 05,SC Freiburg,0,1,0
+2026-04-12,2025,VfB Stuttgart,Hamburger SV,4,0,0
+2026-04-17,2025,FC St. Pauli,1. FC Köln,1,1,0
+2026-04-18,2025,1. FC Union Berlin,VfL Wolfsburg,1,2,0
+2026-04-18,2025,Bayer 04 Leverkusen,FC Augsburg,1,2,0
+2026-04-18,2025,Eintracht Frankfurt,RB Leipzig,1,3,0
+2026-04-18,2025,SV Werder Bremen,Hamburger SV,3,1,0
+2026-04-18,2025,TSG Hoffenheim,Borussia Dortmund,2,1,0
+2026-04-19,2025,Borussia Mönchengladbach,1. FSV Mainz 05,1,1,0
+2026-04-19,2025,FC Bayern München,VfB Stuttgart,4,2,0
+2026-04-19,2025,SC Freiburg,1. FC Heidenheim 1846,2,1,0
+2026-04-24,2025,RB Leipzig,1. FC Union Berlin,3,1,0
+2026-04-25,2025,1. FC Heidenheim 1846,FC St. Pauli,2,0,0
+2026-04-25,2025,1. FC Köln,Bayer 04 Leverkusen,1,2,0
+2026-04-25,2025,1. FSV Mainz 05,FC Bayern München,3,4,0
+2026-04-25,2025,FC Augsburg,Eintracht Frankfurt,1,1,0
+2026-04-25,2025,Hamburger SV,TSG Hoffenheim,1,2,0
+2026-04-25,2025,VfL Wolfsburg,Borussia Mönchengladbach,0,0,0
+2026-04-26,2025,Borussia Dortmund,SC Freiburg,4,0,0
+2026-04-26,2025,VfB Stuttgart,SV Werder Bremen,1,1,0
+2026-05-02,2025,1. FC Union Berlin,1. FC Köln,2,2,0
+2026-05-02,2025,Bayer 04 Leverkusen,RB Leipzig,4,1,0
+2026-05-02,2025,Eintracht Frankfurt,Hamburger SV,1,2,0
+2026-05-02,2025,FC Bayern München,1. FC Heidenheim 1846,3,3,0
+2026-05-02,2025,SV Werder Bremen,FC Augsburg,1,3,0
+2026-05-02,2025,TSG Hoffenheim,VfB Stuttgart,3,3,0
+2026-05-03,2025,Borussia Mönchengladbach,Borussia Dortmund,1,0,0
+2026-05-03,2025,FC St. Pauli,1. FSV Mainz 05,1,2,0
+2026-05-03,2025,SC Freiburg,VfL Wolfsburg,1,1,0
+2026-05-08,2025,Borussia Dortmund,Eintracht Frankfurt,3,2,0
+2026-05-09,2025,FC Augsburg,Borussia Mönchengladbach,3,1,0
+2026-05-09,2025,RB Leipzig,FC St. Pauli,2,1,0
+2026-05-09,2025,TSG Hoffenheim,SV Werder Bremen,1,0,0
+2026-05-09,2025,VfB Stuttgart,Bayer 04 Leverkusen,3,1,0
+2026-05-09,2025,VfL Wolfsburg,FC Bayern München,0,1,0
+2026-05-10,2025,1. FC Köln,1. FC Heidenheim 1846,1,3,0
+2026-05-10,2025,1. FSV Mainz 05,1. FC Union Berlin,1,3,0
+2026-05-10,2025,Hamburger SV,SC Freiburg,3,2,0
+2026-05-16,2025,1. FC Heidenheim 1846,1. FSV Mainz 05,0,2,0
+2026-05-16,2025,1. FC Union Berlin,FC Augsburg,4,0,0
+2026-05-16,2025,Bayer 04 Leverkusen,Hamburger SV,1,1,0
+2026-05-16,2025,Borussia Mönchengladbach,TSG Hoffenheim,4,0,0
+2026-05-16,2025,Eintracht Frankfurt,VfB Stuttgart,2,2,0
+2026-05-16,2025,FC Bayern München,1. FC Köln,5,1,0
+2026-05-16,2025,FC St. Pauli,VfL Wolfsburg,1,3,0
+2026-05-16,2025,SC Freiburg,RB Leipzig,4,1,0
+2026-05-16,2025,SV Werder Bremen,Borussia Dortmund,0,2,0
+2026-08-28,2026,FC Bayern München,VfB Stuttgart,5,1,0
+2026-08-29,2026,1. FC Köln,TSG Hoffenheim,3,2,0
+2026-08-29,2026,1. FC Union Berlin,Eintracht Frankfurt,3,3,0
+2026-08-29,2026,1. FSV Mainz 05,SC Paderborn 07,0,0,0
+2026-08-29,2026,Borussia Dortmund,Hamburger SV,2,0,0
+2026-08-29,2026,RB Leipzig,Borussia Mönchengladbach,3,0,0
+2026-08-29,2026,SV 07 Elversberg,Bayer 04 Leverkusen,3,2,0
+2026-08-30,2026,FC Augsburg,FC Schalke 04,3,0,0
+2026-08-30,2026,SC Freiburg,SV Werder Bremen,4,1,0
+2026-09-04,2026,VfB Stuttgart,1. FC Köln,4,1,0
+2026-09-05,2026,Bayer 04 Leverkusen,1. FC Union Berlin,4,0,0
+2026-09-05,2026,Borussia Mönchengladbach,SV 07 Elversberg,3,4,0
+2026-09-05,2026,FC Schalke 04,FC Bayern München,0,0,0
+2026-09-05,2026,SC Paderborn 07,SC Freiburg,0,1,0
+2026-09-05,2026,SV Werder Bremen,RB Leipzig,3,1,0
+2026-09-05,2026,TSG Hoffenheim,Borussia Dortmund,2,3,0
+2026-09-06,2026,Eintracht Frankfurt,FC Augsburg,1,4,0
+2026-09-06,2026,Hamburger SV,1. FSV Mainz 05,0,5,0
+2026-09-11,2026,1. FC Union Berlin,FC Schalke 04,1,3,0
+2026-09-12,2026,1. FC Köln,SV Werder Bremen,1,1,0
+2026-09-12,2026,1. FSV Mainz 05,Eintracht Frankfurt,1,3,0
+2026-09-12,2026,Borussia Dortmund,SC Paderborn 07,3,0,0
+2026-09-12,2026,FC Augsburg,Bayer 04 Leverkusen,2,2,0
+2026-09-12,2026,SC Freiburg,Borussia Mönchengladbach,5,0,0
+2026-09-12,2026,TSG Hoffenheim,VfB Stuttgart,2,1,0
+2026-09-13,2026,RB Leipzig,Hamburger SV,5,0,0
+2026-09-13,2026,SV 07 Elversberg,FC Bayern München,1,2,0
+2026-09-18,2026,FC Bayern München,1. FC Union Berlin,7,0,0
+2026-09-19,2026,Borussia Mönchengladbach,1. FSV Mainz 05,3,4,0
+2026-09-19,2026,Eintracht Frankfurt,SC Freiburg,2,2,0
+2026-09-19,2026,Hamburger SV,1. FC Köln,2,1,0
+2026-09-19,2026,SV Werder Bremen,FC Augsburg,3,2,0
+2026-09-19,2026,VfB Stuttgart,Borussia Dortmund,0,1,0
+2026-09-20,2026,Bayer 04 Leverkusen,RB Leipzig,2,0,0
+2026-09-20,2026,FC Schalke 04,SV 07 Elversberg,0,0,0
+2026-09-20,2026,SC Paderborn 07,TSG Hoffenheim,3,1,0
+2026-10-09,2026,Borussia Dortmund,SV Werder Bremen,2,2,0
+2026-10-10,2026,1. FC Union Berlin,SV 07 Elversberg,1,0,0
+2026-10-10,2026,1. FSV Mainz 05,Bayer 04 Leverkusen,3,4,0
+2026-10-10,2026,FC Augsburg,FC Bayern München,2,2,0
+2026-10-10,2026,RB Leipzig,Eintracht Frankfurt,6,0,0
+2026-10-10,2026,SC Paderborn 07,VfB Stuttgart,0,2,0
+2026-10-10,2026,TSG Hoffenheim,Hamburger SV,2,3,0
+2026-10-11,2026,1. FC Köln,Borussia Mönchengladbach,2,1,0
+2026-10-11,2026,SC Freiburg,FC Schalke 04,2,1,0
+2026-10-16,2026,Eintracht Frankfurt,1. FC Köln,1,0,0
+2026-10-17,2026,1. FC Union Berlin,Borussia Dortmund,0,0,0
+2026-10-17,2026,FC Bayern München,RB Leipzig,6,1,0
+2026-10-17,2026,FC Schalke 04,1. FSV Mainz 05,0,1,0
+2026-10-17,2026,Hamburger SV,VfB Stuttgart,1,0,0
+2026-10-17,2026,SV 07 Elversberg,FC Augsburg,4,3,0
+2026-10-17,2026,SV Werder Bremen,SC Paderborn 07,2,2,0
+2026-10-18,2026,Bayer 04 Leverkusen,SC Freiburg,2,1,0
+2026-10-18,2026,Borussia Mönchengladbach,TSG Hoffenheim,1,2,0
+2026-10-23,2026,VfB Stuttgart,Borussia Mönchengladbach,2,3,0
+2026-10-24,2026,1. FC Köln,FC Schalke 04,0,0,0
+2026-10-24,2026,1. FSV Mainz 05,SV Werder Bremen,2,3,0
+2026-10-24,2026,Borussia Dortmund,Eintracht Frankfurt,1,0,0
+2026-10-24,2026,FC Augsburg,1. FC Union Berlin,1,1,0
+2026-10-24,2026,RB Leipzig,SV 07 Elversberg,4,0,0
+2026-10-24,2026,SC Paderborn 07,Hamburger SV,1,0,0
+2026-10-25,2026,SC Freiburg,FC Bayern München,1,3,0
+2026-10-25,2026,TSG Hoffenheim,Bayer 04 Leverkusen,3,0,0
+2026-10-30,2026,SV 07 Elversberg,1. FSV Mainz 05,4,1,0
+2026-10-31,2026,Bayer 04 Leverkusen,VfB Stuttgart,2,4,0
+2026-10-31,2026,Borussia Mönchengladbach,SC Paderborn 07,0,0,0
+2026-10-31,2026,FC Augsburg,SC Freiburg,1,2,0
+2026-10-31,2026,FC Bayern München,Borussia Dortmund,2,2,0
+2026-10-31,2026,FC Schalke 04,RB Leipzig,0,2,0
+2026-10-31,2026,SV Werder Bremen,TSG Hoffenheim,2,0,0
+2026-11-01,2026,1. FC Union Berlin,1. FC Köln,1,1,0
+2026-11-01,2026,Eintracht Frankfurt,Hamburger SV,3,1,0
+2026-11-06,2026,Hamburger SV,Borussia Mönchengladbach,3,1,0
+2026-11-07,2026,1. FSV Mainz 05,FC Bayern München,1,2,0
+2026-11-07,2026,Borussia Dortmund,SV 07 Elversberg,2,1,0
+2026-11-07,2026,RB Leipzig,FC Augsburg,5,2,0
+2026-11-07,2026,SC Paderborn 07,Eintracht Frankfurt,2,2,0
+2026-11-07,2026,VfB Stuttgart,SV Werder Bremen,1,0,0
+2026-11-08,2026,1. FC Köln,Bayer 04 Leverkusen,1,2,0
+2026-11-08,2026,SC Freiburg,1. FC Union Berlin,2,0,0
+2026-11-08,2026,TSG Hoffenheim,FC Schalke 04,2,1,0
+2026-11-20,2026,FC Bayern München,1. FC Köln,1,1,0
+2026-11-21,2026,1. FC Union Berlin,RB Leipzig,1,5,0
+2026-11-21,2026,Bayer 04 Leverkusen,SC Paderborn 07,4,0,0
+2026-11-21,2026,Borussia Mönchengladbach,Borussia Dortmund,0,1,0
+2026-11-21,2026,Eintracht Frankfurt,TSG Hoffenheim,1,0,0
+2026-11-21,2026,FC Schalke 04,VfB Stuttgart,0,0,0
+2026-11-21,2026,SV 07 Elversberg,SC Freiburg,0,1,0
+2026-11-22,2026,FC Augsburg,1. FSV Mainz 05,3,1,0
+2026-11-22,2026,SV Werder Bremen,Hamburger SV,4,0,0
+2026-11-27,2026,SV Werder Bremen,Borussia Mönchengladbach,3,3,0
+2026-11-28,2026,1. FC Köln,SV 07 Elversberg,5,0,0
+2026-11-28,2026,1. FSV Mainz 05,1. FC Union Berlin,2,1,0
+2026-11-28,2026,Hamburger SV,FC Bayern München,0,0,0
+2026-11-28,2026,SC Paderborn 07,FC Schalke 04,8,1,0
+2026-11-28,2026,VfB Stuttgart,Eintracht Frankfurt,2,2,0
+2026-11-29,2026,Borussia Dortmund,Bayer 04 Leverkusen,1,2,0
+2026-11-29,2026,SC Freiburg,RB Leipzig,2,2,0
+2026-11-29,2026,TSG Hoffenheim,FC Augsburg,0,4,0
+2026-12-04,2026,FC Bayern München,SC Paderborn 07,1,0,0
+2026-12-05,2026,1. FC Union Berlin,Hamburger SV,1,2,0
+2026-12-05,2026,Bayer 04 Leverkusen,Borussia Mönchengladbach,3,1,0
+2026-12-05,2026,Eintracht Frankfurt,SV Werder Bremen,2,1,0
+2026-12-05,2026,FC Augsburg,1. FC Köln,2,0,0
+2026-12-05,2026,RB Leipzig,1. FSV Mainz 05,1,3,0
+2026-12-05,2026,SC Freiburg,TSG Hoffenheim,1,1,0
+2026-12-06,2026,FC Schalke 04,Borussia Dortmund,0,1,0
+2026-12-06,2026,SV 07 Elversberg,VfB Stuttgart,5,2,0
+2026-12-11,2026,Hamburger SV,FC Schalke 04,1,3,0
+2026-12-12,2026,1. FC Köln,RB Leipzig,4,1,0
+2026-12-12,2026,Borussia Dortmund,FC Augsburg,4,2,0
+2026-12-12,2026,Borussia Mönchengladbach,Eintracht Frankfurt,2,2,0
+2026-12-12,2026,SC Paderborn 07,SV 07 Elversberg,1,4,0
+2026-12-12,2026,VfB Stuttgart,1. FC Union Berlin,2,1,0
+2026-12-13,2026,1. FSV Mainz 05,SC Freiburg,1,4,0
+2026-12-13,2026,SV Werder Bremen,Bayer 04 Leverkusen,0,3,0
+2026-12-13,2026,TSG Hoffenheim,FC Bayern München,3,1,0
+2026-12-18,2026,FC Bayern München,SV Werder Bremen,2,0,0
+2026-12-19,2026,1. FSV Mainz 05,1. FC Köln,2,2,0
+2026-12-19,2026,Bayer 04 Leverkusen,Eintracht Frankfurt,4,1,0
+2026-12-19,2026,FC Augsburg,SC Paderborn 07,3,2,0
+2026-12-19,2026,RB Leipzig,Borussia Dortmund,2,0,0
+2026-12-19,2026,SV 07 Elversberg,Hamburger SV,1,1,0
+2026-12-20,2026,1. FC Union Berlin,TSG Hoffenheim,1,5,0
+2026-12-20,2026,FC Schalke 04,Borussia Mönchengladbach,2,1,0
+2026-12-20,2026,SC Freiburg,VfB Stuttgart,2,1,0
+2027-01-08,2026,Borussia Dortmund,1. FSV Mainz 05,,,0
+2027-01-09,2026,1. FC Köln,SC Freiburg,,,0
+2027-01-09,2026,Borussia Mönchengladbach,FC Bayern München,,,0
+2027-01-09,2026,Eintracht Frankfurt,FC Schalke 04,,,0
+2027-01-09,2026,SC Paderborn 07,RB Leipzig,,,0
+2027-01-09,2026,TSG Hoffenheim,SV 07 Elversberg,,,0
+2027-01-09,2026,VfB Stuttgart,FC Augsburg,,,0
+2027-01-10,2026,Hamburger SV,Bayer 04 Leverkusen,,,0
+2027-01-10,2026,SV Werder Bremen,1. FC Union Berlin,,,0
+2027-01-12,2026,1. FC Köln,Borussia Dortmund,,,0
+2027-01-12,2026,1. FSV Mainz 05,TSG Hoffenheim,,,0
+2027-01-12,2026,FC Augsburg,Borussia Mönchengladbach,,,0
+2027-01-12,2026,RB Leipzig,VfB Stuttgart,,,0
+2027-01-13,2026,1. FC Union Berlin,SC Paderborn 07,,,0
+2027-01-13,2026,FC Bayern München,Bayer 04 Leverkusen,,,0
+2027-01-13,2026,SC Freiburg,Hamburger SV,,,0
+2027-01-13,2026,SV 07 Elversberg,Eintracht Frankfurt,,,0
+2027-01-14,2026,FC Schalke 04,SV Werder Bremen,,,0
+2027-01-15,2026,VfB Stuttgart,1. FSV Mainz 05,,,0
+2027-01-16,2026,Borussia Dortmund,SC Freiburg,,,0
+2027-01-16,2026,Borussia Mönchengladbach,1. FC Union Berlin,,,0
+2027-01-16,2026,Eintracht Frankfurt,FC Bayern München,,,0
+2027-01-16,2026,Hamburger SV,FC Augsburg,,,0
+2027-01-16,2026,SC Paderborn 07,1. FC Köln,,,0
+2027-01-16,2026,TSG Hoffenheim,RB Leipzig,,,0
+2027-01-17,2026,Bayer 04 Leverkusen,FC Schalke 04,,,0
+2027-01-17,2026,SV Werder Bremen,SV 07 Elversberg,,,0
+2027-01-22,2026,SV Werder Bremen,SC Freiburg,,,0
+2027-01-23,2026,Borussia Mönchengladbach,RB Leipzig,,,0
+2027-01-23,2026,FC Schalke 04,FC Augsburg,,,0
+2027-01-23,2026,Hamburger SV,Borussia Dortmund,,,0
+2027-01-23,2026,SC Paderborn 07,1. FSV Mainz 05,,,0
+2027-01-23,2026,VfB Stuttgart,FC Bayern München,,,0
+2027-01-24,2026,Bayer 04 Leverkusen,SV 07 Elversberg,,,0
+2027-01-24,2026,Eintracht Frankfurt,1. FC Union Berlin,,,0
+2027-01-24,2026,TSG Hoffenheim,1. FC Köln,,,0
+2027-01-29,2026,FC Augsburg,Eintracht Frankfurt,,,0
+2027-01-30,2026,1. FSV Mainz 05,Hamburger SV,,,0
+2027-01-30,2026,FC Bayern München,FC Schalke 04,,,0
+2027-01-30,2026,RB Leipzig,SV Werder Bremen,,,0
+2027-01-30,2026,SC Freiburg,SC Paderborn 07,,,0
+2027-01-30,2026,SV 07 Elversberg,Borussia Mönchengladbach,,,0
+2027-01-31,2026,1. FC Köln,VfB Stuttgart,,,0
+2027-01-31,2026,1. FC Union Berlin,Bayer 04 Leverkusen,,,0
+2027-01-31,2026,Borussia Dortmund,TSG Hoffenheim,,,0
+2027-02-05,2026,SV Werder Bremen,1. FC Köln,,,0
+2027-02-06,2026,Bayer 04 Leverkusen,FC Augsburg,,,0
+2027-02-06,2026,Borussia Mönchengladbach,SC Freiburg,,,0
+2027-02-06,2026,Eintracht Frankfurt,1. FSV Mainz 05,,,0
+2027-02-06,2026,FC Schalke 04,1. FC Union Berlin,,,0
+2027-02-06,2026,Hamburger SV,RB Leipzig,,,0
+2027-02-06,2026,VfB Stuttgart,TSG Hoffenheim,,,0
+2027-02-07,2026,FC Bayern München,SV 07 Elversberg,,,0
+2027-02-07,2026,SC Paderborn 07,Borussia Dortmund,,,0
+2027-02-12,2026,SV 07 Elversberg,FC Schalke 04,,,0
+2027-02-13,2026,1. FC Köln,Hamburger SV,,,0
+2027-02-13,2026,1. FC Union Berlin,FC Bayern München,,,0
+2027-02-13,2026,1. FSV Mainz 05,Borussia Mönchengladbach,,,0
+2027-02-13,2026,Borussia Dortmund,VfB Stuttgart,,,0
+2027-02-13,2026,RB Leipzig,Bayer 04 Leverkusen,,,0
+2027-02-13,2026,TSG Hoffenheim,SC Paderborn 07,,,0
+2027-02-14,2026,FC Augsburg,SV Werder Bremen,,,0
+2027-02-14,2026,SC Freiburg,Eintracht Frankfurt,,,0
+2027-02-19,2026,FC Schalke 04,SC Freiburg,,,0
+2027-02-20,2026,Eintracht Frankfurt,RB Leipzig,,,0
+2027-02-20,2026,FC Bayern München,FC Augsburg,,,0
+2027-02-20,2026,SV 07 Elversberg,1. FC Union Berlin,,,0
+2027-02-20,2026,SV Werder Bremen,Borussia Dortmund,,,0
+2027-02-20,2026,VfB Stuttgart,SC Paderborn 07,,,0
+2027-02-21,2026,Bayer 04 Leverkusen,1. FSV Mainz 05,,,0
+2027-02-21,2026,Borussia Mönchengladbach,1. FC Köln,,,0
+2027-02-21,2026,Hamburger SV,TSG Hoffenheim,,,0
+2027-02-27,2026,1. FC Köln,Eintracht Frankfurt,,,0
+2027-02-27,2026,1. FSV Mainz 05,FC Schalke 04,,,0
+2027-02-27,2026,Borussia Dortmund,1. FC Union Berlin,,,0
+2027-02-27,2026,FC Augsburg,SV 07 Elversberg,,,0
+2027-02-27,2026,RB Leipzig,FC Bayern München,,,0
+2027-02-27,2026,SC Freiburg,Bayer 04 Leverkusen,,,0
+2027-02-27,2026,SC Paderborn 07,SV Werder Bremen,,,0
+2027-02-27,2026,TSG Hoffenheim,Borussia Mönchengladbach,,,0
+2027-02-27,2026,VfB Stuttgart,Hamburger SV,,,0
+2027-03-02,2026,1. FC Union Berlin,FC Augsburg,,,0
+2027-03-02,2026,Bayer 04 Leverkusen,TSG Hoffenheim,,,0
+2027-03-02,2026,Borussia Mönchengladbach,VfB Stuttgart,,,0
+2027-03-02,2026,Eintracht Frankfurt,Borussia Dortmund,,,0
+2027-03-02,2026,FC Bayern München,SC Freiburg,,,0
+2027-03-02,2026,FC Schalke 04,1. FC Köln,,,0
+2027-03-02,2026,Hamburger SV,SC Paderborn 07,,,0
+2027-03-02,2026,SV 07 Elversberg,RB Leipzig,,,0
+2027-03-02,2026,SV Werder Bremen,1. FSV Mainz 05,,,0
+2027-03-06,2026,1. FC Köln,1. FC Union Berlin,,,0
+2027-03-06,2026,1. FSV Mainz 05,SV 07 Elversberg,,,0
+2027-03-06,2026,Borussia Dortmund,FC Bayern München,,,0
+2027-03-06,2026,Hamburger SV,Eintracht Frankfurt,,,0
+2027-03-06,2026,RB Leipzig,FC Schalke 04,,,0
+2027-03-06,2026,SC Freiburg,FC Augsburg,,,0
+2027-03-06,2026,SC Paderborn 07,Borussia Mönchengladbach,,,0
+2027-03-06,2026,TSG Hoffenheim,SV Werder Bremen,,,0
+2027-03-06,2026,VfB Stuttgart,Bayer 04 Leverkusen,,,0
+2027-03-13,2026,1. FC Union Berlin,SC Freiburg,,,0
+2027-03-13,2026,Bayer 04 Leverkusen,1. FC Köln,,,0
+2027-03-13,2026,Borussia Mönchengladbach,Hamburger SV,,,0
+2027-03-13,2026,Eintracht Frankfurt,SC Paderborn 07,,,0
+2027-03-13,2026,FC Augsburg,RB Leipzig,,,0
+2027-03-13,2026,FC Bayern München,1. FSV Mainz 05,,,0
+2027-03-13,2026,FC Schalke 04,TSG Hoffenheim,,,0
+2027-03-13,2026,SV 07 Elversberg,Borussia Dortmund,,,0
+2027-03-13,2026,SV Werder Bremen,VfB Stuttgart,,,0
+2027-03-20,2026,1. FC Köln,FC Bayern München,,,0
+2027-03-20,2026,1. FSV Mainz 05,FC Augsburg,,,0
+2027-03-20,2026,Borussia Dortmund,Borussia Mönchengladbach,,,0
+2027-03-20,2026,Hamburger SV,SV Werder Bremen,,,0
+2027-03-20,2026,RB Leipzig,1. FC Union Berlin,,,0
+2027-03-20,2026,SC Freiburg,SV 07 Elversberg,,,0
+2027-03-20,2026,SC Paderborn 07,Bayer 04 Leverkusen,,,0
+2027-03-20,2026,TSG Hoffenheim,Eintracht Frankfurt,,,0
+2027-03-20,2026,VfB Stuttgart,FC Schalke 04,,,0
+2027-04-03,2026,1. FC Union Berlin,1. FSV Mainz 05,,,0
+2027-04-03,2026,Bayer 04 Leverkusen,Borussia Dortmund,,,0
+2027-04-03,2026,Borussia Mönchengladbach,SV Werder Bremen,,,0
+2027-04-03,2026,Eintracht Frankfurt,VfB Stuttgart,,,0
+2027-04-03,2026,FC Augsburg,TSG Hoffenheim,,,0
+2027-04-03,2026,FC Bayern München,Hamburger SV,,,0
+2027-04-03,2026,FC Schalke 04,SC Paderborn 07,,,0
+2027-04-03,2026,RB Leipzig,SC Freiburg,,,0
+2027-04-03,2026,SV 07 Elversberg,1. FC Köln,,,0
+2027-04-10,2026,1. FC Köln,FC Augsburg,,,0
+2027-04-10,2026,1. FSV Mainz 05,RB Leipzig,,,0
+2027-04-10,2026,Borussia Dortmund,FC Schalke 04,,,0
+2027-04-10,2026,Borussia Mönchengladbach,Bayer 04 Leverkusen,,,0
+2027-04-10,2026,Hamburger SV,1. FC Union Berlin,,,0
+2027-04-10,2026,SC Paderborn 07,FC Bayern München,,,0
+2027-04-10,2026,SV Werder Bremen,Eintracht Frankfurt,,,0
+2027-04-10,2026,TSG Hoffenheim,SC Freiburg,,,0
+2027-04-10,2026,VfB Stuttgart,SV 07 Elversberg,,,0
+2027-04-17,2026,1. FC Union Berlin,VfB Stuttgart,,,0
+2027-04-17,2026,Bayer 04 Leverkusen,SV Werder Bremen,,,0
+2027-04-17,2026,Eintracht Frankfurt,Borussia Mönchengladbach,,,0
+2027-04-17,2026,FC Augsburg,Borussia Dortmund,,,0
+2027-04-17,2026,FC Bayern München,TSG Hoffenheim,,,0
+2027-04-17,2026,FC Schalke 04,Hamburger SV,,,0
+2027-04-17,2026,RB Leipzig,1. FC Köln,,,0
+2027-04-17,2026,SC Freiburg,1. FSV Mainz 05,,,0
+2027-04-17,2026,SV 07 Elversberg,SC Paderborn 07,,,0
+2027-04-24,2026,1. FC Köln,1. FSV Mainz 05,,,0
+2027-04-24,2026,Borussia Dortmund,RB Leipzig,,,0
+2027-04-24,2026,Borussia Mönchengladbach,FC Schalke 04,,,0
+2027-04-24,2026,Eintracht Frankfurt,Bayer 04 Leverkusen,,,0
+2027-04-24,2026,Hamburger SV,SV 07 Elversberg,,,0
+2027-04-24,2026,SC Paderborn 07,FC Augsburg,,,0
+2027-04-24,2026,SV Werder Bremen,FC Bayern München,,,0
+2027-04-24,2026,TSG Hoffenheim,1. FC Union Berlin,,,0
+2027-04-24,2026,VfB Stuttgart,SC Freiburg,,,0
+2027-05-08,2026,1. FC Union Berlin,SV Werder Bremen,,,0
+2027-05-08,2026,1. FSV Mainz 05,Borussia Dortmund,,,0
+2027-05-08,2026,Bayer 04 Leverkusen,Hamburger SV,,,0
+2027-05-08,2026,FC Augsburg,VfB Stuttgart,,,0
+2027-05-08,2026,FC Bayern München,Borussia Mönchengladbach,,,0
+2027-05-08,2026,FC Schalke 04,Eintracht Frankfurt,,,0
+2027-05-08,2026,RB Leipzig,SC Paderborn 07,,,0
+2027-05-08,2026,SC Freiburg,1. FC Köln,,,0
+2027-05-08,2026,SV 07 Elversberg,TSG Hoffenheim,,,0
+2027-05-15,2026,Bayer 04 Leverkusen,FC Bayern München,,,0
+2027-05-15,2026,Borussia Dortmund,1. FC Köln,,,0
+2027-05-15,2026,Borussia Mönchengladbach,FC Augsburg,,,0
+2027-05-15,2026,Eintracht Frankfurt,SV 07 Elversberg,,,0
+2027-05-15,2026,Hamburger SV,SC Freiburg,,,0
+2027-05-15,2026,SC Paderborn 07,1. FC Union Berlin,,,0
+2027-05-15,2026,SV Werder Bremen,FC Schalke 04,,,0
+2027-05-15,2026,TSG Hoffenheim,1. FSV Mainz 05,,,0
+2027-05-15,2026,VfB Stuttgart,RB Leipzig,,,0
+2027-05-22,2026,1. FC Köln,SC Paderborn 07,,,0
+2027-05-22,2026,1. FC Union Berlin,Borussia Mönchengladbach,,,0
+2027-05-22,2026,1. FSV Mainz 05,VfB Stuttgart,,,0
+2027-05-22,2026,FC Augsburg,Hamburger SV,,,0
+2027-05-22,2026,FC Bayern München,Eintracht Frankfurt,,,0
+2027-05-22,2026,FC Schalke 04,Bayer 04 Leverkusen,,,0
+2027-05-22,2026,RB Leipzig,TSG Hoffenheim,,,0
+2027-05-22,2026,SC Freiburg,Borussia Dortmund,,,0
+2027-05-22,2026,SV 07 Elversberg,SV Werder Bremen,,,0

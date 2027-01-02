@@ -1,0 +1,271 @@
+date,season,home,away,home_score,away_score
+2023-08-19,2023-24,Amberley Vale,Juniper Hill,2,1
+2023-08-19,2023-24,Inkpen Road,Foxholt,3,0
+2023-08-19,2023-24,Coldwater,Dray Bridge,2,0
+2023-08-19,2023-24,Greywick,Elmsworth,0,0
+2023-08-19,2023-24,Birchmoor,Harbourne End,1,2
+2023-08-26,2023-24,Juniper Hill,Inkpen Road,1,2
+2023-08-26,2023-24,Amberley Vale,Dray Bridge,3,0
+2023-08-26,2023-24,Greywick,Foxholt,4,1
+2023-08-26,2023-24,Coldwater,Harbourne End,1,5
+2023-08-26,2023-24,Birchmoor,Elmsworth,4,0
+2023-09-02,2023-24,Dray Bridge,Juniper Hill,0,1
+2023-09-02,2023-24,Greywick,Inkpen Road,2,0
+2023-09-02,2023-24,Amberley Vale,Harbourne End,2,1
+2023-09-02,2023-24,Birchmoor,Foxholt,2,0
+2023-09-02,2023-24,Coldwater,Elmsworth,7,0
+2023-09-09,2023-24,Juniper Hill,Greywick,3,1
+2023-09-09,2023-24,Dray Bridge,Harbourne End,0,1
+2023-09-09,2023-24,Birchmoor,Inkpen Road,2,1
+2023-09-09,2023-24,Amberley Vale,Elmsworth,4,0
+2023-09-09,2023-24,Coldwater,Foxholt,1,0
+2023-09-16,2023-24,Harbourne End,Juniper Hill,1,1
+2023-09-16,2023-24,Birchmoor,Greywick,1,1
+2023-09-16,2023-24,Dray Bridge,Elmsworth,0,1
+2023-09-16,2023-24,Coldwater,Inkpen Road,3,0
+2023-09-16,2023-24,Amberley Vale,Foxholt,5,1
+2023-09-23,2023-24,Juniper Hill,Birchmoor,2,0
+2023-09-23,2023-24,Harbourne End,Elmsworth,2,1
+2023-09-23,2023-24,Coldwater,Greywick,2,0
+2023-09-23,2023-24,Dray Bridge,Foxholt,0,0
+2023-09-23,2023-24,Amberley Vale,Inkpen Road,3,0
+2023-09-30,2023-24,Elmsworth,Juniper Hill,0,3
+2023-09-30,2023-24,Coldwater,Birchmoor,4,1
+2023-09-30,2023-24,Harbourne End,Foxholt,1,1
+2023-09-30,2023-24,Amberley Vale,Greywick,4,1
+2023-09-30,2023-24,Dray Bridge,Inkpen Road,0,2
+2023-10-07,2023-24,Juniper Hill,Coldwater,0,1
+2023-10-07,2023-24,Elmsworth,Foxholt,3,3
+2023-10-07,2023-24,Amberley Vale,Birchmoor,2,1
+2023-10-07,2023-24,Harbourne End,Inkpen Road,1,3
+2023-10-07,2023-24,Dray Bridge,Greywick,4,3
+2023-10-14,2023-24,Foxholt,Juniper Hill,0,2
+2023-10-14,2023-24,Amberley Vale,Coldwater,4,0
+2023-10-14,2023-24,Elmsworth,Inkpen Road,0,1
+2023-10-14,2023-24,Dray Bridge,Birchmoor,3,0
+2023-10-14,2023-24,Harbourne End,Greywick,2,3
+2023-10-21,2023-24,Juniper Hill,Amberley Vale,1,4
+2023-10-21,2023-24,Foxholt,Inkpen Road,0,2
+2023-10-21,2023-24,Dray Bridge,Coldwater,0,0
+2023-10-21,2023-24,Elmsworth,Greywick,3,1
+2023-10-21,2023-24,Harbourne End,Birchmoor,0,1
+2023-10-28,2023-24,Inkpen Road,Juniper Hill,1,1
+2023-10-28,2023-24,Dray Bridge,Amberley Vale,0,1
+2023-10-28,2023-24,Foxholt,Greywick,1,2
+2023-10-28,2023-24,Harbourne End,Coldwater,1,2
+2023-10-28,2023-24,Elmsworth,Birchmoor,1,2
+2023-11-04,2023-24,Juniper Hill,Dray Bridge,1,1
+2023-11-04,2023-24,Inkpen Road,Greywick,2,2
+2023-11-04,2023-24,Harbourne End,Amberley Vale,2,1
+2023-11-04,2023-24,Foxholt,Birchmoor,0,4
+2023-11-04,2023-24,Elmsworth,Coldwater,0,4
+2023-11-11,2023-24,Greywick,Juniper Hill,2,2
+2023-11-11,2023-24,Harbourne End,Dray Bridge,0,1
+2023-11-11,2023-24,Inkpen Road,Birchmoor,1,2
+2023-11-11,2023-24,Elmsworth,Amberley Vale,1,3
+2023-11-11,2023-24,Foxholt,Coldwater,1,3
+2023-11-18,2023-24,Juniper Hill,Harbourne End,3,0
+2023-11-18,2023-24,Greywick,Birchmoor,2,0
+2023-11-18,2023-24,Elmsworth,Dray Bridge,3,2
+2023-11-18,2023-24,Inkpen Road,Coldwater,3,1
+2023-11-18,2023-24,Foxholt,Amberley Vale,1,4
+2023-11-25,2023-24,Birchmoor,Juniper Hill,0,1
+2023-11-25,2023-24,Elmsworth,Harbourne End,2,1
+2023-11-25,2023-24,Greywick,Coldwater,2,1
+2023-11-25,2023-24,Foxholt,Dray Bridge,0,4
+2023-11-25,2023-24,Inkpen Road,Amberley Vale,1,2
+2023-12-02,2023-24,Juniper Hill,Elmsworth,4,0
+2023-12-02,2023-24,Birchmoor,Coldwater,0,1
+2023-12-02,2023-24,Foxholt,Harbourne End,2,2
+2023-12-02,2023-24,Greywick,Amberley Vale,2,3
+2023-12-02,2023-24,Inkpen Road,Dray Bridge,7,0
+2023-12-09,2023-24,Coldwater,Juniper Hill,1,3
+2023-12-09,2023-24,Foxholt,Elmsworth,3,1
+2023-12-09,2023-24,Birchmoor,Amberley Vale,0,0
+2023-12-09,2023-24,Inkpen Road,Harbourne End,1,0
+2023-12-09,2023-24,Greywick,Dray Bridge,1,4
+2023-12-16,2023-24,Juniper Hill,Foxholt,2,1
+2023-12-16,2023-24,Coldwater,Amberley Vale,1,0
+2023-12-16,2023-24,Inkpen Road,Elmsworth,2,5
+2023-12-16,2023-24,Birchmoor,Dray Bridge,3,2
+2023-12-16,2023-24,Greywick,Harbourne End,0,1
+2024-08-19,2024-25,Foxholt,Amberley Vale,1,2
+2024-08-19,2024-25,Greywick,Elmsworth,0,1
+2024-08-19,2024-25,Harbourne End,Coldwater,1,0
+2024-08-19,2024-25,Dray Bridge,Juniper Hill,0,4
+2024-08-19,2024-25,Inkpen Road,Birchmoor,4,0
+2024-08-26,2024-25,Amberley Vale,Greywick,2,0
+2024-08-26,2024-25,Foxholt,Coldwater,1,3
+2024-08-26,2024-25,Dray Bridge,Elmsworth,4,1
+2024-08-26,2024-25,Harbourne End,Birchmoor,2,0
+2024-08-26,2024-25,Inkpen Road,Juniper Hill,2,2
+2024-09-02,2024-25,Coldwater,Amberley Vale,3,0
+2024-09-02,2024-25,Dray Bridge,Greywick,1,1
+2024-09-02,2024-25,Foxholt,Birchmoor,5,0
+2024-09-02,2024-25,Inkpen Road,Elmsworth,1,0
+2024-09-02,2024-25,Harbourne End,Juniper Hill,0,5
+2024-09-09,2024-25,Amberley Vale,Dray Bridge,5,0
+2024-09-09,2024-25,Coldwater,Birchmoor,4,1
+2024-09-09,2024-25,Inkpen Road,Greywick,5,1
+2024-09-09,2024-25,Foxholt,Juniper Hill,0,1
+2024-09-09,2024-25,Harbourne End,Elmsworth,5,1
+2024-09-16,2024-25,Birchmoor,Amberley Vale,1,0
+2024-09-16,2024-25,Inkpen Road,Dray Bridge,2,1
+2024-09-16,2024-25,Coldwater,Juniper Hill,2,0
+2024-09-16,2024-25,Harbourne End,Greywick,2,1
+2024-09-16,2024-25,Foxholt,Elmsworth,0,3
+2024-09-23,2024-25,Amberley Vale,Inkpen Road,3,2
+2024-09-23,2024-25,Birchmoor,Juniper Hill,1,1
+2024-09-23,2024-25,Harbourne End,Dray Bridge,2,3
+2024-09-23,2024-25,Coldwater,Elmsworth,1,1
+2024-09-23,2024-25,Foxholt,Greywick,2,1
+2024-09-30,2024-25,Juniper Hill,Amberley Vale,2,0
+2024-09-30,2024-25,Harbourne End,Inkpen Road,3,1
+2024-09-30,2024-25,Birchmoor,Elmsworth,2,1
+2024-09-30,2024-25,Foxholt,Dray Bridge,0,1
+2024-09-30,2024-25,Coldwater,Greywick,2,0
+2024-10-07,2024-25,Amberley Vale,Harbourne End,3,0
+2024-10-07,2024-25,Juniper Hill,Elmsworth,2,1
+2024-10-07,2024-25,Foxholt,Inkpen Road,0,0
+2024-10-07,2024-25,Birchmoor,Greywick,1,0
+2024-10-07,2024-25,Coldwater,Dray Bridge,1,0
+2024-10-14,2024-25,Elmsworth,Amberley Vale,0,2
+2024-10-14,2024-25,Foxholt,Harbourne End,1,2
+2024-10-14,2024-25,Juniper Hill,Greywick,3,0
+2024-10-14,2024-25,Coldwater,Inkpen Road,4,1
+2024-10-14,2024-25,Birchmoor,Dray Bridge,2,3
+2024-10-21,2024-25,Amberley Vale,Foxholt,0,1
+2024-10-21,2024-25,Elmsworth,Greywick,1,1
+2024-10-21,2024-25,Coldwater,Harbourne End,3,1
+2024-10-21,2024-25,Juniper Hill,Dray Bridge,1,0
+2024-10-21,2024-25,Birchmoor,Inkpen Road,2,0
+2024-10-28,2024-25,Greywick,Amberley Vale,1,4
+2024-10-28,2024-25,Coldwater,Foxholt,4,2
+2024-10-28,2024-25,Elmsworth,Dray Bridge,1,1
+2024-10-28,2024-25,Birchmoor,Harbourne End,0,1
+2024-10-28,2024-25,Juniper Hill,Inkpen Road,3,1
+2024-11-04,2024-25,Amberley Vale,Coldwater,1,1
+2024-11-04,2024-25,Greywick,Dray Bridge,0,1
+2024-11-04,2024-25,Birchmoor,Foxholt,0,1
+2024-11-04,2024-25,Elmsworth,Inkpen Road,1,2
+2024-11-04,2024-25,Juniper Hill,Harbourne End,2,2
+2024-11-11,2024-25,Dray Bridge,Amberley Vale,1,2
+2024-11-11,2024-25,Birchmoor,Coldwater,0,2
+2024-11-11,2024-25,Greywick,Inkpen Road,0,0
+2024-11-11,2024-25,Juniper Hill,Foxholt,3,0
+2024-11-11,2024-25,Elmsworth,Harbourne End,4,0
+2024-11-18,2024-25,Amberley Vale,Birchmoor,5,1
+2024-11-18,2024-25,Dray Bridge,Inkpen Road,1,1
+2024-11-18,2024-25,Juniper Hill,Coldwater,0,0
+2024-11-18,2024-25,Greywick,Harbourne End,0,1
+2024-11-18,2024-25,Elmsworth,Foxholt,2,1
+2024-11-25,2024-25,Inkpen Road,Amberley Vale,1,2
+2024-11-25,2024-25,Juniper Hill,Birchmoor,5,1
+2024-11-25,2024-25,Dray Bridge,Harbourne End,2,0
+2024-11-25,2024-25,Elmsworth,Coldwater,1,3
+2024-11-25,2024-25,Greywick,Foxholt,0,1
+2024-12-02,2024-25,Amberley Vale,Juniper Hill,3,0
+2024-12-02,2024-25,Inkpen Road,Harbourne End,3,1
+2024-12-02,2024-25,Elmsworth,Birchmoor,1,4
+2024-12-02,2024-25,Dray Bridge,Foxholt,2,1
+2024-12-02,2024-25,Greywick,Coldwater,0,1
+2024-12-09,2024-25,Harbourne End,Amberley Vale,0,0
+2024-12-09,2024-25,Elmsworth,Juniper Hill,0,1
+2024-12-09,2024-25,Inkpen Road,Foxholt,5,1
+2024-12-09,2024-25,Greywick,Birchmoor,3,0
+2024-12-09,2024-25,Dray Bridge,Coldwater,1,1
+2024-12-16,2024-25,Amberley Vale,Elmsworth,3,0
+2024-12-16,2024-25,Harbourne End,Foxholt,5,3
+2024-12-16,2024-25,Greywick,Juniper Hill,1,1
+2024-12-16,2024-25,Inkpen Road,Coldwater,2,1
+2024-12-16,2024-25,Dray Bridge,Birchmoor,2,0
+2025-08-19,2025-26,Harbourne End,Birchmoor,2,2
+2025-08-19,2025-26,Amberley Vale,Juniper Hill,2,3
+2025-08-19,2025-26,Elmsworth,Dray Bridge,2,2
+2025-08-19,2025-26,Foxholt,Coldwater,1,1
+2025-08-19,2025-26,Greywick,Inkpen Road,0,1
+2025-08-26,2025-26,Birchmoor,Amberley Vale,1,1
+2025-08-26,2025-26,Harbourne End,Dray Bridge,0,0
+2025-08-26,2025-26,Foxholt,Juniper Hill,0,2
+2025-08-26,2025-26,Elmsworth,Inkpen Road,1,4
+2025-08-26,2025-26,Greywick,Coldwater,0,4
+2025-09-02,2025-26,Dray Bridge,Birchmoor,0,1
+2025-09-02,2025-26,Foxholt,Amberley Vale,1,3
+2025-09-02,2025-26,Harbourne End,Inkpen Road,1,1
+2025-09-02,2025-26,Greywick,Juniper Hill,1,3
+2025-09-02,2025-26,Elmsworth,Coldwater,3,2
+2025-09-09,2025-26,Birchmoor,Foxholt,1,1
+2025-09-09,2025-26,Dray Bridge,Inkpen Road,0,0
+2025-09-09,2025-26,Greywick,Amberley Vale,0,1
+2025-09-09,2025-26,Harbourne End,Coldwater,2,2
+2025-09-09,2025-26,Elmsworth,Juniper Hill,2,3
+2025-09-16,2025-26,Inkpen Road,Birchmoor,1,2
+2025-09-16,2025-26,Greywick,Foxholt,2,0
+2025-09-16,2025-26,Dray Bridge,Coldwater,2,1
+2025-09-16,2025-26,Elmsworth,Amberley Vale,1,3
+2025-09-16,2025-26,Harbourne End,Juniper Hill,0,3
+2025-09-23,2025-26,Birchmoor,Greywick,0,1
+2025-09-23,2025-26,Inkpen Road,Coldwater,1,1
+2025-09-23,2025-26,Elmsworth,Foxholt,2,1
+2025-09-23,2025-26,Dray Bridge,Juniper Hill,0,2
+2025-09-23,2025-26,Harbourne End,Amberley Vale,0,1
+2025-09-30,2025-26,Coldwater,Birchmoor,2,1
+2025-09-30,2025-26,Elmsworth,Greywick,1,0
+2025-09-30,2025-26,Inkpen Road,Juniper Hill,2,0
+2025-09-30,2025-26,Harbourne End,Foxholt,0,1
+2025-09-30,2025-26,Dray Bridge,Amberley Vale,1,4
+2025-10-07,2025-26,Birchmoor,Elmsworth,5,0
+2025-10-07,2025-26,Coldwater,Juniper Hill,0,0
+2025-10-07,2025-26,Harbourne End,Greywick,2,1
+2025-10-07,2025-26,Inkpen Road,Amberley Vale,2,2
+2025-10-07,2025-26,Dray Bridge,Foxholt,2,2
+2025-10-14,2025-26,Juniper Hill,Birchmoor,2,0
+2025-10-14,2025-26,Harbourne End,Elmsworth,4,1
+2025-10-14,2025-26,Coldwater,Amberley Vale,0,2
+2025-10-14,2025-26,Dray Bridge,Greywick,0,1
+2025-10-14,2025-26,Inkpen Road,Foxholt,4,2
+2025-10-21,2025-26,Birchmoor,Harbourne End,0,3
+2025-10-21,2025-26,Juniper Hill,Amberley Vale,0,0
+2025-10-21,2025-26,Dray Bridge,Elmsworth,2,0
+2025-10-21,2025-26,Coldwater,Foxholt,3,1
+2025-10-21,2025-26,Inkpen Road,Greywick,1,1
+2025-10-28,2025-26,Amberley Vale,Birchmoor,,
+2025-10-28,2025-26,Dray Bridge,Harbourne End,,
+2025-10-28,2025-26,Juniper Hill,Foxholt,,
+2025-10-28,2025-26,Inkpen Road,Elmsworth,,
+2025-10-28,2025-26,Coldwater,Greywick,,
+2025-11-04,2025-26,Birchmoor,Dray Bridge,,
+2025-11-04,2025-26,Amberley Vale,Foxholt,,
+2025-11-04,2025-26,Inkpen Road,Harbourne End,,
+2025-11-04,2025-26,Juniper Hill,Greywick,,
+2025-11-04,2025-26,Coldwater,Elmsworth,,
+2025-11-11,2025-26,Foxholt,Birchmoor,,
+2025-11-11,2025-26,Inkpen Road,Dray Bridge,,
+2025-11-11,2025-26,Amberley Vale,Greywick,,
+2025-11-11,2025-26,Coldwater,Harbourne End,,
+2025-11-11,2025-26,Juniper Hill,Elmsworth,,
+2025-11-18,2025-26,Birchmoor,Inkpen Road,,
+2025-11-18,2025-26,Foxholt,Greywick,,
+2025-11-18,2025-26,Coldwater,Dray Bridge,,
+2025-11-18,2025-26,Amberley Vale,Elmsworth,,
+2025-11-18,2025-26,Juniper Hill,Harbourne End,,
+2025-11-25,2025-26,Greywick,Birchmoor,,
+2025-11-25,2025-26,Coldwater,Inkpen Road,,
+2025-11-25,2025-26,Foxholt,Elmsworth,,
+2025-11-25,2025-26,Juniper Hill,Dray Bridge,,
+2025-11-25,2025-26,Amberley Vale,Harbourne End,,
+2025-12-02,2025-26,Birchmoor,Coldwater,,
+2025-12-02,2025-26,Greywick,Elmsworth,,
+2025-12-02,2025-26,Juniper Hill,Inkpen Road,,
+2025-12-02,2025-26,Foxholt,Harbourne End,,
+2025-12-02,2025-26,Amberley Vale,Dray Bridge,,
+2025-12-09,2025-26,Elmsworth,Birchmoor,,
+2025-12-09,2025-26,Juniper Hill,Coldwater,,
+2025-12-09,2025-26,Greywick,Harbourne End,,
+2025-12-09,2025-26,Amberley Vale,Inkpen Road,,
+2025-12-09,2025-26,Foxholt,Dray Bridge,,
+2025-12-16,2025-26,Birchmoor,Juniper Hill,,
+2025-12-16,2025-26,Elmsworth,Harbourne End,,
+2025-12-16,2025-26,Amberley Vale,Coldwater,,
+2025-12-16,2025-26,Greywick,Dray Bridge,,
+2025-12-16,2025-26,Foxholt,Inkpen Road,,

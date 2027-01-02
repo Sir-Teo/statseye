@@ -1,0 +1,2143 @@
+date,season,home,away,home_score,away_score,neutral
+2020-09-18,2020,Hamburger SV,Fortuna Düsseldorf,2,1,0
+2020-09-18,2020,Jahn Regensburg,1. FC Nürnberg,1,1,0
+2020-09-19,2020,Hannover 96,Karlsruher SC,2,0,0
+2020-09-19,2020,SV Sandhausen,SV Darmstadt 98,3,2,0
+2020-09-19,2020,Würzburger Kickers,Erzgebirge Aue,0,3,0
+2020-09-20,2020,1. FC Heidenheim 1846,Eintracht Braunschweig,2,0,0
+2020-09-20,2020,Holstein Kiel,SC Paderborn 07,1,0,0
+2020-09-20,2020,SpVgg Greuther Fürth,VfL Osnabrück,1,1,0
+2020-09-21,2020,VfL Bochum,FC St. Pauli,2,2,0
+2020-09-25,2020,Erzgebirge Aue,SpVgg Greuther Fürth,1,1,0
+2020-09-25,2020,VfL Osnabrück,Hannover 96,2,1,0
+2020-09-26,2020,Eintracht Braunschweig,Holstein Kiel,0,0,0
+2020-09-26,2020,Fortuna Düsseldorf,Würzburger Kickers,1,0,0
+2020-09-26,2020,SV Darmstadt 98,Jahn Regensburg,0,0,0
+2020-09-27,2020,1. FC Nürnberg,SV Sandhausen,1,0,0
+2020-09-27,2020,FC St. Pauli,1. FC Heidenheim 1846,4,2,0
+2020-09-27,2020,Karlsruher SC,VfL Bochum,0,1,0
+2020-09-28,2020,SC Paderborn 07,Hamburger SV,3,4,0
+2020-10-02,2020,SV Sandhausen,FC St. Pauli,1,0,0
+2020-10-02,2020,VfL Bochum,VfL Osnabrück,0,0,0
+2020-10-03,2020,1. FC Heidenheim 1846,SC Paderborn 07,0,0,0
+2020-10-03,2020,Hannover 96,Eintracht Braunschweig,4,1,0
+2020-10-03,2020,Jahn Regensburg,Karlsruher SC,1,0,0
+2020-10-04,2020,Hamburger SV,Erzgebirge Aue,3,0,0
+2020-10-04,2020,Holstein Kiel,Fortuna Düsseldorf,2,1,0
+2020-10-04,2020,Würzburger Kickers,SpVgg Greuther Fürth,2,2,0
+2020-10-05,2020,1. FC Nürnberg,SV Darmstadt 98,2,3,0
+2020-10-17,2020,Eintracht Braunschweig,VfL Bochum,2,1,0
+2020-10-17,2020,Karlsruher SC,SV Sandhausen,3,0,0
+2020-10-17,2020,SpVgg Greuther Fürth,Hamburger SV,0,1,0
+2020-10-18,2020,Erzgebirge Aue,1. FC Heidenheim 1846,2,1,0
+2020-10-18,2020,Fortuna Düsseldorf,Jahn Regensburg,2,2,0
+2020-10-18,2020,SC Paderborn 07,Hannover 96,1,0,0
+2020-10-18,2020,VfL Osnabrück,SV Darmstadt 98,1,1,0
+2020-10-18,2020,Würzburger Kickers,Holstein Kiel,0,2,0
+2020-10-19,2020,FC St. Pauli,1. FC Nürnberg,2,2,0
+2020-10-23,2020,1. FC Nürnberg,Karlsruher SC,1,1,0
+2020-10-23,2020,Jahn Regensburg,Eintracht Braunschweig,3,0,0
+2020-10-24,2020,Hamburger SV,Würzburger Kickers,3,1,0
+2020-10-24,2020,Hannover 96,Fortuna Düsseldorf,3,0,0
+2020-10-24,2020,Holstein Kiel,SpVgg Greuther Fürth,1,3,0
+2020-10-24,2020,SV Darmstadt 98,FC St. Pauli,2,2,0
+2020-10-25,2020,1. FC Heidenheim 1846,VfL Osnabrück,1,1,0
+2020-10-25,2020,SV Sandhausen,SC Paderborn 07,1,1,0
+2020-10-25,2020,VfL Bochum,Erzgebirge Aue,2,0,0
+2020-10-30,2020,Fortuna Düsseldorf,1. FC Heidenheim 1846,1,0,0
+2020-10-30,2020,Hamburger SV,FC St. Pauli,2,2,0
+2020-10-31,2020,Eintracht Braunschweig,1. FC Nürnberg,3,2,0
+2020-10-31,2020,Erzgebirge Aue,Holstein Kiel,1,1,0
+2020-10-31,2020,SC Paderborn 07,Jahn Regensburg,3,1,0
+2020-10-31,2020,VfL Osnabrück,SV Sandhausen,2,1,0
+2020-11-01,2020,Karlsruher SC,SV Darmstadt 98,3,4,0
+2020-11-01,2020,SpVgg Greuther Fürth,Hannover 96,4,1,0
+2020-11-01,2020,Würzburger Kickers,VfL Bochum,2,3,0
+2020-11-06,2020,1. FC Heidenheim 1846,Würzburger Kickers,4,1,0
+2020-11-06,2020,SV Sandhausen,Eintracht Braunschweig,2,2,0
+2020-11-07,2020,1. FC Nürnberg,Fortuna Düsseldorf,1,1,0
+2020-11-07,2020,Hannover 96,Erzgebirge Aue,0,0,0
+2020-11-07,2020,VfL Bochum,SpVgg Greuther Fürth,0,2,0
+2020-11-08,2020,FC St. Pauli,Karlsruher SC,0,3,0
+2020-11-08,2020,Jahn Regensburg,VfL Osnabrück,2,4,0
+2020-11-08,2020,SV Darmstadt 98,SC Paderborn 07,0,4,0
+2020-11-09,2020,Holstein Kiel,Hamburger SV,1,1,0
+2020-11-21,2020,Eintracht Braunschweig,Karlsruher SC,1,3,0
+2020-11-21,2020,Fortuna Düsseldorf,SV Sandhausen,1,0,0
+2020-11-21,2020,Holstein Kiel,1. FC Heidenheim 1846,2,2,0
+2020-11-21,2020,SC Paderborn 07,FC St. Pauli,2,0,0
+2020-11-22,2020,Erzgebirge Aue,SV Darmstadt 98,3,0,0
+2020-11-22,2020,Hamburger SV,VfL Bochum,1,3,0
+2020-11-22,2020,SpVgg Greuther Fürth,Jahn Regensburg,3,1,0
+2020-11-22,2020,Würzburger Kickers,Hannover 96,2,1,0
+2020-11-23,2020,VfL Osnabrück,1. FC Nürnberg,1,4,0
+2020-11-27,2020,FC St. Pauli,VfL Osnabrück,0,1,0
+2020-11-27,2020,SV Darmstadt 98,Eintracht Braunschweig,4,0,0
+2020-11-28,2020,Jahn Regensburg,Würzburger Kickers,2,1,0
+2020-11-28,2020,Karlsruher SC,SC Paderborn 07,1,0,0
+2020-11-28,2020,SV Sandhausen,Erzgebirge Aue,1,4,0
+2020-11-29,2020,1. FC Heidenheim 1846,Hamburger SV,3,2,0
+2020-11-29,2020,1. FC Nürnberg,SpVgg Greuther Fürth,2,3,0
+2020-11-29,2020,Hannover 96,Holstein Kiel,0,3,0
+2020-11-30,2020,VfL Bochum,Fortuna Düsseldorf,5,0,0
+2020-12-04,2020,Fortuna Düsseldorf,SV Darmstadt 98,3,2,0
+2020-12-04,2020,Holstein Kiel,VfL Bochum,3,1,0
+2020-12-05,2020,Eintracht Braunschweig,FC St. Pauli,2,1,0
+2020-12-05,2020,Hamburger SV,Hannover 96,0,1,0
+2020-12-05,2020,SpVgg Greuther Fürth,1. FC Heidenheim 1846,0,1,0
+2020-12-05,2020,VfL Osnabrück,Karlsruher SC,1,2,0
+2020-12-06,2020,Erzgebirge Aue,Jahn Regensburg,0,2,0
+2020-12-06,2020,SC Paderborn 07,1. FC Nürnberg,0,2,0
+2020-12-06,2020,Würzburger Kickers,SV Sandhausen,2,3,0
+2020-12-11,2020,SV Sandhausen,SpVgg Greuther Fürth,0,3,0
+2020-12-11,2020,VfL Bochum,SC Paderborn 07,3,0,0
+2020-12-12,2020,1. FC Heidenheim 1846,Hannover 96,1,0,0
+2020-12-12,2020,Jahn Regensburg,Holstein Kiel,2,3,0
+2020-12-12,2020,SV Darmstadt 98,Hamburger SV,1,2,0
+2020-12-13,2020,1. FC Nürnberg,Würzburger Kickers,2,1,0
+2020-12-13,2020,Eintracht Braunschweig,VfL Osnabrück,0,2,0
+2020-12-13,2020,FC St. Pauli,Erzgebirge Aue,2,2,0
+2020-12-13,2020,Karlsruher SC,Fortuna Düsseldorf,1,2,0
+2020-12-15,2020,1. FC Heidenheim 1846,Jahn Regensburg,0,0,0
+2020-12-15,2020,Hamburger SV,SV Sandhausen,4,0,0
+2020-12-15,2020,Hannover 96,VfL Bochum,2,0,0
+2020-12-15,2020,SpVgg Greuther Fürth,SV Darmstadt 98,0,4,0
+2020-12-16,2020,Fortuna Düsseldorf,VfL Osnabrück,3,0,0
+2020-12-16,2020,Holstein Kiel,1. FC Nürnberg,1,0,0
+2020-12-16,2020,SC Paderborn 07,Eintracht Braunschweig,2,2,0
+2020-12-17,2020,Erzgebirge Aue,Karlsruher SC,4,1,0
+2020-12-18,2020,Jahn Regensburg,Hannover 96,0,0,0
+2020-12-18,2020,VfL Bochum,1. FC Heidenheim 1846,3,0,0
+2020-12-19,2020,Eintracht Braunschweig,SpVgg Greuther Fürth,0,3,0
+2020-12-19,2020,SV Darmstadt 98,Würzburger Kickers,2,0,0
+2020-12-19,2020,VfL Osnabrück,SC Paderborn 07,0,1,0
+2020-12-20,2020,1. FC Nürnberg,Erzgebirge Aue,1,0,0
+2020-12-20,2020,FC St. Pauli,Fortuna Düsseldorf,0,3,0
+2020-12-20,2020,SV Sandhausen,Holstein Kiel,0,2,0
+2020-12-21,2020,Karlsruher SC,Hamburger SV,1,2,0
+2021-01-02,2020,1. FC Heidenheim 1846,1. FC Nürnberg,2,0,0
+2021-01-02,2020,VfL Bochum,SV Darmstadt 98,2,1,0
+2021-01-02,2020,Würzburger Kickers,Karlsruher SC,2,4,0
+2021-01-03,2020,Erzgebirge Aue,Eintracht Braunschweig,3,1,0
+2021-01-03,2020,Hamburger SV,Jahn Regensburg,3,1,0
+2021-01-03,2020,Hannover 96,SV Sandhausen,4,0,0
+2021-01-03,2020,Holstein Kiel,VfL Osnabrück,1,2,0
+2021-01-03,2020,SpVgg Greuther Fürth,FC St. Pauli,2,1,0
+2021-01-04,2020,Fortuna Düsseldorf,SC Paderborn 07,2,1,0
+2021-01-06,2020,Würzburger Kickers,FC St. Pauli,1,1,0
+2021-01-08,2020,Karlsruher SC,SpVgg Greuther Fürth,3,2,0
+2021-01-08,2020,SV Sandhausen,1. FC Heidenheim 1846,4,0,0
+2021-01-09,2020,1. FC Nürnberg,Hamburger SV,1,1,0
+2021-01-09,2020,FC St. Pauli,Holstein Kiel,1,1,0
+2021-01-09,2020,VfL Osnabrück,Würzburger Kickers,2,3,0
+2021-01-10,2020,Jahn Regensburg,VfL Bochum,0,2,0
+2021-01-10,2020,SC Paderborn 07,Erzgebirge Aue,2,1,0
+2021-01-10,2020,SV Darmstadt 98,Hannover 96,1,2,0
+2021-01-11,2020,Eintracht Braunschweig,Fortuna Düsseldorf,0,0,0
+2021-01-15,2020,SpVgg Greuther Fürth,SC Paderborn 07,1,1,0
+2021-01-15,2020,Würzburger Kickers,Eintracht Braunschweig,0,0,0
+2021-01-16,2020,Erzgebirge Aue,Fortuna Düsseldorf,0,3,0
+2021-01-16,2020,Hannover 96,FC St. Pauli,2,3,0
+2021-01-16,2020,VfL Bochum,1. FC Nürnberg,3,1,0
+2021-01-17,2020,1. FC Heidenheim 1846,SV Darmstadt 98,3,0,0
+2021-01-17,2020,Holstein Kiel,Karlsruher SC,2,3,0
+2021-01-17,2020,Jahn Regensburg,SV Sandhausen,3,1,0
+2021-01-18,2020,Hamburger SV,VfL Osnabrück,5,0,0
+2021-01-22,2020,Fortuna Düsseldorf,SpVgg Greuther Fürth,3,3,0
+2021-01-22,2020,VfL Osnabrück,Erzgebirge Aue,0,1,0
+2021-01-23,2020,Eintracht Braunschweig,Hamburger SV,2,4,0
+2021-01-23,2020,Karlsruher SC,1. FC Heidenheim 1846,1,1,0
+2021-01-23,2020,SC Paderborn 07,Würzburger Kickers,1,0,0
+2021-01-24,2020,1. FC Nürnberg,Hannover 96,2,5,0
+2021-01-24,2020,FC St. Pauli,Jahn Regensburg,2,0,0
+2021-01-24,2020,SV Darmstadt 98,Holstein Kiel,0,2,0
+2021-01-24,2020,SV Sandhausen,VfL Bochum,1,1,0
+2021-01-26,2020,Eintracht Braunschweig,1. FC Heidenheim 1846,1,0,0
+2021-01-26,2020,Erzgebirge Aue,Würzburger Kickers,2,1,0
+2021-01-26,2020,Fortuna Düsseldorf,Hamburger SV,0,0,0
+2021-01-26,2020,VfL Osnabrück,SpVgg Greuther Fürth,0,1,0
+2021-01-27,2020,1. FC Nürnberg,Jahn Regensburg,0,1,0
+2021-01-27,2020,Karlsruher SC,Hannover 96,1,0,0
+2021-01-27,2020,SC Paderborn 07,Holstein Kiel,1,1,0
+2021-01-27,2020,SV Darmstadt 98,SV Sandhausen,2,1,0
+2021-01-28,2020,FC St. Pauli,VfL Bochum,2,3,0
+2021-01-29,2020,SpVgg Greuther Fürth,Erzgebirge Aue,3,0,0
+2021-01-29,2020,Würzburger Kickers,Fortuna Düsseldorf,2,1,0
+2021-01-30,2020,Hamburger SV,SC Paderborn 07,3,1,0
+2021-01-30,2020,Holstein Kiel,Eintracht Braunschweig,3,1,0
+2021-01-30,2020,Jahn Regensburg,SV Darmstadt 98,1,1,0
+2021-01-31,2020,1. FC Heidenheim 1846,FC St. Pauli,3,4,0
+2021-01-31,2020,SV Sandhausen,1. FC Nürnberg,2,0,0
+2021-01-31,2020,VfL Bochum,Karlsruher SC,1,2,0
+2021-02-01,2020,Hannover 96,VfL Osnabrück,1,0,0
+2021-02-05,2020,Erzgebirge Aue,Hamburger SV,3,3,0
+2021-02-05,2020,FC St. Pauli,SV Sandhausen,2,1,0
+2021-02-06,2020,Eintracht Braunschweig,Hannover 96,1,2,0
+2021-02-06,2020,SV Darmstadt 98,1. FC Nürnberg,1,2,0
+2021-02-06,2020,VfL Osnabrück,VfL Bochum,1,2,0
+2021-02-07,2020,Karlsruher SC,Jahn Regensburg,0,0,0
+2021-02-07,2020,SpVgg Greuther Fürth,Würzburger Kickers,4,1,0
+2021-02-08,2020,Fortuna Düsseldorf,Holstein Kiel,0,2,0
+2021-02-12,2020,Hannover 96,SC Paderborn 07,0,0,0
+2021-02-12,2020,Holstein Kiel,Würzburger Kickers,1,0,0
+2021-02-13,2020,1. FC Heidenheim 1846,Erzgebirge Aue,2,0,0
+2021-02-13,2020,Hamburger SV,SpVgg Greuther Fürth,0,0,0
+2021-02-13,2020,Jahn Regensburg,Fortuna Düsseldorf,1,1,0
+2021-02-13,2020,SV Sandhausen,Karlsruher SC,2,3,0
+2021-02-14,2020,1. FC Nürnberg,FC St. Pauli,1,2,0
+2021-02-14,2020,SV Darmstadt 98,VfL Osnabrück,1,0,0
+2021-02-14,2020,VfL Bochum,Eintracht Braunschweig,2,0,0
+2021-02-19,2020,Eintracht Braunschweig,Jahn Regensburg,2,0,0
+2021-02-19,2020,Erzgebirge Aue,VfL Bochum,1,0,0
+2021-02-20,2020,FC St. Pauli,SV Darmstadt 98,3,2,0
+2021-02-20,2020,SC Paderborn 07,SV Sandhausen,2,1,0
+2021-02-20,2020,VfL Osnabrück,1. FC Heidenheim 1846,1,2,0
+2021-02-21,2020,Fortuna Düsseldorf,Hannover 96,3,2,0
+2021-02-21,2020,Karlsruher SC,1. FC Nürnberg,0,1,0
+2021-02-21,2020,Würzburger Kickers,Hamburger SV,3,2,0
+2021-02-22,2020,SpVgg Greuther Fürth,Holstein Kiel,2,1,0
+2021-02-23,2020,SC Paderborn 07,1. FC Heidenheim 1846,2,2,0
+2021-02-26,2020,Jahn Regensburg,SC Paderborn 07,1,0,0
+2021-02-26,2020,SV Darmstadt 98,Karlsruher SC,0,1,0
+2021-02-27,2020,Hannover 96,SpVgg Greuther Fürth,2,2,0
+2021-02-27,2020,Holstein Kiel,Erzgebirge Aue,1,0,0
+2021-02-27,2020,VfL Bochum,Würzburger Kickers,3,0,0
+2021-02-28,2020,1. FC Heidenheim 1846,Fortuna Düsseldorf,3,2,0
+2021-02-28,2020,1. FC Nürnberg,Eintracht Braunschweig,0,0,0
+2021-02-28,2020,SV Sandhausen,VfL Osnabrück,3,0,0
+2021-03-01,2020,FC St. Pauli,Hamburger SV,1,0,0
+2021-03-05,2020,SC Paderborn 07,SV Darmstadt 98,2,3,0
+2021-03-05,2020,Würzburger Kickers,1. FC Heidenheim 1846,1,2,0
+2021-03-06,2020,Erzgebirge Aue,Hannover 96,1,1,0
+2021-03-06,2020,Karlsruher SC,FC St. Pauli,0,0,0
+2021-03-06,2020,SpVgg Greuther Fürth,VfL Bochum,1,2,0
+2021-03-07,2020,Eintracht Braunschweig,SV Sandhausen,1,0,0
+2021-03-07,2020,Fortuna Düsseldorf,1. FC Nürnberg,3,1,0
+2021-03-08,2020,Hamburger SV,Holstein Kiel,1,1,0
+2021-03-12,2020,VfL Bochum,Hamburger SV,0,2,0
+2021-03-13,2020,SV Darmstadt 98,Erzgebirge Aue,4,1,0
+2021-03-13,2020,SV Sandhausen,Fortuna Düsseldorf,0,0,0
+2021-03-14,2020,1. FC Nürnberg,VfL Osnabrück,1,1,0
+2021-03-14,2020,Karlsruher SC,Eintracht Braunschweig,0,0,0
+2021-03-15,2020,FC St. Pauli,SC Paderborn 07,0,2,0
+2021-03-17,2020,Jahn Regensburg,SpVgg Greuther Fürth,1,2,0
+2021-03-19,2020,SC Paderborn 07,Karlsruher SC,2,2,0
+2021-03-20,2020,Eintracht Braunschweig,SV Darmstadt 98,1,1,0
+2021-03-20,2020,Erzgebirge Aue,SV Sandhausen,2,0,0
+2021-03-20,2020,Hamburger SV,1. FC Heidenheim 1846,2,0,0
+2021-03-21,2020,SpVgg Greuther Fürth,1. FC Nürnberg,2,2,0
+2021-03-21,2020,VfL Osnabrück,FC St. Pauli,1,2,0
+2021-03-21,2020,Würzburger Kickers,Jahn Regensburg,1,1,0
+2021-03-22,2020,Fortuna Düsseldorf,VfL Bochum,0,3,0
+2021-04-03,2020,1. FC Heidenheim 1846,SpVgg Greuther Fürth,0,1,0
+2021-04-03,2020,Karlsruher SC,VfL Osnabrück,0,1,0
+2021-04-03,2020,VfL Bochum,Holstein Kiel,2,1,0
+2021-04-04,2020,1. FC Nürnberg,SC Paderborn 07,2,1,0
+2021-04-04,2020,Hannover 96,Hamburger SV,3,3,0
+2021-04-04,2020,Jahn Regensburg,Erzgebirge Aue,1,1,0
+2021-04-04,2020,SV Darmstadt 98,Fortuna Düsseldorf,1,2,0
+2021-04-04,2020,SV Sandhausen,Würzburger Kickers,1,0,0
+2021-04-05,2020,FC St. Pauli,Eintracht Braunschweig,2,0,0
+2021-04-06,2020,1. FC Heidenheim 1846,Holstein Kiel,1,0,0
+2021-04-08,2020,Hannover 96,Würzburger Kickers,1,2,0
+2021-04-09,2020,Hamburger SV,SV Darmstadt 98,1,2,0
+2021-04-10,2020,Erzgebirge Aue,FC St. Pauli,1,3,0
+2021-04-10,2020,SC Paderborn 07,VfL Bochum,3,0,0
+2021-04-11,2020,Hannover 96,1. FC Heidenheim 1846,1,3,0
+2021-04-11,2020,VfL Osnabrück,Eintracht Braunschweig,0,4,0
+2021-04-11,2020,Würzburger Kickers,1. FC Nürnberg,1,1,0
+2021-04-14,2020,VfL Osnabrück,Jahn Regensburg,0,1,0
+2021-04-16,2020,Eintracht Braunschweig,SC Paderborn 07,0,0,0
+2021-04-16,2020,SV Darmstadt 98,SpVgg Greuther Fürth,2,2,0
+2021-04-17,2020,FC St. Pauli,Würzburger Kickers,4,0,0
+2021-04-18,2020,Jahn Regensburg,1. FC Heidenheim 1846,0,3,0
+2021-04-18,2020,VfL Bochum,Hannover 96,4,3,0
+2021-04-18,2020,VfL Osnabrück,Fortuna Düsseldorf,0,3,0
+2021-04-20,2020,Erzgebirge Aue,1. FC Nürnberg,0,1,0
+2021-04-20,2020,SpVgg Greuther Fürth,Eintracht Braunschweig,3,0,0
+2021-04-20,2020,Würzburger Kickers,SV Darmstadt 98,1,3,0
+2021-04-21,2020,1. FC Heidenheim 1846,VfL Bochum,0,2,0
+2021-04-21,2020,Fortuna Düsseldorf,FC St. Pauli,2,0,0
+2021-04-21,2020,Hannover 96,Jahn Regensburg,3,1,0
+2021-04-21,2020,SC Paderborn 07,VfL Osnabrück,2,2,0
+2021-04-22,2020,SV Sandhausen,Hamburger SV,2,1,0
+2021-04-23,2020,Eintracht Braunschweig,Erzgebirge Aue,0,2,0
+2021-04-23,2020,Karlsruher SC,Würzburger Kickers,2,2,0
+2021-04-24,2020,1. FC Nürnberg,1. FC Heidenheim 1846,3,1,0
+2021-04-24,2020,SC Paderborn 07,Fortuna Düsseldorf,2,1,0
+2021-04-24,2020,VfL Osnabrück,Holstein Kiel,1,3,0
+2021-04-25,2020,FC St. Pauli,SpVgg Greuther Fürth,2,1,0
+2021-04-25,2020,Jahn Regensburg,Hamburger SV,1,1,0
+2021-04-25,2020,SV Sandhausen,Hannover 96,4,2,0
+2021-04-26,2020,Karlsruher SC,Erzgebirge Aue,0,0,0
+2021-04-26,2020,SV Darmstadt 98,VfL Bochum,3,1,0
+2021-04-27,2020,1. FC Nürnberg,Holstein Kiel,1,1,0
+2021-04-28,2020,SpVgg Greuther Fürth,SV Sandhausen,3,2,0
+2021-04-29,2020,Hamburger SV,Karlsruher SC,1,1,0
+2021-05-03,2020,Fortuna Düsseldorf,Karlsruher SC,3,2,0
+2021-05-04,2020,Holstein Kiel,SV Sandhausen,2,0,0
+2021-05-07,2020,Hannover 96,SV Darmstadt 98,1,2,0
+2021-05-07,2020,Holstein Kiel,FC St. Pauli,4,0,0
+2021-05-08,2020,Fortuna Düsseldorf,Eintracht Braunschweig,2,2,0
+2021-05-08,2020,SpVgg Greuther Fürth,Karlsruher SC,2,2,0
+2021-05-08,2020,Würzburger Kickers,VfL Osnabrück,1,3,0
+2021-05-09,2020,1. FC Heidenheim 1846,SV Sandhausen,2,1,0
+2021-05-09,2020,Erzgebirge Aue,SC Paderborn 07,3,8,0
+2021-05-09,2020,VfL Bochum,Jahn Regensburg,5,1,0
+2021-05-10,2020,Hamburger SV,1. FC Nürnberg,5,2,0
+2021-05-10,2020,Holstein Kiel,Hannover 96,1,0,0
+2021-05-13,2020,Holstein Kiel,Jahn Regensburg,3,2,0
+2021-05-16,2020,1. FC Nürnberg,VfL Bochum,1,1,0
+2021-05-16,2020,Eintracht Braunschweig,Würzburger Kickers,1,2,0
+2021-05-16,2020,FC St. Pauli,Hannover 96,1,2,0
+2021-05-16,2020,Fortuna Düsseldorf,Erzgebirge Aue,3,0,0
+2021-05-16,2020,Karlsruher SC,Holstein Kiel,3,2,0
+2021-05-16,2020,SC Paderborn 07,SpVgg Greuther Fürth,2,4,0
+2021-05-16,2020,SV Darmstadt 98,1. FC Heidenheim 1846,5,1,0
+2021-05-16,2020,SV Sandhausen,Jahn Regensburg,2,0,0
+2021-05-16,2020,VfL Osnabrück,Hamburger SV,3,2,0
+2021-05-23,2020,1. FC Heidenheim 1846,Karlsruher SC,1,2,0
+2021-05-23,2020,Erzgebirge Aue,VfL Osnabrück,2,1,0
+2021-05-23,2020,Hamburger SV,Eintracht Braunschweig,4,0,0
+2021-05-23,2020,Hannover 96,1. FC Nürnberg,1,2,0
+2021-05-23,2020,Holstein Kiel,SV Darmstadt 98,2,3,0
+2021-05-23,2020,Jahn Regensburg,FC St. Pauli,3,0,0
+2021-05-23,2020,SpVgg Greuther Fürth,Fortuna Düsseldorf,3,2,0
+2021-05-23,2020,VfL Bochum,SV Sandhausen,3,1,0
+2021-05-23,2020,Würzburger Kickers,SC Paderborn 07,1,1,0
+2021-07-23,2021,FC Schalke 04,Hamburger SV,1,3,0
+2021-07-24,2021,1. FC Heidenheim 1846,SC Paderborn 07,0,0,0
+2021-07-24,2021,Dynamo Dresden,FC Ingolstadt 04,3,0,0
+2021-07-24,2021,Hansa Rostock,Karlsruher SC,1,3,0
+2021-07-24,2021,SV Darmstadt 98,Jahn Regensburg,0,2,0
+2021-07-24,2021,SV Werder Bremen,Hannover 96,1,1,0
+2021-07-25,2021,1. FC Nürnberg,Erzgebirge Aue,0,0,0
+2021-07-25,2021,FC St. Pauli,Holstein Kiel,3,0,0
+2021-07-25,2021,SV Sandhausen,Fortuna Düsseldorf,0,2,0
+2021-07-30,2021,Karlsruher SC,SV Darmstadt 98,3,0,0
+2021-07-30,2021,SC Paderborn 07,1. FC Nürnberg,2,2,0
+2021-07-31,2021,FC Ingolstadt 04,1. FC Heidenheim 1846,1,2,0
+2021-07-31,2021,Fortuna Düsseldorf,SV Werder Bremen,2,3,0
+2021-07-31,2021,Hannover 96,Hansa Rostock,0,3,0
+2021-07-31,2021,Jahn Regensburg,SV Sandhausen,3,0,0
+2021-08-01,2021,Erzgebirge Aue,FC St. Pauli,0,0,0
+2021-08-01,2021,Hamburger SV,Dynamo Dresden,1,1,0
+2021-08-01,2021,Holstein Kiel,FC Schalke 04,0,3,0
+2021-08-13,2021,FC Schalke 04,Erzgebirge Aue,1,1,0
+2021-08-13,2021,FC St. Pauli,Hamburger SV,3,2,0
+2021-08-14,2021,1. FC Nürnberg,Fortuna Düsseldorf,2,0,0
+2021-08-14,2021,Dynamo Dresden,Hannover 96,2,0,0
+2021-08-14,2021,Holstein Kiel,Jahn Regensburg,0,3,0
+2021-08-14,2021,SV Sandhausen,Karlsruher SC,0,0,0
+2021-08-15,2021,1. FC Heidenheim 1846,Hansa Rostock,1,1,0
+2021-08-15,2021,SV Darmstadt 98,FC Ingolstadt 04,6,1,0
+2021-08-15,2021,SV Werder Bremen,SC Paderborn 07,1,4,0
+2021-08-20,2021,Fortuna Düsseldorf,Holstein Kiel,2,2,0
+2021-08-20,2021,Hannover 96,1. FC Heidenheim 1846,1,0,0
+2021-08-21,2021,Hansa Rostock,Dynamo Dresden,1,3,0
+2021-08-21,2021,Jahn Regensburg,FC Schalke 04,4,1,0
+2021-08-21,2021,Karlsruher SC,SV Werder Bremen,0,0,0
+2021-08-21,2021,SC Paderborn 07,FC St. Pauli,3,1,0
+2021-08-22,2021,Erzgebirge Aue,SV Sandhausen,1,3,0
+2021-08-22,2021,FC Ingolstadt 04,1. FC Nürnberg,0,0,0
+2021-08-22,2021,Hamburger SV,SV Darmstadt 98,2,2,0
+2021-08-27,2021,1. FC Nürnberg,Karlsruher SC,2,1,0
+2021-08-27,2021,SV Sandhausen,FC Ingolstadt 04,0,2,0
+2021-08-28,2021,1. FC Heidenheim 1846,Hamburger SV,0,0,0
+2021-08-28,2021,FC Schalke 04,Fortuna Düsseldorf,3,1,0
+2021-08-28,2021,Holstein Kiel,Erzgebirge Aue,3,0,0
+2021-08-28,2021,SV Darmstadt 98,Hannover 96,4,0,0
+2021-08-29,2021,Dynamo Dresden,SC Paderborn 07,0,3,0
+2021-08-29,2021,FC St. Pauli,Jahn Regensburg,2,0,0
+2021-08-29,2021,SV Werder Bremen,Hansa Rostock,3,0,0
+2021-09-11,2021,FC Ingolstadt 04,SV Werder Bremen,0,3,0
+2021-09-11,2021,Hamburger SV,SV Sandhausen,2,1,0
+2021-09-11,2021,Hannover 96,FC St. Pauli,1,0,0
+2021-09-11,2021,Karlsruher SC,Holstein Kiel,2,2,0
+2021-09-12,2021,1. FC Heidenheim 1846,Dynamo Dresden,2,1,0
+2021-09-12,2021,Erzgebirge Aue,Fortuna Düsseldorf,0,1,0
+2021-09-12,2021,Hansa Rostock,SV Darmstadt 98,2,1,0
+2021-09-12,2021,Jahn Regensburg,1. FC Nürnberg,2,2,0
+2021-09-12,2021,SC Paderborn 07,FC Schalke 04,0,1,0
+2021-09-17,2021,1. FC Nürnberg,Hansa Rostock,1,0,0
+2021-09-17,2021,FC Schalke 04,Karlsruher SC,1,2,0
+2021-09-18,2021,Fortuna Düsseldorf,Jahn Regensburg,1,1,0
+2021-09-18,2021,Holstein Kiel,Hannover 96,0,3,0
+2021-09-18,2021,SV Sandhausen,1. FC Heidenheim 1846,1,3,0
+2021-09-18,2021,SV Werder Bremen,Hamburger SV,0,2,0
+2021-09-19,2021,Erzgebirge Aue,SC Paderborn 07,1,4,0
+2021-09-19,2021,FC St. Pauli,FC Ingolstadt 04,4,1,0
+2021-09-19,2021,SV Darmstadt 98,Dynamo Dresden,1,0,0
+2021-09-24,2021,1. FC Heidenheim 1846,SV Darmstadt 98,2,1,0
+2021-09-24,2021,Jahn Regensburg,Erzgebirge Aue,3,2,0
+2021-09-25,2021,FC Ingolstadt 04,Fortuna Düsseldorf,1,2,0
+2021-09-25,2021,Hansa Rostock,FC Schalke 04,0,2,0
+2021-09-25,2021,Karlsruher SC,FC St. Pauli,1,3,0
+2021-09-25,2021,SC Paderborn 07,Holstein Kiel,1,2,0
+2021-09-26,2021,Dynamo Dresden,SV Werder Bremen,3,0,0
+2021-09-26,2021,Hamburger SV,1. FC Nürnberg,2,2,0
+2021-09-26,2021,Hannover 96,SV Sandhausen,1,2,0
+2021-10-01,2021,Erzgebirge Aue,Hamburger SV,1,1,0
+2021-10-01,2021,SV Werder Bremen,1. FC Heidenheim 1846,3,0,0
+2021-10-02,2021,1. FC Nürnberg,Hannover 96,0,0,0
+2021-10-02,2021,Fortuna Düsseldorf,SC Paderborn 07,2,3,0
+2021-10-02,2021,Holstein Kiel,Hansa Rostock,0,2,0
+2021-10-02,2021,Jahn Regensburg,Karlsruher SC,2,2,0
+2021-10-03,2021,FC Schalke 04,FC Ingolstadt 04,3,0,0
+2021-10-03,2021,FC St. Pauli,Dynamo Dresden,3,0,0
+2021-10-03,2021,SV Sandhausen,SV Darmstadt 98,1,6,0
+2021-10-15,2021,Hannover 96,FC Schalke 04,0,1,0
+2021-10-15,2021,SC Paderborn 07,Jahn Regensburg,1,1,0
+2021-10-16,2021,1. FC Heidenheim 1846,FC St. Pauli,2,4,0
+2021-10-16,2021,FC Ingolstadt 04,Holstein Kiel,1,1,0
+2021-10-16,2021,Hamburger SV,Fortuna Düsseldorf,1,1,0
+2021-10-16,2021,Karlsruher SC,Erzgebirge Aue,2,1,0
+2021-10-17,2021,Dynamo Dresden,1. FC Nürnberg,0,1,0
+2021-10-17,2021,Hansa Rostock,SV Sandhausen,1,1,0
+2021-10-17,2021,SV Darmstadt 98,SV Werder Bremen,3,0,0
+2021-10-22,2021,Erzgebirge Aue,FC Ingolstadt 04,1,0,0
+2021-10-22,2021,SC Paderborn 07,Hamburger SV,1,2,0
+2021-10-23,2021,1. FC Nürnberg,1. FC Heidenheim 1846,4,0,0
+2021-10-23,2021,FC Schalke 04,Dynamo Dresden,3,0,0
+2021-10-23,2021,Fortuna Düsseldorf,Karlsruher SC,3,1,0
+2021-10-23,2021,Holstein Kiel,SV Darmstadt 98,1,1,0
+2021-10-24,2021,FC St. Pauli,Hansa Rostock,4,0,0
+2021-10-24,2021,Jahn Regensburg,Hannover 96,3,1,0
+2021-10-24,2021,SV Sandhausen,SV Werder Bremen,2,2,0
+2021-10-29,2021,1. FC Heidenheim 1846,FC Schalke 04,1,0,0
+2021-10-29,2021,SV Darmstadt 98,1. FC Nürnberg,2,0,0
+2021-10-30,2021,Dynamo Dresden,SV Sandhausen,0,1,0
+2021-10-30,2021,Hamburger SV,Holstein Kiel,1,1,0
+2021-10-30,2021,Hannover 96,Erzgebirge Aue,1,1,0
+2021-10-30,2021,SV Werder Bremen,FC St. Pauli,1,1,0
+2021-10-31,2021,FC Ingolstadt 04,Jahn Regensburg,0,3,0
+2021-10-31,2021,Hansa Rostock,Fortuna Düsseldorf,2,1,0
+2021-10-31,2021,Karlsruher SC,SC Paderborn 07,2,4,0
+2021-11-05,2021,1. FC Nürnberg,SV Werder Bremen,1,2,0
+2021-11-05,2021,Holstein Kiel,Dynamo Dresden,2,1,0
+2021-11-06,2021,Fortuna Düsseldorf,Hannover 96,1,1,0
+2021-11-06,2021,Jahn Regensburg,Hansa Rostock,2,3,0
+2021-11-06,2021,Karlsruher SC,Hamburger SV,1,1,0
+2021-11-06,2021,SC Paderborn 07,FC Ingolstadt 04,2,1,0
+2021-11-07,2021,Erzgebirge Aue,1. FC Heidenheim 1846,2,0,0
+2021-11-07,2021,FC Schalke 04,SV Darmstadt 98,2,4,0
+2021-11-19,2021,Hannover 96,SC Paderborn 07,0,0,0
+2021-11-19,2021,SV Sandhausen,1. FC Nürnberg,1,2,0
+2021-11-20,2021,Hamburger SV,Jahn Regensburg,4,1,0
+2021-11-20,2021,Hansa Rostock,Erzgebirge Aue,1,2,0
+2021-11-20,2021,SV Darmstadt 98,FC St. Pauli,4,0,0
+2021-11-20,2021,SV Werder Bremen,FC Schalke 04,1,1,0
+2021-11-21,2021,1. FC Heidenheim 1846,Holstein Kiel,2,1,0
+2021-11-21,2021,Dynamo Dresden,Fortuna Düsseldorf,1,0,0
+2021-11-21,2021,FC Ingolstadt 04,Karlsruher SC,1,1,0
+2021-11-24,2021,FC St. Pauli,SV Sandhausen,3,1,0
+2021-11-26,2021,Fortuna Düsseldorf,1. FC Heidenheim 1846,0,1,0
+2021-11-26,2021,Jahn Regensburg,Dynamo Dresden,3,1,0
+2021-11-27,2021,Erzgebirge Aue,SV Darmstadt 98,1,2,0
+2021-11-27,2021,FC Schalke 04,SV Sandhausen,5,2,0
+2021-11-27,2021,Holstein Kiel,SV Werder Bremen,2,1,0
+2021-11-27,2021,Karlsruher SC,Hannover 96,4,0,0
+2021-11-28,2021,1. FC Nürnberg,FC St. Pauli,2,3,0
+2021-11-28,2021,Hamburger SV,FC Ingolstadt 04,3,0,0
+2021-11-28,2021,SC Paderborn 07,Hansa Rostock,1,1,0
+2021-12-03,2021,SV Darmstadt 98,Fortuna Düsseldorf,1,3,0
+2021-12-03,2021,SV Werder Bremen,Erzgebirge Aue,4,0,0
+2021-12-04,2021,1. FC Nürnberg,Holstein Kiel,2,1,0
+2021-12-04,2021,FC St. Pauli,FC Schalke 04,2,1,0
+2021-12-04,2021,Hansa Rostock,FC Ingolstadt 04,1,1,0
+2021-12-04,2021,SV Sandhausen,SC Paderborn 07,1,1,0
+2021-12-05,2021,1. FC Heidenheim 1846,Jahn Regensburg,3,0,0
+2021-12-05,2021,Dynamo Dresden,Karlsruher SC,3,1,0
+2021-12-05,2021,Hannover 96,Hamburger SV,1,0,0
+2021-12-10,2021,FC Schalke 04,1. FC Nürnberg,4,1,0
+2021-12-10,2021,Jahn Regensburg,SV Werder Bremen,2,3,0
+2021-12-11,2021,FC Ingolstadt 04,Hannover 96,1,2,0
+2021-12-11,2021,Fortuna Düsseldorf,FC St. Pauli,1,1,0
+2021-12-11,2021,Holstein Kiel,SV Sandhausen,2,2,0
+2021-12-11,2021,SC Paderborn 07,SV Darmstadt 98,0,1,0
+2021-12-12,2021,Erzgebirge Aue,Dynamo Dresden,0,1,0
+2021-12-12,2021,Hamburger SV,Hansa Rostock,3,0,0
+2021-12-12,2021,Karlsruher SC,1. FC Heidenheim 1846,3,2,0
+2021-12-17,2021,Fortuna Düsseldorf,SV Sandhausen,0,1,0
+2021-12-17,2021,Holstein Kiel,FC St. Pauli,3,0,0
+2021-12-18,2021,Erzgebirge Aue,1. FC Nürnberg,1,3,0
+2021-12-18,2021,FC Ingolstadt 04,Dynamo Dresden,3,0,0
+2021-12-18,2021,Hamburger SV,FC Schalke 04,1,1,0
+2021-12-18,2021,SC Paderborn 07,1. FC Heidenheim 1846,1,2,0
+2021-12-19,2021,Hannover 96,SV Werder Bremen,1,4,0
+2021-12-19,2021,Jahn Regensburg,SV Darmstadt 98,0,2,0
+2021-12-19,2021,Karlsruher SC,Hansa Rostock,2,2,0
+2022-01-14,2021,Dynamo Dresden,Hamburger SV,1,1,0
+2022-01-14,2021,Hansa Rostock,Hannover 96,0,1,0
+2022-01-15,2021,1. FC Nürnberg,SC Paderborn 07,1,2,0
+2022-01-15,2021,FC St. Pauli,Erzgebirge Aue,2,2,0
+2022-01-15,2021,SV Darmstadt 98,Karlsruher SC,2,2,0
+2022-01-15,2021,SV Werder Bremen,Fortuna Düsseldorf,3,0,0
+2022-01-16,2021,1. FC Heidenheim 1846,FC Ingolstadt 04,2,1,0
+2022-01-16,2021,FC Schalke 04,Holstein Kiel,1,1,0
+2022-01-16,2021,SV Sandhausen,Jahn Regensburg,0,3,0
+2022-01-21,2021,Fortuna Düsseldorf,1. FC Nürnberg,0,1,0
+2022-01-21,2021,Hamburger SV,FC St. Pauli,2,1,0
+2022-01-22,2021,Erzgebirge Aue,FC Schalke 04,0,5,0
+2022-01-22,2021,FC Ingolstadt 04,SV Darmstadt 98,0,2,0
+2022-01-22,2021,Hansa Rostock,1. FC Heidenheim 1846,0,0,0
+2022-01-22,2021,SC Paderborn 07,SV Werder Bremen,3,4,0
+2022-01-23,2021,Hannover 96,Dynamo Dresden,0,0,0
+2022-01-23,2021,Jahn Regensburg,Holstein Kiel,1,2,0
+2022-02-04,2021,1. FC Heidenheim 1846,Hannover 96,3,1,0
+2022-02-04,2021,1. FC Nürnberg,FC Ingolstadt 04,0,5,0
+2022-02-05,2021,FC Schalke 04,Jahn Regensburg,2,1,0
+2022-02-05,2021,FC St. Pauli,SC Paderborn 07,2,2,0
+2022-02-05,2021,SV Sandhausen,Erzgebirge Aue,2,0,0
+2022-02-05,2021,SV Werder Bremen,Karlsruher SC,2,1,0
+2022-02-06,2021,Dynamo Dresden,Hansa Rostock,1,4,0
+2022-02-06,2021,Holstein Kiel,Fortuna Düsseldorf,1,0,0
+2022-02-06,2021,SV Darmstadt 98,Hamburger SV,0,5,0
+2022-02-08,2021,Karlsruher SC,SV Sandhausen,0,2,0
+2022-02-11,2021,Erzgebirge Aue,Holstein Kiel,2,3,0
+2022-02-11,2021,Hansa Rostock,SV Werder Bremen,1,2,0
+2022-02-12,2021,Hamburger SV,1. FC Heidenheim 1846,2,0,0
+2022-02-12,2021,Jahn Regensburg,FC St. Pauli,2,3,0
+2022-02-12,2021,Karlsruher SC,1. FC Nürnberg,4,1,0
+2022-02-12,2021,SC Paderborn 07,Dynamo Dresden,0,0,0
+2022-02-13,2021,FC Ingolstadt 04,SV Sandhausen,0,0,0
+2022-02-13,2021,Fortuna Düsseldorf,FC Schalke 04,2,1,0
+2022-02-13,2021,Hannover 96,SV Darmstadt 98,2,2,0
+2022-02-18,2021,Dynamo Dresden,1. FC Heidenheim 1846,1,1,0
+2022-02-18,2021,FC Schalke 04,SC Paderborn 07,2,0,0
+2022-02-19,2021,1. FC Nürnberg,Jahn Regensburg,2,0,0
+2022-02-19,2021,Holstein Kiel,Karlsruher SC,0,2,0
+2022-02-19,2021,SV Sandhausen,Hamburger SV,1,1,0
+2022-02-19,2021,SV Werder Bremen,FC Ingolstadt 04,1,1,0
+2022-02-20,2021,FC St. Pauli,Hannover 96,0,3,0
+2022-02-20,2021,Fortuna Düsseldorf,Erzgebirge Aue,3,1,0
+2022-02-20,2021,SV Darmstadt 98,Hansa Rostock,1,1,0
+2022-02-25,2021,Hannover 96,Holstein Kiel,2,0,0
+2022-02-25,2021,SC Paderborn 07,Erzgebirge Aue,3,3,0
+2022-02-26,2021,Dynamo Dresden,SV Darmstadt 98,0,1,0
+2022-02-26,2021,FC Ingolstadt 04,FC St. Pauli,1,3,0
+2022-02-26,2021,Hansa Rostock,1. FC Nürnberg,0,2,0
+2022-02-26,2021,Karlsruher SC,FC Schalke 04,1,1,0
+2022-02-27,2021,1. FC Heidenheim 1846,SV Sandhausen,1,1,0
+2022-02-27,2021,Hamburger SV,SV Werder Bremen,2,3,0
+2022-02-27,2021,Jahn Regensburg,Fortuna Düsseldorf,0,0,0
+2022-03-04,2021,Holstein Kiel,SC Paderborn 07,3,4,0
+2022-03-04,2021,SV Darmstadt 98,1. FC Heidenheim 1846,3,2,0
+2022-03-05,2021,1. FC Nürnberg,Hamburger SV,2,1,0
+2022-03-05,2021,FC Schalke 04,Hansa Rostock,3,4,0
+2022-03-05,2021,FC St. Pauli,Karlsruher SC,3,1,0
+2022-03-05,2021,SV Sandhausen,Hannover 96,3,1,0
+2022-03-06,2021,Erzgebirge Aue,Jahn Regensburg,1,0,0
+2022-03-06,2021,Fortuna Düsseldorf,FC Ingolstadt 04,3,0,0
+2022-03-06,2021,SV Werder Bremen,Dynamo Dresden,2,1,0
+2022-03-11,2021,Hansa Rostock,Holstein Kiel,3,2,0
+2022-03-11,2021,SV Darmstadt 98,SV Sandhausen,1,1,0
+2022-03-12,2021,1. FC Heidenheim 1846,SV Werder Bremen,2,1,0
+2022-03-12,2021,Dynamo Dresden,FC St. Pauli,1,1,0
+2022-03-12,2021,SC Paderborn 07,Fortuna Düsseldorf,1,1,0
+2022-03-13,2021,FC Ingolstadt 04,FC Schalke 04,0,3,0
+2022-03-13,2021,Hannover 96,1. FC Nürnberg,0,3,0
+2022-03-13,2021,Karlsruher SC,Jahn Regensburg,1,1,0
+2022-03-18,2021,Erzgebirge Aue,Karlsruher SC,0,3,0
+2022-03-18,2021,FC St. Pauli,1. FC Heidenheim 1846,1,0,0
+2022-03-19,2021,FC Schalke 04,Hannover 96,2,1,0
+2022-03-19,2021,Fortuna Düsseldorf,Hamburger SV,1,1,0
+2022-03-19,2021,SV Sandhausen,Hansa Rostock,0,1,0
+2022-03-19,2021,SV Werder Bremen,SV Darmstadt 98,1,0,0
+2022-03-20,2021,1. FC Nürnberg,Dynamo Dresden,1,1,0
+2022-03-20,2021,Holstein Kiel,FC Ingolstadt 04,1,0,0
+2022-03-20,2021,Jahn Regensburg,SC Paderborn 07,1,0,0
+2022-04-01,2021,Dynamo Dresden,FC Schalke 04,1,2,0
+2022-04-01,2021,FC Ingolstadt 04,Erzgebirge Aue,3,2,0
+2022-04-02,2021,Hamburger SV,SC Paderborn 07,1,2,0
+2022-04-02,2021,Hannover 96,Jahn Regensburg,1,1,0
+2022-04-02,2021,Hansa Rostock,FC St. Pauli,1,0,0
+2022-04-02,2021,SV Darmstadt 98,Holstein Kiel,3,1,0
+2022-04-03,2021,1. FC Heidenheim 1846,1. FC Nürnberg,3,1,0
+2022-04-03,2021,Karlsruher SC,Fortuna Düsseldorf,2,2,0
+2022-04-03,2021,SV Werder Bremen,SV Sandhausen,1,1,0
+2022-04-05,2021,Hamburger SV,Erzgebirge Aue,4,0,0
+2022-04-08,2021,Fortuna Düsseldorf,Hansa Rostock,3,0,0
+2022-04-08,2021,Jahn Regensburg,FC Ingolstadt 04,1,1,0
+2022-04-09,2021,1. FC Nürnberg,SV Darmstadt 98,3,1,0
+2022-04-09,2021,Erzgebirge Aue,Hannover 96,1,3,0
+2022-04-09,2021,FC Schalke 04,1. FC Heidenheim 1846,3,0,0
+2022-04-09,2021,FC St. Pauli,SV Werder Bremen,1,1,0
+2022-04-10,2021,Holstein Kiel,Hamburger SV,1,0,0
+2022-04-10,2021,SC Paderborn 07,Karlsruher SC,2,2,0
+2022-04-10,2021,SV Sandhausen,Dynamo Dresden,2,1,0
+2022-04-16,2021,Dynamo Dresden,Holstein Kiel,0,0,0
+2022-04-16,2021,Hamburger SV,Karlsruher SC,3,0,0
+2022-04-16,2021,Hannover 96,Fortuna Düsseldorf,0,0,0
+2022-04-16,2021,SV Sandhausen,FC St. Pauli,1,1,0
+2022-04-17,2021,1. FC Heidenheim 1846,Erzgebirge Aue,0,2,0
+2022-04-17,2021,FC Ingolstadt 04,SC Paderborn 07,0,1,0
+2022-04-17,2021,Hansa Rostock,Jahn Regensburg,1,1,0
+2022-04-17,2021,SV Darmstadt 98,FC Schalke 04,2,5,0
+2022-04-17,2021,SV Werder Bremen,1. FC Nürnberg,1,1,0
+2022-04-22,2021,Fortuna Düsseldorf,Dynamo Dresden,2,2,0
+2022-04-22,2021,Karlsruher SC,FC Ingolstadt 04,2,2,0
+2022-04-23,2021,FC Schalke 04,SV Werder Bremen,1,4,0
+2022-04-23,2021,FC St. Pauli,SV Darmstadt 98,1,2,0
+2022-04-23,2021,Holstein Kiel,1. FC Heidenheim 1846,1,1,0
+2022-04-23,2021,Jahn Regensburg,Hamburger SV,2,4,0
+2022-04-24,2021,1. FC Nürnberg,SV Sandhausen,2,4,0
+2022-04-24,2021,Erzgebirge Aue,Hansa Rostock,2,2,0
+2022-04-24,2021,SC Paderborn 07,Hannover 96,3,0,0
+2022-04-29,2021,1. FC Heidenheim 1846,Fortuna Düsseldorf,1,3,0
+2022-04-29,2021,FC St. Pauli,1. FC Nürnberg,1,1,0
+2022-04-29,2021,Hannover 96,Karlsruher SC,2,0,0
+2022-04-29,2021,SV Sandhausen,FC Schalke 04,1,2,0
+2022-04-29,2021,SV Werder Bremen,Holstein Kiel,2,3,0
+2022-04-30,2021,Dynamo Dresden,Jahn Regensburg,1,1,0
+2022-04-30,2021,FC Ingolstadt 04,Hamburger SV,0,4,0
+2022-04-30,2021,Hansa Rostock,SC Paderborn 07,0,0,0
+2022-04-30,2021,SV Darmstadt 98,Erzgebirge Aue,6,0,0
+2022-05-06,2021,Fortuna Düsseldorf,SV Darmstadt 98,2,1,0
+2022-05-06,2021,SC Paderborn 07,SV Sandhausen,2,0,0
+2022-05-07,2021,FC Ingolstadt 04,Hansa Rostock,0,0,0
+2022-05-07,2021,FC Schalke 04,FC St. Pauli,3,2,0
+2022-05-07,2021,Hamburger SV,Hannover 96,2,1,0
+2022-05-07,2021,Jahn Regensburg,1. FC Heidenheim 1846,0,2,0
+2022-05-08,2021,Erzgebirge Aue,SV Werder Bremen,0,3,0
+2022-05-08,2021,Holstein Kiel,1. FC Nürnberg,3,0,0
+2022-05-08,2021,Karlsruher SC,Dynamo Dresden,2,2,0
+2022-05-15,2021,1. FC Heidenheim 1846,Karlsruher SC,2,0,0
+2022-05-15,2021,1. FC Nürnberg,FC Schalke 04,1,2,0
+2022-05-15,2021,Dynamo Dresden,Erzgebirge Aue,0,1,0
+2022-05-15,2021,FC St. Pauli,Fortuna Düsseldorf,2,0,0
+2022-05-15,2021,Hannover 96,FC Ingolstadt 04,3,2,0
+2022-05-15,2021,Hansa Rostock,Hamburger SV,2,3,0
+2022-05-15,2021,SV Darmstadt 98,SC Paderborn 07,3,0,0
+2022-05-15,2021,SV Sandhausen,Holstein Kiel,3,1,0
+2022-05-15,2021,SV Werder Bremen,Jahn Regensburg,2,0,0
+2022-07-15,2022,1. FC Kaiserslautern,Hannover 96,2,1,0
+2022-07-16,2022,1. FC Magdeburg,Fortuna Düsseldorf,1,2,0
+2022-07-16,2022,FC St. Pauli,1. FC Nürnberg,3,2,0
+2022-07-16,2022,Jahn Regensburg,SV Darmstadt 98,2,0,0
+2022-07-16,2022,SV Sandhausen,DSC Arminia Bielefeld,2,1,0
+2022-07-16,2022,SpVgg Greuther Fürth,Holstein Kiel,2,2,0
+2022-07-17,2022,Eintracht Braunschweig,Hamburger SV,0,2,0
+2022-07-17,2022,Hansa Rostock,1. FC Heidenheim 1846,0,1,0
+2022-07-17,2022,SC Paderborn 07,Karlsruher SC,5,0,0
+2022-07-22,2022,Fortuna Düsseldorf,SC Paderborn 07,2,1,0
+2022-07-22,2022,SV Darmstadt 98,SV Sandhausen,2,1,0
+2022-07-23,2022,1. FC Heidenheim 1846,Eintracht Braunschweig,3,0,0
+2022-07-23,2022,1. FC Nürnberg,SpVgg Greuther Fürth,2,0,0
+2022-07-23,2022,Hannover 96,FC St. Pauli,2,2,0
+2022-07-23,2022,Holstein Kiel,1. FC Kaiserslautern,2,2,0
+2022-07-24,2022,DSC Arminia Bielefeld,Jahn Regensburg,0,3,0
+2022-07-24,2022,Hamburger SV,Hansa Rostock,0,1,0
+2022-07-24,2022,Karlsruher SC,1. FC Magdeburg,2,3,0
+2022-08-05,2022,SV Sandhausen,Fortuna Düsseldorf,1,0,0
+2022-08-05,2022,SpVgg Greuther Fürth,Karlsruher SC,1,1,0
+2022-08-06,2022,Hamburger SV,1. FC Heidenheim 1846,1,0,0
+2022-08-06,2022,Hansa Rostock,DSC Arminia Bielefeld,2,1,0
+2022-08-06,2022,Jahn Regensburg,1. FC Nürnberg,0,0,0
+2022-08-06,2022,SC Paderborn 07,Hannover 96,4,2,0
+2022-08-07,2022,1. FC Kaiserslautern,FC St. Pauli,2,1,0
+2022-08-07,2022,1. FC Magdeburg,Holstein Kiel,1,2,0
+2022-08-07,2022,Eintracht Braunschweig,SV Darmstadt 98,0,1,0
+2022-08-12,2022,1. FC Kaiserslautern,SC Paderborn 07,0,1,0
+2022-08-12,2022,1. FC Nürnberg,1. FC Heidenheim 1846,0,3,0
+2022-08-13,2022,DSC Arminia Bielefeld,Hamburger SV,0,2,0
+2022-08-13,2022,Holstein Kiel,Eintracht Braunschweig,3,0,0
+2022-08-13,2022,Karlsruher SC,SV Sandhausen,3,2,0
+2022-08-13,2022,SV Darmstadt 98,Hansa Rostock,4,0,0
+2022-08-14,2022,FC St. Pauli,1. FC Magdeburg,3,0,0
+2022-08-14,2022,Fortuna Düsseldorf,SpVgg Greuther Fürth,2,2,0
+2022-08-14,2022,Hannover 96,Jahn Regensburg,1,0,0
+2022-08-19,2022,1. FC Magdeburg,Hannover 96,0,4,0
+2022-08-19,2022,Hamburger SV,SV Darmstadt 98,1,2,0
+2022-08-20,2022,Eintracht Braunschweig,Fortuna Düsseldorf,2,2,0
+2022-08-20,2022,Jahn Regensburg,Karlsruher SC,0,6,0
+2022-08-20,2022,SC Paderborn 07,Holstein Kiel,7,2,0
+2022-08-20,2022,SV Sandhausen,1. FC Nürnberg,1,2,0
+2022-08-21,2022,1. FC Heidenheim 1846,DSC Arminia Bielefeld,1,1,0
+2022-08-21,2022,Hansa Rostock,FC St. Pauli,2,0,0
+2022-08-21,2022,SpVgg Greuther Fürth,1. FC Kaiserslautern,1,3,0
+2022-08-26,2022,DSC Arminia Bielefeld,Eintracht Braunschweig,4,1,0
+2022-08-26,2022,Fortuna Düsseldorf,Jahn Regensburg,4,0,0
+2022-08-27,2022,1. FC Nürnberg,Hamburger SV,0,2,0
+2022-08-27,2022,FC St. Pauli,SC Paderborn 07,2,2,0
+2022-08-27,2022,Karlsruher SC,Hansa Rostock,2,0,0
+2022-08-27,2022,SV Darmstadt 98,1. FC Heidenheim 1846,2,2,0
+2022-08-28,2022,1. FC Kaiserslautern,1. FC Magdeburg,4,4,0
+2022-08-28,2022,Hannover 96,SpVgg Greuther Fürth,2,1,0
+2022-08-28,2022,Holstein Kiel,SV Sandhausen,1,0,0
+2022-09-02,2022,1. FC Heidenheim 1846,Fortuna Düsseldorf,2,1,0
+2022-09-02,2022,Eintracht Braunschweig,1. FC Nürnberg,4,2,0
+2022-09-03,2022,Hamburger SV,Karlsruher SC,1,0,0
+2022-09-03,2022,Jahn Regensburg,Holstein Kiel,0,0,0
+2022-09-03,2022,SC Paderborn 07,1. FC Magdeburg,1,0,0
+2022-09-03,2022,SpVgg Greuther Fürth,FC St. Pauli,2,2,0
+2022-09-04,2022,Hansa Rostock,Hannover 96,0,1,0
+2022-09-04,2022,SV Darmstadt 98,DSC Arminia Bielefeld,1,1,0
+2022-09-04,2022,SV Sandhausen,1. FC Kaiserslautern,0,0,0
+2022-09-09,2022,1. FC Nürnberg,DSC Arminia Bielefeld,1,0,0
+2022-09-09,2022,Holstein Kiel,Hamburger SV,2,3,0
+2022-09-10,2022,Fortuna Düsseldorf,Hansa Rostock,3,1,0
+2022-09-10,2022,Hannover 96,Eintracht Braunschweig,1,1,0
+2022-09-10,2022,Karlsruher SC,1. FC Heidenheim 1846,0,0,0
+2022-09-10,2022,SC Paderborn 07,Jahn Regensburg,3,0,0
+2022-09-11,2022,1. FC Kaiserslautern,SV Darmstadt 98,3,3,0
+2022-09-11,2022,1. FC Magdeburg,SpVgg Greuther Fürth,2,1,0
+2022-09-11,2022,FC St. Pauli,SV Sandhausen,1,1,0
+2022-09-16,2022,Eintracht Braunschweig,Karlsruher SC,2,1,0
+2022-09-16,2022,SV Sandhausen,Hannover 96,2,3,0
+2022-09-17,2022,DSC Arminia Bielefeld,Holstein Kiel,4,2,0
+2022-09-17,2022,Hamburger SV,Fortuna Düsseldorf,2,0,0
+2022-09-17,2022,Hansa Rostock,1. FC Magdeburg,3,1,0
+2022-09-17,2022,SV Darmstadt 98,1. FC Nürnberg,2,0,0
+2022-09-18,2022,1. FC Heidenheim 1846,1. FC Kaiserslautern,2,2,0
+2022-09-18,2022,Jahn Regensburg,FC St. Pauli,2,0,0
+2022-09-18,2022,SpVgg Greuther Fürth,SC Paderborn 07,2,1,0
+2022-09-30,2022,Hannover 96,Hamburger SV,1,2,0
+2022-09-30,2022,SC Paderborn 07,SV Darmstadt 98,1,2,0
+2022-10-01,2022,FC St. Pauli,1. FC Heidenheim 1846,0,0,0
+2022-10-01,2022,Fortuna Düsseldorf,DSC Arminia Bielefeld,4,1,0
+2022-10-01,2022,Holstein Kiel,Hansa Rostock,1,1,0
+2022-10-01,2022,SpVgg Greuther Fürth,SV Sandhausen,1,1,0
+2022-10-02,2022,1. FC Kaiserslautern,Eintracht Braunschweig,1,1,0
+2022-10-02,2022,1. FC Magdeburg,Jahn Regensburg,1,0,0
+2022-10-02,2022,Karlsruher SC,1. FC Nürnberg,3,0,0
+2022-10-07,2022,DSC Arminia Bielefeld,Karlsruher SC,1,2,0
+2022-10-07,2022,Jahn Regensburg,SpVgg Greuther Fürth,2,2,0
+2022-10-08,2022,Eintracht Braunschweig,FC St. Pauli,2,1,0
+2022-10-08,2022,Hamburger SV,1. FC Kaiserslautern,1,1,0
+2022-10-08,2022,Hansa Rostock,SC Paderborn 07,0,3,0
+2022-10-08,2022,SV Darmstadt 98,Fortuna Düsseldorf,1,0,0
+2022-10-09,2022,1. FC Heidenheim 1846,Hannover 96,2,1,0
+2022-10-09,2022,1. FC Nürnberg,Holstein Kiel,2,3,0
+2022-10-09,2022,SV Sandhausen,1. FC Magdeburg,1,0,0
+2022-10-14,2022,FC St. Pauli,Hamburger SV,3,0,0
+2022-10-14,2022,SpVgg Greuther Fürth,Hansa Rostock,2,2,0
+2022-10-15,2022,1. FC Magdeburg,Eintracht Braunschweig,0,2,0
+2022-10-15,2022,Fortuna Düsseldorf,1. FC Nürnberg,0,1,0
+2022-10-15,2022,Hannover 96,DSC Arminia Bielefeld,2,0,0
+2022-10-15,2022,Karlsruher SC,SV Darmstadt 98,1,2,0
+2022-10-16,2022,1. FC Kaiserslautern,Jahn Regensburg,0,3,0
+2022-10-16,2022,Holstein Kiel,1. FC Heidenheim 1846,3,1,0
+2022-10-16,2022,SC Paderborn 07,SV Sandhausen,3,0,0
+2022-10-21,2022,Hansa Rostock,1. FC Kaiserslautern,0,2,0
+2022-10-21,2022,SV Darmstadt 98,Holstein Kiel,1,1,0
+2022-10-22,2022,1. FC Nürnberg,Hannover 96,0,0,0
+2022-10-22,2022,DSC Arminia Bielefeld,FC St. Pauli,2,0,0
+2022-10-22,2022,Eintracht Braunschweig,SC Paderborn 07,0,0,0
+2022-10-22,2022,Jahn Regensburg,SV Sandhausen,2,1,0
+2022-10-23,2022,1. FC Heidenheim 1846,SpVgg Greuther Fürth,3,1,0
+2022-10-23,2022,Hamburger SV,1. FC Magdeburg,2,3,0
+2022-10-23,2022,Karlsruher SC,Fortuna Düsseldorf,0,2,0
+2022-10-28,2022,1. FC Magdeburg,1. FC Heidenheim 1846,1,1,0
+2022-10-28,2022,SpVgg Greuther Fürth,DSC Arminia Bielefeld,1,0,0
+2022-10-29,2022,1. FC Kaiserslautern,1. FC Nürnberg,0,0,0
+2022-10-29,2022,FC St. Pauli,SV Darmstadt 98,1,1,0
+2022-10-29,2022,Holstein Kiel,Fortuna Düsseldorf,1,2,0
+2022-10-29,2022,Jahn Regensburg,Hansa Rostock,0,3,0
+2022-10-30,2022,Hannover 96,Karlsruher SC,1,0,0
+2022-10-30,2022,SC Paderborn 07,Hamburger SV,2,3,0
+2022-10-30,2022,SV Sandhausen,Eintracht Braunschweig,2,2,0
+2022-11-04,2022,Hansa Rostock,SV Sandhausen,0,1,0
+2022-11-04,2022,SV Darmstadt 98,Hannover 96,1,0,0
+2022-11-05,2022,1. FC Heidenheim 1846,SC Paderborn 07,3,0,0
+2022-11-05,2022,DSC Arminia Bielefeld,1. FC Kaiserslautern,2,3,0
+2022-11-05,2022,Fortuna Düsseldorf,FC St. Pauli,1,0,0
+2022-11-05,2022,Karlsruher SC,Holstein Kiel,1,4,0
+2022-11-06,2022,1. FC Nürnberg,1. FC Magdeburg,1,2,0
+2022-11-06,2022,Eintracht Braunschweig,SpVgg Greuther Fürth,0,1,0
+2022-11-06,2022,Hamburger SV,Jahn Regensburg,3,1,0
+2022-11-08,2022,1. FC Kaiserslautern,Karlsruher SC,2,0,0
+2022-11-08,2022,FC St. Pauli,Holstein Kiel,0,0,0
+2022-11-08,2022,Hannover 96,Fortuna Düsseldorf,2,0,0
+2022-11-08,2022,SC Paderborn 07,DSC Arminia Bielefeld,0,2,0
+2022-11-09,2022,Hansa Rostock,1. FC Nürnberg,1,1,0
+2022-11-09,2022,Jahn Regensburg,Eintracht Braunschweig,1,1,0
+2022-11-09,2022,SV Sandhausen,1. FC Heidenheim 1846,3,4,0
+2022-11-09,2022,SpVgg Greuther Fürth,Hamburger SV,1,0,0
+2022-11-10,2022,1. FC Magdeburg,SV Darmstadt 98,0,1,0
+2022-11-11,2022,Fortuna Düsseldorf,1. FC Kaiserslautern,1,2,0
+2022-11-11,2022,Holstein Kiel,Hannover 96,1,1,0
+2022-11-12,2022,1. FC Heidenheim 1846,Jahn Regensburg,5,4,0
+2022-11-12,2022,Eintracht Braunschweig,Hansa Rostock,0,1,0
+2022-11-12,2022,Hamburger SV,SV Sandhausen,4,2,0
+2022-11-12,2022,Karlsruher SC,FC St. Pauli,4,4,0
+2022-11-13,2022,1. FC Nürnberg,SC Paderborn 07,2,1,0
+2022-11-13,2022,DSC Arminia Bielefeld,1. FC Magdeburg,3,1,0
+2022-11-13,2022,SV Darmstadt 98,SpVgg Greuther Fürth,1,1,0
+2023-01-27,2022,Fortuna Düsseldorf,1. FC Magdeburg,3,2,0
+2023-01-27,2022,Karlsruher SC,SC Paderborn 07,0,1,0
+2023-01-28,2022,1. FC Heidenheim 1846,Hansa Rostock,2,0,0
+2023-01-28,2022,Hannover 96,1. FC Kaiserslautern,1,3,0
+2023-01-28,2022,Holstein Kiel,SpVgg Greuther Fürth,2,1,0
+2023-01-28,2022,SV Darmstadt 98,Jahn Regensburg,2,0,0
+2023-01-29,2022,1. FC Nürnberg,FC St. Pauli,0,1,0
+2023-01-29,2022,DSC Arminia Bielefeld,SV Sandhausen,1,2,0
+2023-01-29,2022,Hamburger SV,Eintracht Braunschweig,4,2,0
+2023-02-03,2022,SC Paderborn 07,Fortuna Düsseldorf,4,1,0
+2023-02-03,2022,SV Sandhausen,SV Darmstadt 98,0,4,0
+2023-02-04,2022,1. FC Kaiserslautern,Holstein Kiel,2,1,0
+2023-02-04,2022,Eintracht Braunschweig,1. FC Heidenheim 1846,2,0,0
+2023-02-04,2022,Jahn Regensburg,DSC Arminia Bielefeld,1,3,0
+2023-02-04,2022,SpVgg Greuther Fürth,1. FC Nürnberg,1,0,0
+2023-02-05,2022,1. FC Magdeburg,Karlsruher SC,1,1,0
+2023-02-05,2022,FC St. Pauli,Hannover 96,2,0,0
+2023-02-05,2022,Hansa Rostock,Hamburger SV,0,2,0
+2023-02-10,2022,DSC Arminia Bielefeld,Hansa Rostock,0,1,0
+2023-02-10,2022,Karlsruher SC,SpVgg Greuther Fürth,2,1,0
+2023-02-11,2022,1. FC Heidenheim 1846,Hamburger SV,3,3,0
+2023-02-11,2022,1. FC Nürnberg,Jahn Regensburg,1,0,0
+2023-02-11,2022,Hannover 96,SC Paderborn 07,3,4,0
+2023-02-11,2022,Holstein Kiel,1. FC Magdeburg,2,3,0
+2023-02-12,2022,FC St. Pauli,1. FC Kaiserslautern,1,0,0
+2023-02-12,2022,Fortuna Düsseldorf,SV Sandhausen,2,0,0
+2023-02-12,2022,SV Darmstadt 98,Eintracht Braunschweig,2,1,0
+2023-02-17,2022,Eintracht Braunschweig,Holstein Kiel,2,3,0
+2023-02-17,2022,SC Paderborn 07,1. FC Kaiserslautern,1,0,0
+2023-02-18,2022,1. FC Magdeburg,FC St. Pauli,1,2,0
+2023-02-18,2022,Hansa Rostock,SV Darmstadt 98,0,1,0
+2023-02-18,2022,Jahn Regensburg,Hannover 96,1,1,0
+2023-02-18,2022,SpVgg Greuther Fürth,Fortuna Düsseldorf,2,1,0
+2023-02-19,2022,1. FC Heidenheim 1846,1. FC Nürnberg,5,0,0
+2023-02-19,2022,Hamburger SV,DSC Arminia Bielefeld,2,1,0
+2023-02-19,2022,SV Sandhausen,Karlsruher SC,0,3,0
+2023-02-24,2022,Fortuna Düsseldorf,Eintracht Braunschweig,3,1,0
+2023-02-24,2022,Karlsruher SC,Jahn Regensburg,1,0,0
+2023-02-25,2022,1. FC Kaiserslautern,SpVgg Greuther Fürth,3,1,0
+2023-02-25,2022,1. FC Nürnberg,SV Sandhausen,1,0,0
+2023-02-25,2022,Holstein Kiel,SC Paderborn 07,1,1,0
+2023-02-25,2022,SV Darmstadt 98,Hamburger SV,1,1,0
+2023-02-26,2022,DSC Arminia Bielefeld,1. FC Heidenheim 1846,0,1,0
+2023-02-26,2022,FC St. Pauli,Hansa Rostock,1,0,0
+2023-02-26,2022,Hannover 96,1. FC Magdeburg,1,2,0
+2023-03-03,2022,1. FC Magdeburg,1. FC Kaiserslautern,2,0,0
+2023-03-03,2022,SC Paderborn 07,FC St. Pauli,1,2,0
+2023-03-04,2022,1. FC Heidenheim 1846,SV Darmstadt 98,1,0,0
+2023-03-04,2022,Hamburger SV,1. FC Nürnberg,3,0,0
+2023-03-04,2022,Jahn Regensburg,Fortuna Düsseldorf,0,1,0
+2023-03-04,2022,SV Sandhausen,Holstein Kiel,1,1,0
+2023-03-05,2022,Eintracht Braunschweig,DSC Arminia Bielefeld,3,3,0
+2023-03-05,2022,Hansa Rostock,Karlsruher SC,0,2,0
+2023-03-05,2022,SpVgg Greuther Fürth,Hannover 96,1,1,0
+2023-03-10,2022,1. FC Kaiserslautern,SV Sandhausen,2,2,0
+2023-03-10,2022,1. FC Nürnberg,Eintracht Braunschweig,2,0,0
+2023-03-11,2022,1. FC Magdeburg,SC Paderborn 07,0,0,0
+2023-03-11,2022,DSC Arminia Bielefeld,SV Darmstadt 98,3,1,0
+2023-03-11,2022,FC St. Pauli,SpVgg Greuther Fürth,2,1,0
+2023-03-11,2022,Fortuna Düsseldorf,1. FC Heidenheim 1846,1,1,0
+2023-03-12,2022,Hannover 96,Hansa Rostock,1,1,0
+2023-03-12,2022,Holstein Kiel,Jahn Regensburg,1,2,0
+2023-03-12,2022,Karlsruher SC,Hamburger SV,4,2,0
+2023-03-17,2022,1. FC Heidenheim 1846,Karlsruher SC,5,2,0
+2023-03-17,2022,DSC Arminia Bielefeld,1. FC Nürnberg,2,2,0
+2023-03-18,2022,Hamburger SV,Holstein Kiel,0,0,0
+2023-03-18,2022,Jahn Regensburg,SC Paderborn 07,1,0,0
+2023-03-18,2022,SV Darmstadt 98,1. FC Kaiserslautern,2,0,0
+2023-03-18,2022,SpVgg Greuther Fürth,1. FC Magdeburg,3,0,0
+2023-03-19,2022,Eintracht Braunschweig,Hannover 96,1,0,0
+2023-03-19,2022,Hansa Rostock,Fortuna Düsseldorf,2,5,0
+2023-03-19,2022,SV Sandhausen,FC St. Pauli,0,5,0
+2023-03-31,2022,1. FC Nürnberg,SV Darmstadt 98,0,1,0
+2023-03-31,2022,Fortuna Düsseldorf,Hamburger SV,2,2,0
+2023-04-01,2022,1. FC Kaiserslautern,1. FC Heidenheim 1846,2,2,0
+2023-04-01,2022,FC St. Pauli,Jahn Regensburg,1,0,0
+2023-04-01,2022,Hannover 96,SV Sandhausen,3,1,0
+2023-04-01,2022,Karlsruher SC,Eintracht Braunschweig,1,1,0
+2023-04-02,2022,1. FC Magdeburg,Hansa Rostock,3,0,0
+2023-04-02,2022,Holstein Kiel,DSC Arminia Bielefeld,2,3,0
+2023-04-02,2022,SC Paderborn 07,SpVgg Greuther Fürth,3,2,0
+2023-04-08,2022,1. FC Heidenheim 1846,FC St. Pauli,0,1,0
+2023-04-08,2022,1. FC Nürnberg,Karlsruher SC,1,1,0
+2023-04-08,2022,Eintracht Braunschweig,1. FC Kaiserslautern,1,0,0
+2023-04-08,2022,Hamburger SV,Hannover 96,6,1,0
+2023-04-09,2022,DSC Arminia Bielefeld,Fortuna Düsseldorf,2,2,0
+2023-04-09,2022,Hansa Rostock,Holstein Kiel,2,3,0
+2023-04-09,2022,Jahn Regensburg,1. FC Magdeburg,2,2,0
+2023-04-09,2022,SV Darmstadt 98,SC Paderborn 07,2,1,0
+2023-04-09,2022,SV Sandhausen,SpVgg Greuther Fürth,0,2,0
+2023-04-14,2022,Hannover 96,1. FC Heidenheim 1846,0,3,0
+2023-04-14,2022,SpVgg Greuther Fürth,Jahn Regensburg,2,1,0
+2023-04-15,2022,1. FC Kaiserslautern,Hamburger SV,2,0,0
+2023-04-15,2022,1. FC Magdeburg,SV Sandhausen,1,2,0
+2023-04-15,2022,Holstein Kiel,1. FC Nürnberg,2,1,0
+2023-04-15,2022,SC Paderborn 07,Hansa Rostock,3,0,0
+2023-04-16,2022,FC St. Pauli,Eintracht Braunschweig,1,2,0
+2023-04-16,2022,Fortuna Düsseldorf,SV Darmstadt 98,1,0,0
+2023-04-16,2022,Karlsruher SC,DSC Arminia Bielefeld,4,2,0
+2023-04-21,2022,Hamburger SV,FC St. Pauli,4,3,0
+2023-04-21,2022,SV Darmstadt 98,Karlsruher SC,2,1,0
+2023-04-22,2022,1. FC Nürnberg,Fortuna Düsseldorf,2,0,0
+2023-04-22,2022,DSC Arminia Bielefeld,Hannover 96,1,3,0
+2023-04-22,2022,Eintracht Braunschweig,1. FC Magdeburg,1,2,0
+2023-04-22,2022,Hansa Rostock,SpVgg Greuther Fürth,2,0,0
+2023-04-23,2022,1. FC Heidenheim 1846,Holstein Kiel,3,0,0
+2023-04-23,2022,Jahn Regensburg,1. FC Kaiserslautern,0,0,0
+2023-04-23,2022,SV Sandhausen,SC Paderborn 07,2,2,0
+2023-04-28,2022,SC Paderborn 07,Eintracht Braunschweig,5,1,0
+2023-04-28,2022,SpVgg Greuther Fürth,1. FC Heidenheim 1846,0,2,0
+2023-04-29,2022,1. FC Kaiserslautern,Hansa Rostock,0,1,0
+2023-04-29,2022,1. FC Magdeburg,Hamburger SV,3,2,0
+2023-04-29,2022,FC St. Pauli,DSC Arminia Bielefeld,2,1,0
+2023-04-29,2022,Hannover 96,1. FC Nürnberg,3,0,0
+2023-04-30,2022,Fortuna Düsseldorf,Karlsruher SC,3,2,0
+2023-04-30,2022,Holstein Kiel,SV Darmstadt 98,0,3,0
+2023-04-30,2022,SV Sandhausen,Jahn Regensburg,2,1,0
+2023-05-05,2022,DSC Arminia Bielefeld,SpVgg Greuther Fürth,1,1,0
+2023-05-05,2022,Hamburger SV,SC Paderborn 07,2,2,0
+2023-05-06,2022,Fortuna Düsseldorf,Holstein Kiel,3,0,0
+2023-05-06,2022,Hansa Rostock,Jahn Regensburg,2,0,0
+2023-05-06,2022,Karlsruher SC,Hannover 96,2,1,0
+2023-05-06,2022,SV Darmstadt 98,FC St. Pauli,0,3,0
+2023-05-07,2022,1. FC Heidenheim 1846,1. FC Magdeburg,0,0,0
+2023-05-07,2022,1. FC Nürnberg,1. FC Kaiserslautern,3,3,0
+2023-05-07,2022,Eintracht Braunschweig,SV Sandhausen,2,1,0
+2023-05-12,2022,1. FC Magdeburg,1. FC Nürnberg,2,2,0
+2023-05-12,2022,SV Sandhausen,Hansa Rostock,1,2,0
+2023-05-13,2022,1. FC Kaiserslautern,DSC Arminia Bielefeld,1,2,0
+2023-05-13,2022,FC St. Pauli,Fortuna Düsseldorf,0,0,0
+2023-05-13,2022,Holstein Kiel,Karlsruher SC,2,1,0
+2023-05-13,2022,SpVgg Greuther Fürth,Eintracht Braunschweig,2,2,0
+2023-05-14,2022,Hannover 96,SV Darmstadt 98,2,1,0
+2023-05-14,2022,Jahn Regensburg,Hamburger SV,1,5,0
+2023-05-14,2022,SC Paderborn 07,1. FC Heidenheim 1846,3,2,0
+2023-05-19,2022,Holstein Kiel,FC St. Pauli,3,4,0
+2023-05-19,2022,SV Darmstadt 98,1. FC Magdeburg,1,0,0
+2023-05-20,2022,1. FC Heidenheim 1846,SV Sandhausen,1,0,0
+2023-05-20,2022,DSC Arminia Bielefeld,SC Paderborn 07,2,2,0
+2023-05-20,2022,Eintracht Braunschweig,Jahn Regensburg,1,2,0
+2023-05-20,2022,Hamburger SV,SpVgg Greuther Fürth,2,1,0
+2023-05-21,2022,1. FC Nürnberg,Hansa Rostock,0,0,0
+2023-05-21,2022,Fortuna Düsseldorf,Hannover 96,3,3,0
+2023-05-21,2022,Karlsruher SC,1. FC Kaiserslautern,2,0,0
+2023-05-28,2022,1. FC Kaiserslautern,Fortuna Düsseldorf,0,3,0
+2023-05-28,2022,1. FC Magdeburg,DSC Arminia Bielefeld,4,0,0
+2023-05-28,2022,FC St. Pauli,Karlsruher SC,1,1,0
+2023-05-28,2022,Hannover 96,Holstein Kiel,1,5,0
+2023-05-28,2022,Hansa Rostock,Eintracht Braunschweig,2,1,0
+2023-05-28,2022,Jahn Regensburg,1. FC Heidenheim 1846,2,3,0
+2023-05-28,2022,SC Paderborn 07,1. FC Nürnberg,0,1,0
+2023-05-28,2022,SV Sandhausen,Hamburger SV,0,1,0
+2023-05-28,2022,SpVgg Greuther Fürth,SV Darmstadt 98,4,0,0
+2023-07-28,2023,Hamburger SV,FC Schalke 04,5,3,0
+2023-07-29,2023,1. FC Kaiserslautern,FC St. Pauli,1,2,0
+2023-07-29,2023,Fortuna Düsseldorf,Hertha BSC,1,0,0
+2023-07-29,2023,Hannover 96,SV 07 Elversberg,2,2,0
+2023-07-29,2023,SV Wehen Wiesbaden,1. FC Magdeburg,1,1,0
+2023-07-29,2023,VfL Osnabrück,Karlsruher SC,2,3,0
+2023-07-30,2023,Eintracht Braunschweig,Holstein Kiel,0,1,0
+2023-07-30,2023,Hansa Rostock,1. FC Nürnberg,2,0,0
+2023-07-30,2023,SpVgg Greuther Fürth,SC Paderborn 07,5,0,0
+2023-08-04,2023,Hertha BSC,SV Wehen Wiesbaden,0,1,0
+2023-08-04,2023,SC Paderborn 07,VfL Osnabrück,1,1,0
+2023-08-05,2023,FC Schalke 04,1. FC Kaiserslautern,3,0,0
+2023-08-05,2023,FC St. Pauli,Fortuna Düsseldorf,0,0,0
+2023-08-05,2023,Holstein Kiel,SpVgg Greuther Fürth,2,1,0
+2023-08-05,2023,SV 07 Elversberg,Hansa Rostock,1,2,0
+2023-08-06,2023,1. FC Magdeburg,Eintracht Braunschweig,2,1,0
+2023-08-06,2023,1. FC Nürnberg,Hannover 96,2,2,0
+2023-08-06,2023,Karlsruher SC,Hamburger SV,2,2,0
+2023-08-18,2023,1. FC Kaiserslautern,SV 07 Elversberg,3,2,0
+2023-08-18,2023,SV Wehen Wiesbaden,Karlsruher SC,1,0,0
+2023-08-19,2023,Fortuna Düsseldorf,SC Paderborn 07,1,2,0
+2023-08-19,2023,Hamburger SV,Hertha BSC,3,0,0
+2023-08-19,2023,Hansa Rostock,Hannover 96,1,2,0
+2023-08-19,2023,SpVgg Greuther Fürth,FC St. Pauli,0,0,0
+2023-08-20,2023,Eintracht Braunschweig,FC Schalke 04,1,0,0
+2023-08-20,2023,Holstein Kiel,1. FC Magdeburg,2,4,0
+2023-08-20,2023,VfL Osnabrück,1. FC Nürnberg,2,3,0
+2023-08-25,2023,FC Schalke 04,Holstein Kiel,0,2,0
+2023-08-25,2023,SC Paderborn 07,1. FC Kaiserslautern,1,2,0
+2023-08-26,2023,Hannover 96,Hamburger SV,0,1,0
+2023-08-26,2023,Hansa Rostock,VfL Osnabrück,2,1,0
+2023-08-26,2023,Hertha BSC,SpVgg Greuther Fürth,5,0,0
+2023-08-26,2023,SV 07 Elversberg,Fortuna Düsseldorf,0,5,0
+2023-08-27,2023,1. FC Nürnberg,SV Wehen Wiesbaden,2,1,0
+2023-08-27,2023,FC St. Pauli,1. FC Magdeburg,0,0,0
+2023-08-27,2023,Karlsruher SC,Eintracht Braunschweig,2,0,0
+2023-09-01,2023,Eintracht Braunschweig,FC St. Pauli,1,1,0
+2023-09-01,2023,Fortuna Düsseldorf,Karlsruher SC,3,1,0
+2023-09-02,2023,1. FC Kaiserslautern,1. FC Nürnberg,3,1,0
+2023-09-02,2023,1. FC Magdeburg,Hertha BSC,6,4,0
+2023-09-02,2023,Holstein Kiel,SC Paderborn 07,2,1,0
+2023-09-02,2023,SV Wehen Wiesbaden,FC Schalke 04,1,1,0
+2023-09-03,2023,Hamburger SV,Hansa Rostock,2,0,0
+2023-09-03,2023,SpVgg Greuther Fürth,Hannover 96,1,3,0
+2023-09-03,2023,VfL Osnabrück,SV 07 Elversberg,0,1,0
+2023-09-15,2023,1. FC Nürnberg,SpVgg Greuther Fürth,1,1,0
+2023-09-15,2023,SC Paderborn 07,SV Wehen Wiesbaden,2,1,0
+2023-09-16,2023,FC Schalke 04,1. FC Magdeburg,4,3,0
+2023-09-16,2023,Hansa Rostock,Fortuna Düsseldorf,1,3,0
+2023-09-16,2023,Karlsruher SC,1. FC Kaiserslautern,1,1,0
+2023-09-16,2023,SV 07 Elversberg,Hamburger SV,2,1,0
+2023-09-17,2023,FC St. Pauli,Holstein Kiel,5,1,0
+2023-09-17,2023,Hannover 96,VfL Osnabrück,7,0,0
+2023-09-17,2023,Hertha BSC,Eintracht Braunschweig,3,0,0
+2023-09-22,2023,1. FC Magdeburg,SC Paderborn 07,1,1,0
+2023-09-22,2023,VfL Osnabrück,Hamburger SV,2,1,0
+2023-09-23,2023,Eintracht Braunschweig,1. FC Nürnberg,2,2,0
+2023-09-23,2023,FC St. Pauli,FC Schalke 04,3,1,0
+2023-09-23,2023,SV Wehen Wiesbaden,SV 07 Elversberg,0,2,0
+2023-09-23,2023,SpVgg Greuther Fürth,Karlsruher SC,4,3,0
+2023-09-24,2023,1. FC Kaiserslautern,Hansa Rostock,3,1,0
+2023-09-24,2023,Fortuna Düsseldorf,Hannover 96,1,1,0
+2023-09-24,2023,Holstein Kiel,Hertha BSC,2,3,0
+2023-09-29,2023,Hamburger SV,Fortuna Düsseldorf,1,0,0
+2023-09-29,2023,SC Paderborn 07,FC Schalke 04,3,1,0
+2023-09-30,2023,Hannover 96,SV Wehen Wiesbaden,2,0,0
+2023-09-30,2023,Hansa Rostock,Eintracht Braunschweig,1,0,0
+2023-09-30,2023,Hertha BSC,FC St. Pauli,1,2,0
+2023-09-30,2023,Karlsruher SC,Holstein Kiel,0,2,0
+2023-10-01,2023,1. FC Nürnberg,1. FC Magdeburg,1,0,0
+2023-10-01,2023,SV 07 Elversberg,SpVgg Greuther Fürth,1,1,0
+2023-10-01,2023,VfL Osnabrück,1. FC Kaiserslautern,2,2,0
+2023-10-06,2023,1. FC Kaiserslautern,Hannover 96,3,1,0
+2023-10-06,2023,Fortuna Düsseldorf,VfL Osnabrück,1,1,0
+2023-10-07,2023,1. FC Magdeburg,Karlsruher SC,1,1,0
+2023-10-07,2023,FC St. Pauli,1. FC Nürnberg,5,1,0
+2023-10-07,2023,SV Wehen Wiesbaden,Hamburger SV,1,1,0
+2023-10-07,2023,SpVgg Greuther Fürth,Hansa Rostock,1,0,0
+2023-10-08,2023,Eintracht Braunschweig,SC Paderborn 07,1,3,0
+2023-10-08,2023,FC Schalke 04,Hertha BSC,1,2,0
+2023-10-08,2023,Holstein Kiel,SV 07 Elversberg,1,1,0
+2023-10-20,2023,Hannover 96,1. FC Magdeburg,2,1,0
+2023-10-20,2023,SV 07 Elversberg,Eintracht Braunschweig,3,0,0
+2023-10-21,2023,Fortuna Düsseldorf,1. FC Kaiserslautern,4,3,0
+2023-10-21,2023,Hamburger SV,SpVgg Greuther Fürth,2,0,0
+2023-10-21,2023,SC Paderborn 07,FC St. Pauli,2,2,0
+2023-10-21,2023,VfL Osnabrück,SV Wehen Wiesbaden,0,2,0
+2023-10-22,2023,1. FC Nürnberg,Hertha BSC,3,1,0
+2023-10-22,2023,Hansa Rostock,Holstein Kiel,1,3,0
+2023-10-22,2023,Karlsruher SC,FC Schalke 04,3,0,0
+2023-10-27,2023,Eintracht Braunschweig,Fortuna Düsseldorf,1,4,0
+2023-10-27,2023,SpVgg Greuther Fürth,VfL Osnabrück,4,0,0
+2023-10-28,2023,1. FC Kaiserslautern,Hamburger SV,3,3,0
+2023-10-28,2023,FC Schalke 04,Hannover 96,3,2,0
+2023-10-28,2023,FC St. Pauli,Karlsruher SC,2,1,0
+2023-10-28,2023,Hertha BSC,SC Paderborn 07,3,1,0
+2023-10-29,2023,1. FC Magdeburg,SV 07 Elversberg,1,2,0
+2023-10-29,2023,Holstein Kiel,1. FC Nürnberg,0,2,0
+2023-10-29,2023,SV Wehen Wiesbaden,Hansa Rostock,1,0,0
+2023-11-03,2023,Fortuna Düsseldorf,SV Wehen Wiesbaden,1,3,0
+2023-11-03,2023,SV 07 Elversberg,FC St. Pauli,0,2,0
+2023-11-04,2023,1. FC Kaiserslautern,SpVgg Greuther Fürth,0,2,0
+2023-11-04,2023,1. FC Nürnberg,FC Schalke 04,1,2,0
+2023-11-04,2023,Hamburger SV,1. FC Magdeburg,2,0,0
+2023-11-04,2023,VfL Osnabrück,Holstein Kiel,1,1,0
+2023-11-05,2023,Hannover 96,Eintracht Braunschweig,2,0,0
+2023-11-05,2023,Hansa Rostock,Hertha BSC,0,0,0
+2023-11-05,2023,Karlsruher SC,SC Paderborn 07,0,3,0
+2023-11-10,2023,FC Schalke 04,SV 07 Elversberg,1,2,0
+2023-11-10,2023,FC St. Pauli,Hannover 96,0,0,0
+2023-11-11,2023,Eintracht Braunschweig,VfL Osnabrück,3,2,0
+2023-11-11,2023,Hertha BSC,Karlsruher SC,2,2,0
+2023-11-11,2023,Holstein Kiel,Hamburger SV,4,2,0
+2023-11-11,2023,SC Paderborn 07,1. FC Nürnberg,1,3,0
+2023-11-12,2023,1. FC Magdeburg,Hansa Rostock,1,2,0
+2023-11-12,2023,SV Wehen Wiesbaden,1. FC Kaiserslautern,2,1,0
+2023-11-12,2023,SpVgg Greuther Fürth,Fortuna Düsseldorf,1,0,0
+2023-11-24,2023,Hamburger SV,Eintracht Braunschweig,2,1,0
+2023-11-24,2023,Hannover 96,Hertha BSC,2,2,0
+2023-11-25,2023,Fortuna Düsseldorf,FC Schalke 04,5,3,0
+2023-11-25,2023,Hansa Rostock,FC St. Pauli,2,3,0
+2023-11-25,2023,SV 07 Elversberg,SC Paderborn 07,4,1,0
+2023-11-25,2023,VfL Osnabrück,1. FC Magdeburg,0,2,0
+2023-11-26,2023,1. FC Kaiserslautern,Holstein Kiel,0,3,0
+2023-11-26,2023,Karlsruher SC,1. FC Nürnberg,4,1,0
+2023-11-26,2023,SpVgg Greuther Fürth,SV Wehen Wiesbaden,2,0,0
+2023-12-01,2023,FC Schalke 04,VfL Osnabrück,4,0,0
+2023-12-01,2023,FC St. Pauli,Hamburger SV,2,2,0
+2023-12-02,2023,1. FC Magdeburg,1. FC Kaiserslautern,4,1,0
+2023-12-02,2023,1. FC Nürnberg,Fortuna Düsseldorf,0,5,0
+2023-12-02,2023,Eintracht Braunschweig,SpVgg Greuther Fürth,0,1,0
+2023-12-02,2023,Holstein Kiel,SV Wehen Wiesbaden,3,2,0
+2023-12-03,2023,Hertha BSC,SV 07 Elversberg,5,1,0
+2023-12-03,2023,Karlsruher SC,Hansa Rostock,2,2,0
+2023-12-03,2023,SC Paderborn 07,Hannover 96,1,0,0
+2023-12-08,2023,Hannover 96,Karlsruher SC,2,2,0
+2023-12-08,2023,SV Wehen Wiesbaden,Eintracht Braunschweig,1,3,0
+2023-12-09,2023,1. FC Kaiserslautern,Hertha BSC,1,2,0
+2023-12-09,2023,Hamburger SV,SC Paderborn 07,1,2,0
+2023-12-09,2023,SpVgg Greuther Fürth,1. FC Magdeburg,1,1,0
+2023-12-09,2023,VfL Osnabrück,FC St. Pauli,1,1,0
+2023-12-10,2023,Fortuna Düsseldorf,Holstein Kiel,0,1,0
+2023-12-10,2023,Hansa Rostock,FC Schalke 04,0,2,0
+2023-12-10,2023,SV 07 Elversberg,1. FC Nürnberg,0,1,0
+2023-12-15,2023,FC Schalke 04,SpVgg Greuther Fürth,2,2,0
+2023-12-15,2023,SC Paderborn 07,Hansa Rostock,3,0,0
+2023-12-16,2023,1. FC Magdeburg,Fortuna Düsseldorf,2,3,0
+2023-12-16,2023,1. FC Nürnberg,Hamburger SV,0,2,0
+2023-12-16,2023,Hertha BSC,VfL Osnabrück,0,0,0
+2023-12-16,2023,Holstein Kiel,Hannover 96,3,0,0
+2023-12-17,2023,Eintracht Braunschweig,1. FC Kaiserslautern,2,1,0
+2023-12-17,2023,FC St. Pauli,SV Wehen Wiesbaden,1,1,0
+2023-12-17,2023,Karlsruher SC,SV 07 Elversberg,3,2,0
+2024-01-19,2023,Holstein Kiel,Eintracht Braunschweig,1,2,0
+2024-01-19,2023,Karlsruher SC,VfL Osnabrück,2,1,0
+2024-01-20,2023,1. FC Nürnberg,Hansa Rostock,3,0,0
+2024-01-20,2023,FC Schalke 04,Hamburger SV,0,2,0
+2024-01-20,2023,FC St. Pauli,1. FC Kaiserslautern,2,0,0
+2024-01-20,2023,SV 07 Elversberg,Hannover 96,2,2,0
+2024-01-21,2023,1. FC Magdeburg,SV Wehen Wiesbaden,1,0,0
+2024-01-21,2023,Hertha BSC,Fortuna Düsseldorf,2,2,0
+2024-01-21,2023,SC Paderborn 07,SpVgg Greuther Fürth,0,1,0
+2024-01-26,2023,1. FC Kaiserslautern,FC Schalke 04,4,1,0
+2024-01-26,2023,Hannover 96,1. FC Nürnberg,3,0,0
+2024-01-27,2023,Fortuna Düsseldorf,FC St. Pauli,1,2,0
+2024-01-27,2023,Hansa Rostock,SV 07 Elversberg,2,1,0
+2024-01-27,2023,SV Wehen Wiesbaden,Hertha BSC,3,1,0
+2024-01-27,2023,VfL Osnabrück,SC Paderborn 07,0,0,0
+2024-01-28,2023,Eintracht Braunschweig,1. FC Magdeburg,1,0,0
+2024-01-28,2023,Hamburger SV,Karlsruher SC,3,4,0
+2024-01-28,2023,SpVgg Greuther Fürth,Holstein Kiel,2,1,0
+2024-02-02,2023,1. FC Magdeburg,Holstein Kiel,1,1,0
+2024-02-02,2023,Karlsruher SC,SV Wehen Wiesbaden,2,2,0
+2024-02-03,2023,1. FC Nürnberg,VfL Osnabrück,2,2,0
+2024-02-03,2023,FC Schalke 04,Eintracht Braunschweig,1,0,0
+2024-02-03,2023,FC St. Pauli,SpVgg Greuther Fürth,3,2,0
+2024-02-03,2023,Hertha BSC,Hamburger SV,1,2,0
+2024-02-04,2023,Hannover 96,Hansa Rostock,2,1,0
+2024-02-04,2023,SC Paderborn 07,Fortuna Düsseldorf,4,3,0
+2024-02-04,2023,SV 07 Elversberg,1. FC Kaiserslautern,2,1,0
+2024-02-09,2023,Hamburger SV,Hannover 96,3,4,0
+2024-02-09,2023,SV Wehen Wiesbaden,1. FC Nürnberg,1,1,0
+2024-02-10,2023,1. FC Kaiserslautern,SC Paderborn 07,1,2,0
+2024-02-10,2023,1. FC Magdeburg,FC St. Pauli,1,0,0
+2024-02-10,2023,Eintracht Braunschweig,Karlsruher SC,2,0,0
+2024-02-10,2023,Fortuna Düsseldorf,SV 07 Elversberg,1,1,0
+2024-02-11,2023,Holstein Kiel,FC Schalke 04,1,0,0
+2024-02-11,2023,SpVgg Greuther Fürth,Hertha BSC,1,2,0
+2024-02-11,2023,VfL Osnabrück,Hansa Rostock,0,0,0
+2024-02-16,2023,Hannover 96,SpVgg Greuther Fürth,2,1,0
+2024-02-16,2023,Hertha BSC,1. FC Magdeburg,3,2,0
+2024-02-17,2023,FC Schalke 04,SV Wehen Wiesbaden,1,0,0
+2024-02-17,2023,Hansa Rostock,Hamburger SV,2,2,0
+2024-02-17,2023,Karlsruher SC,Fortuna Düsseldorf,2,2,0
+2024-02-17,2023,SC Paderborn 07,Holstein Kiel,0,4,0
+2024-02-18,2023,1. FC Nürnberg,1. FC Kaiserslautern,1,1,0
+2024-02-18,2023,FC St. Pauli,Eintracht Braunschweig,1,0,0
+2024-02-18,2023,SV 07 Elversberg,VfL Osnabrück,3,1,0
+2024-02-23,2023,Holstein Kiel,FC St. Pauli,3,4,0
+2024-02-23,2023,SV Wehen Wiesbaden,SC Paderborn 07,1,2,0
+2024-02-24,2023,1. FC Kaiserslautern,Karlsruher SC,0,4,0
+2024-02-24,2023,1. FC Magdeburg,FC Schalke 04,3,0,0
+2024-02-24,2023,Eintracht Braunschweig,Hertha BSC,1,1,0
+2024-02-24,2023,VfL Osnabrück,Hannover 96,1,0,0
+2024-02-25,2023,Fortuna Düsseldorf,Hansa Rostock,2,0,0
+2024-02-25,2023,Hamburger SV,SV 07 Elversberg,1,0,0
+2024-02-25,2023,SpVgg Greuther Fürth,1. FC Nürnberg,2,1,0
+2024-03-01,2023,FC Schalke 04,FC St. Pauli,3,1,0
+2024-03-01,2023,Hertha BSC,Holstein Kiel,2,2,0
+2024-03-02,2023,1. FC Nürnberg,Eintracht Braunschweig,2,1,0
+2024-03-02,2023,Hannover 96,Fortuna Düsseldorf,2,2,0
+2024-03-02,2023,Hansa Rostock,1. FC Kaiserslautern,0,3,0
+2024-03-02,2023,Karlsruher SC,SpVgg Greuther Fürth,4,0,0
+2024-03-03,2023,Hamburger SV,VfL Osnabrück,1,2,0
+2024-03-03,2023,SC Paderborn 07,1. FC Magdeburg,0,0,0
+2024-03-03,2023,SV 07 Elversberg,SV Wehen Wiesbaden,0,3,0
+2024-03-08,2023,Eintracht Braunschweig,Hansa Rostock,0,1,0
+2024-03-08,2023,Fortuna Düsseldorf,Hamburger SV,2,0,0
+2024-03-09,2023,1. FC Magdeburg,1. FC Nürnberg,0,1,0
+2024-03-09,2023,FC Schalke 04,SC Paderborn 07,3,3,0
+2024-03-09,2023,Holstein Kiel,Karlsruher SC,1,0,0
+2024-03-09,2023,SV Wehen Wiesbaden,Hannover 96,1,1,0
+2024-03-10,2023,1. FC Kaiserslautern,VfL Osnabrück,3,2,0
+2024-03-10,2023,FC St. Pauli,Hertha BSC,2,0,0
+2024-03-10,2023,SpVgg Greuther Fürth,SV 07 Elversberg,1,4,0
+2024-03-15,2023,SC Paderborn 07,Eintracht Braunschweig,1,2,0
+2024-03-15,2023,VfL Osnabrück,Fortuna Düsseldorf,0,4,0
+2024-03-16,2023,1. FC Nürnberg,FC St. Pauli,0,2,0
+2024-03-16,2023,Hannover 96,1. FC Kaiserslautern,1,1,0
+2024-03-16,2023,Hansa Rostock,SpVgg Greuther Fürth,1,0,0
+2024-03-16,2023,SV 07 Elversberg,Holstein Kiel,0,2,0
+2024-03-17,2023,Hamburger SV,SV Wehen Wiesbaden,3,0,0
+2024-03-17,2023,Hertha BSC,FC Schalke 04,5,2,0
+2024-03-17,2023,Karlsruher SC,1. FC Magdeburg,7,0,0
+2024-03-30,2023,1. FC Kaiserslautern,Fortuna Düsseldorf,1,3,0
+2024-03-30,2023,Eintracht Braunschweig,SV 07 Elversberg,5,0,0
+2024-03-30,2023,Hertha BSC,1. FC Nürnberg,3,3,0
+2024-03-30,2023,Holstein Kiel,Hansa Rostock,2,0,0
+2024-03-31,2023,1. FC Magdeburg,Hannover 96,0,3,0
+2024-03-31,2023,FC Schalke 04,Karlsruher SC,0,0,0
+2024-03-31,2023,FC St. Pauli,SC Paderborn 07,2,1,0
+2024-03-31,2023,SV Wehen Wiesbaden,VfL Osnabrück,0,1,0
+2024-03-31,2023,SpVgg Greuther Fürth,Hamburger SV,1,1,0
+2024-04-05,2023,Hansa Rostock,SV Wehen Wiesbaden,3,1,0
+2024-04-05,2023,SC Paderborn 07,Hertha BSC,2,3,0
+2024-04-06,2023,1. FC Nürnberg,Holstein Kiel,0,4,0
+2024-04-06,2023,Hamburger SV,1. FC Kaiserslautern,2,1,0
+2024-04-06,2023,Karlsruher SC,FC St. Pauli,2,1,0
+2024-04-06,2023,SV 07 Elversberg,1. FC Magdeburg,0,0,0
+2024-04-07,2023,Fortuna Düsseldorf,Eintracht Braunschweig,2,0,0
+2024-04-07,2023,Hannover 96,FC Schalke 04,1,1,0
+2024-04-07,2023,VfL Osnabrück,SpVgg Greuther Fürth,2,0,0
+2024-04-12,2023,Hertha BSC,Hansa Rostock,4,0,0
+2024-04-12,2023,SpVgg Greuther Fürth,1. FC Kaiserslautern,2,1,0
+2024-04-13,2023,FC Schalke 04,1. FC Nürnberg,2,0,0
+2024-04-13,2023,Holstein Kiel,VfL Osnabrück,4,0,0
+2024-04-13,2023,SC Paderborn 07,Karlsruher SC,1,1,0
+2024-04-13,2023,SV Wehen Wiesbaden,Fortuna Düsseldorf,0,2,0
+2024-04-14,2023,1. FC Magdeburg,Hamburger SV,2,2,0
+2024-04-14,2023,Eintracht Braunschweig,Hannover 96,0,0,0
+2024-04-14,2023,FC St. Pauli,SV 07 Elversberg,3,4,0
+2024-04-19,2023,1. FC Nürnberg,SC Paderborn 07,0,2,0
+2024-04-19,2023,SV 07 Elversberg,FC Schalke 04,1,1,0
+2024-04-20,2023,1. FC Kaiserslautern,SV Wehen Wiesbaden,1,1,0
+2024-04-20,2023,Fortuna Düsseldorf,SpVgg Greuther Fürth,1,0,0
+2024-04-20,2023,Hamburger SV,Holstein Kiel,0,1,0
+2024-04-20,2023,VfL Osnabrück,Eintracht Braunschweig,0,3,0
+2024-04-21,2023,Hannover 96,FC St. Pauli,1,2,0
+2024-04-21,2023,Hansa Rostock,1. FC Magdeburg,0,2,0
+2024-04-21,2023,Karlsruher SC,Hertha BSC,3,2,0
+2024-04-26,2023,FC St. Pauli,Hansa Rostock,1,0,0
+2024-04-26,2023,Hertha BSC,Hannover 96,1,1,0
+2024-04-27,2023,Eintracht Braunschweig,Hamburger SV,0,4,0
+2024-04-27,2023,FC Schalke 04,Fortuna Düsseldorf,1,1,0
+2024-04-27,2023,Holstein Kiel,1. FC Kaiserslautern,1,3,0
+2024-04-27,2023,SC Paderborn 07,SV 07 Elversberg,3,1,0
+2024-04-28,2023,1. FC Magdeburg,VfL Osnabrück,1,1,0
+2024-04-28,2023,1. FC Nürnberg,Karlsruher SC,0,1,0
+2024-04-28,2023,SV Wehen Wiesbaden,SpVgg Greuther Fürth,3,5,0
+2024-05-03,2023,Fortuna Düsseldorf,1. FC Nürnberg,3,1,0
+2024-05-03,2023,Hamburger SV,FC St. Pauli,1,0,0
+2024-05-04,2023,1. FC Kaiserslautern,1. FC Magdeburg,4,1,0
+2024-05-04,2023,Hansa Rostock,Karlsruher SC,1,2,0
+2024-05-04,2023,SpVgg Greuther Fürth,Eintracht Braunschweig,3,3,0
+2024-05-05,2023,Hannover 96,SC Paderborn 07,3,2,0
+2024-05-05,2023,SV 07 Elversberg,Hertha BSC,4,2,0
+2024-05-05,2023,SV Wehen Wiesbaden,Holstein Kiel,0,1,0
+2024-05-07,2023,VfL Osnabrück,FC Schalke 04,0,4,0
+2024-05-10,2023,1. FC Magdeburg,SpVgg Greuther Fürth,0,0,0
+2024-05-10,2023,SC Paderborn 07,Hamburger SV,1,0,0
+2024-05-11,2023,1. FC Nürnberg,SV 07 Elversberg,3,0,0
+2024-05-11,2023,FC Schalke 04,Hansa Rostock,2,1,0
+2024-05-11,2023,Hertha BSC,1. FC Kaiserslautern,3,1,0
+2024-05-11,2023,Holstein Kiel,Fortuna Düsseldorf,1,1,0
+2024-05-12,2023,Eintracht Braunschweig,SV Wehen Wiesbaden,1,0,0
+2024-05-12,2023,FC St. Pauli,VfL Osnabrück,3,1,0
+2024-05-12,2023,Karlsruher SC,Hannover 96,1,2,0
+2024-05-19,2023,1. FC Kaiserslautern,Eintracht Braunschweig,5,0,0
+2024-05-19,2023,Fortuna Düsseldorf,1. FC Magdeburg,3,2,0
+2024-05-19,2023,Hamburger SV,1. FC Nürnberg,4,1,0
+2024-05-19,2023,Hannover 96,Holstein Kiel,1,2,0
+2024-05-19,2023,Hansa Rostock,SC Paderborn 07,1,2,0
+2024-05-19,2023,SV 07 Elversberg,Karlsruher SC,0,3,0
+2024-05-19,2023,SV Wehen Wiesbaden,FC St. Pauli,1,2,0
+2024-05-19,2023,SpVgg Greuther Fürth,FC Schalke 04,2,0,0
+2024-05-19,2023,VfL Osnabrück,Hertha BSC,2,1,0
+2024-08-02,2024,1. FC Köln,Hamburger SV,1,2,0
+2024-08-03,2024,1. FC Magdeburg,SV 07 Elversberg,0,0,0
+2024-08-03,2024,FC Schalke 04,Eintracht Braunschweig,5,1,0
+2024-08-03,2024,Hannover 96,Jahn Regensburg,2,0,0
+2024-08-03,2024,Hertha BSC,SC Paderborn 07,1,2,0
+2024-08-03,2024,Karlsruher SC,1. FC Nürnberg,3,2,0
+2024-08-04,2024,SSV Ulm 1846,1. FC Kaiserslautern,1,2,0
+2024-08-04,2024,SV Darmstadt 98,Fortuna Düsseldorf,0,2,0
+2024-08-04,2024,SpVgg Greuther Fürth,Preußen Münster,3,1,0
+2024-08-09,2024,1. FC Kaiserslautern,SpVgg Greuther Fürth,2,2,0
+2024-08-09,2024,Jahn Regensburg,SSV Ulm 1846,1,0,0
+2024-08-10,2024,1. FC Nürnberg,FC Schalke 04,3,1,0
+2024-08-10,2024,Fortuna Düsseldorf,Karlsruher SC,0,0,0
+2024-08-10,2024,Hamburger SV,Hertha BSC,1,1,0
+2024-08-10,2024,SV 07 Elversberg,1. FC Köln,2,2,0
+2024-08-11,2024,Eintracht Braunschweig,1. FC Magdeburg,1,3,0
+2024-08-11,2024,Preußen Münster,Hannover 96,0,0,0
+2024-08-11,2024,SC Paderborn 07,SV Darmstadt 98,3,1,0
+2024-08-23,2024,Hannover 96,Hamburger SV,1,0,0
+2024-08-23,2024,Karlsruher SC,SV 07 Elversberg,3,2,0
+2024-08-24,2024,1. FC Köln,Eintracht Braunschweig,5,0,0
+2024-08-24,2024,Hertha BSC,Jahn Regensburg,2,0,0
+2024-08-24,2024,Preußen Münster,1. FC Kaiserslautern,0,1,0
+2024-08-24,2024,SpVgg Greuther Fürth,SC Paderborn 07,1,1,0
+2024-08-25,2024,1. FC Magdeburg,FC Schalke 04,2,2,0
+2024-08-25,2024,SSV Ulm 1846,Fortuna Düsseldorf,1,2,0
+2024-08-25,2024,SV Darmstadt 98,1. FC Nürnberg,1,1,0
+2024-08-30,2024,Fortuna Düsseldorf,Hannover 96,1,0,0
+2024-08-30,2024,Jahn Regensburg,SpVgg Greuther Fürth,0,4,0
+2024-08-31,2024,1. FC Kaiserslautern,Hertha BSC,3,4,0
+2024-08-31,2024,1. FC Nürnberg,1. FC Magdeburg,0,4,0
+2024-08-31,2024,Hamburger SV,Preußen Münster,4,1,0
+2024-08-31,2024,SV 07 Elversberg,SV Darmstadt 98,4,0,0
+2024-09-01,2024,Eintracht Braunschweig,Karlsruher SC,1,2,0
+2024-09-01,2024,FC Schalke 04,1. FC Köln,1,3,0
+2024-09-01,2024,SC Paderborn 07,SSV Ulm 1846,0,0,0
+2024-09-13,2024,Karlsruher SC,FC Schalke 04,2,0,0
+2024-09-13,2024,Preußen Münster,SC Paderborn 07,3,3,0
+2024-09-14,2024,1. FC Köln,1. FC Magdeburg,1,2,0
+2024-09-14,2024,Hannover 96,1. FC Kaiserslautern,3,1,0
+2024-09-14,2024,SSV Ulm 1846,1. FC Nürnberg,1,2,0
+2024-09-14,2024,SV Darmstadt 98,Eintracht Braunschweig,1,1,0
+2024-09-15,2024,Hamburger SV,Jahn Regensburg,5,0,0
+2024-09-15,2024,Hertha BSC,Fortuna Düsseldorf,0,2,0
+2024-09-15,2024,SpVgg Greuther Fürth,SV 07 Elversberg,0,0,0
+2024-09-20,2024,FC Schalke 04,SV Darmstadt 98,3,5,0
+2024-09-20,2024,SC Paderborn 07,Hannover 96,2,1,0
+2024-09-21,2024,1. FC Kaiserslautern,Hamburger SV,2,2,0
+2024-09-21,2024,1. FC Nürnberg,Hertha BSC,0,2,0
+2024-09-21,2024,Eintracht Braunschweig,SpVgg Greuther Fürth,2,0,0
+2024-09-21,2024,Fortuna Düsseldorf,1. FC Köln,2,2,0
+2024-09-22,2024,1. FC Magdeburg,Karlsruher SC,2,2,0
+2024-09-22,2024,Jahn Regensburg,Preußen Münster,0,3,0
+2024-09-22,2024,SV 07 Elversberg,SSV Ulm 1846,1,3,0
+2024-09-27,2024,SSV Ulm 1846,Eintracht Braunschweig,3,1,0
+2024-09-27,2024,SpVgg Greuther Fürth,Fortuna Düsseldorf,1,2,0
+2024-09-28,2024,Hamburger SV,SC Paderborn 07,2,2,0
+2024-09-28,2024,Jahn Regensburg,1. FC Kaiserslautern,0,0,0
+2024-09-28,2024,Preußen Münster,FC Schalke 04,1,2,0
+2024-09-28,2024,SV Darmstadt 98,1. FC Magdeburg,1,2,0
+2024-09-29,2024,1. FC Köln,Karlsruher SC,4,4,0
+2024-09-29,2024,Hannover 96,1. FC Nürnberg,2,0,0
+2024-09-29,2024,Hertha BSC,SV 07 Elversberg,1,4,0
+2024-10-04,2024,Karlsruher SC,SV Darmstadt 98,3,3,0
+2024-10-04,2024,SC Paderborn 07,Jahn Regensburg,3,0,0
+2024-10-05,2024,1. FC Köln,SSV Ulm 1846,2,0,0
+2024-10-05,2024,1. FC Nürnberg,Preußen Münster,3,2,0
+2024-10-05,2024,FC Schalke 04,Hertha BSC,2,2,0
+2024-10-05,2024,SV 07 Elversberg,1. FC Kaiserslautern,1,0,0
+2024-10-06,2024,1. FC Magdeburg,SpVgg Greuther Fürth,2,2,0
+2024-10-06,2024,Eintracht Braunschweig,Hannover 96,2,0,0
+2024-10-06,2024,Fortuna Düsseldorf,Hamburger SV,0,3,0
+2024-10-18,2024,Hertha BSC,Eintracht Braunschweig,3,1,0
+2024-10-18,2024,SV Darmstadt 98,1. FC Köln,5,1,0
+2024-10-19,2024,1. FC Kaiserslautern,SC Paderborn 07,3,0,0
+2024-10-19,2024,Hannover 96,FC Schalke 04,1,0,0
+2024-10-19,2024,Jahn Regensburg,Fortuna Düsseldorf,0,3,0
+2024-10-19,2024,Preußen Münster,SV 07 Elversberg,1,1,0
+2024-10-20,2024,Hamburger SV,1. FC Magdeburg,3,1,0
+2024-10-20,2024,SSV Ulm 1846,Karlsruher SC,0,1,0
+2024-10-20,2024,SpVgg Greuther Fürth,1. FC Nürnberg,0,4,0
+2024-10-25,2024,1. FC Köln,SC Paderborn 07,1,2,0
+2024-10-25,2024,1. FC Nürnberg,Jahn Regensburg,8,3,0
+2024-10-26,2024,FC Schalke 04,SpVgg Greuther Fürth,3,4,0
+2024-10-26,2024,Fortuna Düsseldorf,1. FC Kaiserslautern,3,4,0
+2024-10-26,2024,Karlsruher SC,Hertha BSC,1,3,0
+2024-10-26,2024,SV 07 Elversberg,Hamburger SV,4,2,0
+2024-10-27,2024,1. FC Magdeburg,Hannover 96,0,3,0
+2024-10-27,2024,Eintracht Braunschweig,Preußen Münster,1,1,0
+2024-10-27,2024,SV Darmstadt 98,SSV Ulm 1846,1,1,0
+2024-11-01,2024,Preußen Münster,Fortuna Düsseldorf,1,0,0
+2024-11-01,2024,SSV Ulm 1846,FC Schalke 04,0,0,0
+2024-11-02,2024,Hannover 96,Karlsruher SC,2,1,0
+2024-11-02,2024,Hertha BSC,1. FC Köln,0,1,0
+2024-11-02,2024,Jahn Regensburg,SV 07 Elversberg,1,0,0
+2024-11-02,2024,SpVgg Greuther Fürth,SV Darmstadt 98,1,5,0
+2024-11-03,2024,1. FC Kaiserslautern,1. FC Magdeburg,2,2,0
+2024-11-03,2024,Hamburger SV,1. FC Nürnberg,1,1,0
+2024-11-03,2024,SC Paderborn 07,Eintracht Braunschweig,0,0,0
+2024-11-08,2024,1. FC Nürnberg,1. FC Kaiserslautern,0,0,0
+2024-11-08,2024,Eintracht Braunschweig,Hamburger SV,3,1,0
+2024-11-09,2024,1. FC Köln,SpVgg Greuther Fürth,1,0,0
+2024-11-09,2024,1. FC Magdeburg,SSV Ulm 1846,0,0,0
+2024-11-09,2024,Fortuna Düsseldorf,SC Paderborn 07,1,1,0
+2024-11-09,2024,SV Darmstadt 98,Hertha BSC,3,1,0
+2024-11-10,2024,FC Schalke 04,Jahn Regensburg,2,0,0
+2024-11-10,2024,Karlsruher SC,Preußen Münster,1,1,0
+2024-11-10,2024,SV 07 Elversberg,Hannover 96,3,1,0
+2024-11-22,2024,Preußen Münster,1. FC Köln,0,1,0
+2024-11-22,2024,SC Paderborn 07,1. FC Nürnberg,3,2,0
+2024-11-23,2024,Fortuna Düsseldorf,SV 07 Elversberg,0,2,0
+2024-11-23,2024,Hamburger SV,FC Schalke 04,2,2,0
+2024-11-23,2024,Hertha BSC,SSV Ulm 1846,2,2,0
+2024-11-23,2024,SpVgg Greuther Fürth,Karlsruher SC,2,3,0
+2024-11-24,2024,1. FC Kaiserslautern,Eintracht Braunschweig,3,2,0
+2024-11-24,2024,Hannover 96,SV Darmstadt 98,1,2,0
+2024-11-24,2024,Jahn Regensburg,1. FC Magdeburg,0,1,0
+2024-11-29,2024,1. FC Magdeburg,Hertha BSC,1,3,0
+2024-11-29,2024,FC Schalke 04,1. FC Kaiserslautern,0,3,0
+2024-11-30,2024,1. FC Köln,Hannover 96,2,2,0
+2024-11-30,2024,Eintracht Braunschweig,Jahn Regensburg,0,0,0
+2024-11-30,2024,SV 07 Elversberg,SC Paderborn 07,1,3,0
+2024-11-30,2024,SV Darmstadt 98,Preußen Münster,0,0,0
+2024-12-01,2024,1. FC Nürnberg,Fortuna Düsseldorf,2,2,0
+2024-12-01,2024,Karlsruher SC,Hamburger SV,1,3,0
+2024-12-01,2024,SSV Ulm 1846,SpVgg Greuther Fürth,1,1,0
+2024-12-06,2024,SC Paderborn 07,FC Schalke 04,2,4,0
+2024-12-06,2024,SV 07 Elversberg,1. FC Nürnberg,2,1,0
+2024-12-07,2024,1. FC Kaiserslautern,Karlsruher SC,3,1,0
+2024-12-07,2024,Hannover 96,SSV Ulm 1846,3,2,0
+2024-12-07,2024,Preußen Münster,1. FC Magdeburg,1,2,0
+2024-12-07,2024,SpVgg Greuther Fürth,Hertha BSC,2,1,0
+2024-12-08,2024,Fortuna Düsseldorf,Eintracht Braunschweig,5,0,0
+2024-12-08,2024,Hamburger SV,SV Darmstadt 98,2,2,0
+2024-12-08,2024,Jahn Regensburg,1. FC Köln,0,1,0
+2024-12-13,2024,Hertha BSC,Preußen Münster,1,2,0
+2024-12-13,2024,Karlsruher SC,Jahn Regensburg,4,2,0
+2024-12-14,2024,1. FC Magdeburg,SC Paderborn 07,1,1,0
+2024-12-14,2024,FC Schalke 04,Fortuna Düsseldorf,1,1,0
+2024-12-14,2024,SSV Ulm 1846,Hamburger SV,1,1,0
+2024-12-14,2024,SV Darmstadt 98,1. FC Kaiserslautern,5,1,0
+2024-12-15,2024,1. FC Köln,1. FC Nürnberg,3,1,0
+2024-12-15,2024,Eintracht Braunschweig,SV 07 Elversberg,0,3,0
+2024-12-15,2024,SpVgg Greuther Fürth,Hannover 96,1,0,0
+2024-12-20,2024,Fortuna Düsseldorf,1. FC Magdeburg,2,5,0
+2024-12-20,2024,SV 07 Elversberg,FC Schalke 04,1,4,0
+2024-12-21,2024,1. FC Nürnberg,Eintracht Braunschweig,1,0,0
+2024-12-21,2024,Hamburger SV,SpVgg Greuther Fürth,5,0,0
+2024-12-21,2024,Preußen Münster,SSV Ulm 1846,0,0,0
+2024-12-21,2024,SC Paderborn 07,Karlsruher SC,1,2,0
+2024-12-22,2024,1. FC Kaiserslautern,1. FC Köln,0,1,0
+2024-12-22,2024,Hannover 96,Hertha BSC,0,0,0
+2024-12-22,2024,Jahn Regensburg,SV Darmstadt 98,2,1,0
+2025-01-17,2024,Fortuna Düsseldorf,SV Darmstadt 98,2,2,0
+2025-01-17,2024,Jahn Regensburg,Hannover 96,0,1,0
+2025-01-18,2024,1. FC Kaiserslautern,SSV Ulm 1846,2,1,0
+2025-01-18,2024,Eintracht Braunschweig,FC Schalke 04,0,0,0
+2025-01-18,2024,Hamburger SV,1. FC Köln,1,0,0
+2025-01-18,2024,Preußen Münster,SpVgg Greuther Fürth,2,1,0
+2025-01-19,2024,1. FC Nürnberg,Karlsruher SC,2,1,0
+2025-01-19,2024,SC Paderborn 07,Hertha BSC,1,2,0
+2025-01-19,2024,SV 07 Elversberg,1. FC Magdeburg,2,5,0
+2025-01-24,2024,1. FC Magdeburg,Eintracht Braunschweig,1,1,0
+2025-01-24,2024,SpVgg Greuther Fürth,1. FC Kaiserslautern,2,4,0
+2025-01-25,2024,1. FC Köln,SV 07 Elversberg,1,0,0
+2025-01-25,2024,FC Schalke 04,1. FC Nürnberg,3,1,0
+2025-01-25,2024,Hertha BSC,Hamburger SV,2,3,0
+2025-01-25,2024,Karlsruher SC,Fortuna Düsseldorf,2,3,0
+2025-01-26,2024,Hannover 96,Preußen Münster,2,2,0
+2025-01-26,2024,SSV Ulm 1846,Jahn Regensburg,5,1,0
+2025-01-26,2024,SV Darmstadt 98,SC Paderborn 07,0,1,0
+2025-01-31,2024,1. FC Nürnberg,SV Darmstadt 98,1,0,0
+2025-01-31,2024,SV 07 Elversberg,Karlsruher SC,2,2,0
+2025-02-01,2024,Eintracht Braunschweig,1. FC Köln,1,2,0
+2025-02-01,2024,FC Schalke 04,1. FC Magdeburg,2,5,0
+2025-02-01,2024,Fortuna Düsseldorf,SSV Ulm 1846,3,2,0
+2025-02-01,2024,Jahn Regensburg,Hertha BSC,2,0,0
+2025-02-02,2024,1. FC Kaiserslautern,Preußen Münster,2,1,0
+2025-02-02,2024,Hamburger SV,Hannover 96,2,2,0
+2025-02-02,2024,SC Paderborn 07,SpVgg Greuther Fürth,1,2,0
+2025-02-07,2024,Preußen Münster,Hamburger SV,1,2,0
+2025-02-07,2024,SpVgg Greuther Fürth,Jahn Regensburg,2,1,0
+2025-02-08,2024,1. FC Magdeburg,1. FC Nürnberg,3,4,0
+2025-02-08,2024,Hertha BSC,1. FC Kaiserslautern,0,1,0
+2025-02-08,2024,SSV Ulm 1846,SC Paderborn 07,0,2,0
+2025-02-08,2024,SV Darmstadt 98,SV 07 Elversberg,0,3,0
+2025-02-09,2024,1. FC Köln,FC Schalke 04,1,0,0
+2025-02-09,2024,Hannover 96,Fortuna Düsseldorf,1,1,0
+2025-02-09,2024,Karlsruher SC,Eintracht Braunschweig,0,2,0
+2025-02-14,2024,1. FC Magdeburg,1. FC Köln,3,0,0
+2025-02-14,2024,SC Paderborn 07,Preußen Münster,2,0,0
+2025-02-15,2024,1. FC Kaiserslautern,Hannover 96,0,0,0
+2025-02-15,2024,Eintracht Braunschweig,SV Darmstadt 98,1,0,0
+2025-02-15,2024,Fortuna Düsseldorf,Hertha BSC,2,1,0
+2025-02-15,2024,SV 07 Elversberg,SpVgg Greuther Fürth,2,0,0
+2025-02-16,2024,1. FC Nürnberg,SSV Ulm 1846,2,0,0
+2025-02-16,2024,FC Schalke 04,Karlsruher SC,2,1,0
+2025-02-16,2024,Jahn Regensburg,Hamburger SV,1,1,0
+2025-02-21,2024,Hamburger SV,1. FC Kaiserslautern,3,0,0
+2025-02-21,2024,Hertha BSC,1. FC Nürnberg,0,0,0
+2025-02-22,2024,Hannover 96,SC Paderborn 07,1,1,0
+2025-02-22,2024,Karlsruher SC,1. FC Magdeburg,3,1,0
+2025-02-22,2024,Preußen Münster,Jahn Regensburg,2,0,0
+2025-02-22,2024,SSV Ulm 1846,SV 07 Elversberg,0,0,0
+2025-02-23,2024,1. FC Köln,Fortuna Düsseldorf,1,1,0
+2025-02-23,2024,SV Darmstadt 98,FC Schalke 04,2,0,0
+2025-02-23,2024,SpVgg Greuther Fürth,Eintracht Braunschweig,3,0,0
+2025-02-28,2024,FC Schalke 04,Preußen Münster,1,0,0
+2025-02-28,2024,Fortuna Düsseldorf,SpVgg Greuther Fürth,1,2,0
+2025-03-01,2024,1. FC Kaiserslautern,Jahn Regensburg,3,0,0
+2025-03-01,2024,1. FC Nürnberg,Hannover 96,1,2,0
+2025-03-01,2024,Eintracht Braunschweig,SSV Ulm 1846,1,1,0
+2025-03-01,2024,Karlsruher SC,1. FC Köln,1,0,0
+2025-03-02,2024,1. FC Magdeburg,SV Darmstadt 98,4,1,0
+2025-03-02,2024,SC Paderborn 07,Hamburger SV,2,0,0
+2025-03-02,2024,SV 07 Elversberg,Hertha BSC,4,0,0
+2025-03-07,2024,1. FC Kaiserslautern,SV 07 Elversberg,1,1,0
+2025-03-07,2024,SV Darmstadt 98,Karlsruher SC,3,0,0
+2025-03-08,2024,Hamburger SV,Fortuna Düsseldorf,4,1,0
+2025-03-08,2024,Hertha BSC,FC Schalke 04,1,2,0
+2025-03-08,2024,SSV Ulm 1846,1. FC Köln,0,1,0
+2025-03-08,2024,SpVgg Greuther Fürth,1. FC Magdeburg,1,1,0
+2025-03-09,2024,Hannover 96,Eintracht Braunschweig,1,1,0
+2025-03-09,2024,Jahn Regensburg,SC Paderborn 07,0,0,0
+2025-03-09,2024,Preußen Münster,1. FC Nürnberg,0,1,0
+2025-03-14,2024,1. FC Magdeburg,Hamburger SV,0,3,0
+2025-03-14,2024,FC Schalke 04,Hannover 96,1,2,0
+2025-03-15,2024,1. FC Köln,SV Darmstadt 98,2,1,0
+2025-03-15,2024,Fortuna Düsseldorf,Jahn Regensburg,1,0,0
+2025-03-15,2024,SC Paderborn 07,1. FC Kaiserslautern,5,3,0
+2025-03-15,2024,SV 07 Elversberg,Preußen Münster,0,1,0
+2025-03-16,2024,1. FC Nürnberg,SpVgg Greuther Fürth,3,0,0
+2025-03-16,2024,Eintracht Braunschweig,Hertha BSC,1,5,0
+2025-03-16,2024,Karlsruher SC,SSV Ulm 1846,0,0,0
+2025-03-28,2024,Hamburger SV,SV 07 Elversberg,0,0,0
+2025-03-28,2024,SSV Ulm 1846,SV Darmstadt 98,2,1,0
+2025-03-29,2024,1. FC Kaiserslautern,Fortuna Düsseldorf,3,1,0
+2025-03-29,2024,Hannover 96,1. FC Magdeburg,0,0,0
+2025-03-29,2024,Hertha BSC,Karlsruher SC,3,1,0
+2025-03-29,2024,SC Paderborn 07,1. FC Köln,1,2,0
+2025-03-30,2024,Jahn Regensburg,1. FC Nürnberg,2,1,0
+2025-03-30,2024,Preußen Münster,Eintracht Braunschweig,1,1,0
+2025-03-30,2024,SpVgg Greuther Fürth,FC Schalke 04,3,3,0
+2025-04-04,2024,Eintracht Braunschweig,SC Paderborn 07,3,2,0
+2025-04-04,2024,Karlsruher SC,Hannover 96,1,0,0
+2025-04-05,2024,1. FC Köln,Hertha BSC,0,1,0
+2025-04-05,2024,1. FC Nürnberg,Hamburger SV,0,3,0
+2025-04-05,2024,Fortuna Düsseldorf,Preußen Münster,1,0,0
+2025-04-05,2024,SV Darmstadt 98,SpVgg Greuther Fürth,1,0,0
+2025-04-06,2024,1. FC Magdeburg,1. FC Kaiserslautern,2,0,0
+2025-04-06,2024,FC Schalke 04,SSV Ulm 1846,2,1,0
+2025-04-06,2024,SV 07 Elversberg,Jahn Regensburg,6,0,0
+2025-04-11,2024,Hamburger SV,Eintracht Braunschweig,2,4,0
+2025-04-11,2024,SpVgg Greuther Fürth,1. FC Köln,1,1,0
+2025-04-12,2024,1. FC Kaiserslautern,1. FC Nürnberg,1,2,0
+2025-04-12,2024,Hannover 96,SV 07 Elversberg,1,3,0
+2025-04-12,2024,Hertha BSC,SV Darmstadt 98,1,1,0
+2025-04-12,2024,SSV Ulm 1846,1. FC Magdeburg,1,0,0
+2025-04-13,2024,Jahn Regensburg,FC Schalke 04,2,0,0
+2025-04-13,2024,Preußen Münster,Karlsruher SC,1,1,0
+2025-04-13,2024,SC Paderborn 07,Fortuna Düsseldorf,1,2,0
+2025-04-19,2024,1. FC Nürnberg,SC Paderborn 07,2,3,0
+2025-04-19,2024,Eintracht Braunschweig,1. FC Kaiserslautern,2,0,0
+2025-04-19,2024,FC Schalke 04,Hamburger SV,2,2,0
+2025-04-19,2024,SV 07 Elversberg,Fortuna Düsseldorf,1,1,0
+2025-04-20,2024,1. FC Köln,Preußen Münster,3,1,0
+2025-04-20,2024,1. FC Magdeburg,Jahn Regensburg,3,0,0
+2025-04-20,2024,Karlsruher SC,SpVgg Greuther Fürth,1,0,0
+2025-04-20,2024,SSV Ulm 1846,Hertha BSC,2,3,0
+2025-04-20,2024,SV Darmstadt 98,Hannover 96,3,1,0
+2025-04-25,2024,Hertha BSC,1. FC Magdeburg,1,1,0
+2025-04-25,2024,SpVgg Greuther Fürth,SSV Ulm 1846,0,1,0
+2025-04-26,2024,Fortuna Düsseldorf,1. FC Nürnberg,3,3,0
+2025-04-26,2024,Jahn Regensburg,Eintracht Braunschweig,1,1,0
+2025-04-26,2024,Preußen Münster,SV Darmstadt 98,1,1,0
+2025-04-26,2024,SC Paderborn 07,SV 07 Elversberg,1,1,0
+2025-04-27,2024,1. FC Kaiserslautern,FC Schalke 04,2,1,0
+2025-04-27,2024,Hamburger SV,Karlsruher SC,1,2,0
+2025-04-27,2024,Hannover 96,1. FC Köln,1,0,0
+2025-05-02,2024,1. FC Magdeburg,Preußen Münster,0,5,0
+2025-05-02,2024,FC Schalke 04,SC Paderborn 07,0,2,0
+2025-05-03,2024,1. FC Köln,Jahn Regensburg,1,1,0
+2025-05-03,2024,Eintracht Braunschweig,Fortuna Düsseldorf,2,2,0
+2025-05-03,2024,SSV Ulm 1846,Hannover 96,1,2,0
+2025-05-03,2024,SV Darmstadt 98,Hamburger SV,0,4,0
+2025-05-04,2024,1. FC Nürnberg,SV 07 Elversberg,1,3,0
+2025-05-04,2024,Hertha BSC,SpVgg Greuther Fürth,1,0,0
+2025-05-04,2024,Karlsruher SC,1. FC Kaiserslautern,2,2,0
+2025-05-09,2024,1. FC Nürnberg,1. FC Köln,1,2,0
+2025-05-09,2024,Preußen Münster,Hertha BSC,2,0,0
+2025-05-10,2024,Fortuna Düsseldorf,FC Schalke 04,2,0,0
+2025-05-10,2024,Hamburger SV,SSV Ulm 1846,6,1,0
+2025-05-10,2024,SC Paderborn 07,1. FC Magdeburg,2,1,0
+2025-05-10,2024,SV 07 Elversberg,Eintracht Braunschweig,3,0,0
+2025-05-11,2024,1. FC Kaiserslautern,SV Darmstadt 98,2,1,0
+2025-05-11,2024,Hannover 96,SpVgg Greuther Fürth,1,1,0
+2025-05-11,2024,Jahn Regensburg,Karlsruher SC,2,2,0
+2025-05-18,2024,1. FC Köln,1. FC Kaiserslautern,4,0,0
+2025-05-18,2024,1. FC Magdeburg,Fortuna Düsseldorf,4,2,0
+2025-05-18,2024,Eintracht Braunschweig,1. FC Nürnberg,1,4,0
+2025-05-18,2024,FC Schalke 04,SV 07 Elversberg,1,2,0
+2025-05-18,2024,Hertha BSC,Hannover 96,1,1,0
+2025-05-18,2024,Karlsruher SC,SC Paderborn 07,3,0,0
+2025-05-18,2024,SSV Ulm 1846,Preußen Münster,2,2,0
+2025-05-18,2024,SV Darmstadt 98,Jahn Regensburg,3,1,0
+2025-05-18,2024,SpVgg Greuther Fürth,Hamburger SV,3,2,0
+2025-08-01,2025,FC Schalke 04,Hertha BSC,2,1,0
+2025-08-02,2025,DSC Arminia Bielefeld,Fortuna Düsseldorf,5,1,0
+2025-08-02,2025,Karlsruher SC,Preußen Münster,3,2,0
+2025-08-02,2025,SC Paderborn 07,Holstein Kiel,2,1,0
+2025-08-02,2025,SV 07 Elversberg,1. FC Nürnberg,1,0,0
+2025-08-02,2025,SV Darmstadt 98,VfL Bochum,4,1,0
+2025-08-03,2025,1. FC Magdeburg,Eintracht Braunschweig,0,1,0
+2025-08-03,2025,Hannover 96,1. FC Kaiserslautern,1,0,0
+2025-08-03,2025,SpVgg Greuther Fürth,Dynamo Dresden,3,2,0
+2025-08-08,2025,1. FC Nürnberg,SV Darmstadt 98,0,1,0
+2025-08-08,2025,Preußen Münster,SC Paderborn 07,1,1,0
+2025-08-09,2025,1. FC Kaiserslautern,FC Schalke 04,1,0,0
+2025-08-09,2025,Dynamo Dresden,1. FC Magdeburg,1,2,0
+2025-08-09,2025,Eintracht Braunschweig,SpVgg Greuther Fürth,3,2,0
+2025-08-09,2025,Fortuna Düsseldorf,Hannover 96,0,2,0
+2025-08-10,2025,Hertha BSC,Karlsruher SC,0,0,0
+2025-08-10,2025,Holstein Kiel,DSC Arminia Bielefeld,0,2,0
+2025-08-10,2025,VfL Bochum,SV 07 Elversberg,2,0,0
+2025-08-22,2025,Preußen Münster,1. FC Nürnberg,2,1,0
+2025-08-22,2025,SV 07 Elversberg,1. FC Kaiserslautern,2,1,0
+2025-08-23,2025,FC Schalke 04,VfL Bochum,2,1,0
+2025-08-23,2025,Hannover 96,1. FC Magdeburg,3,1,0
+2025-08-23,2025,Karlsruher SC,Eintracht Braunschweig,2,0,0
+2025-08-23,2025,SC Paderborn 07,Fortuna Düsseldorf,1,2,0
+2025-08-24,2025,DSC Arminia Bielefeld,Dynamo Dresden,1,2,0
+2025-08-24,2025,SV Darmstadt 98,Hertha BSC,0,0,0
+2025-08-24,2025,SpVgg Greuther Fürth,Holstein Kiel,0,2,0
+2025-08-29,2025,1. FC Nürnberg,SC Paderborn 07,0,0,0
+2025-08-29,2025,Hertha BSC,SV 07 Elversberg,0,2,0
+2025-08-30,2025,Eintracht Braunschweig,DSC Arminia Bielefeld,1,1,0
+2025-08-30,2025,Fortuna Düsseldorf,Karlsruher SC,0,0,0
+2025-08-30,2025,Holstein Kiel,Hannover 96,1,2,0
+2025-08-30,2025,VfL Bochum,Preußen Münster,1,2,0
+2025-08-31,2025,1. FC Kaiserslautern,SV Darmstadt 98,3,1,0
+2025-08-31,2025,1. FC Magdeburg,SpVgg Greuther Fürth,4,5,0
+2025-08-31,2025,Dynamo Dresden,FC Schalke 04,0,1,0
+2025-09-12,2025,DSC Arminia Bielefeld,1. FC Magdeburg,2,0,0
+2025-09-12,2025,SC Paderborn 07,VfL Bochum,1,0,0
+2025-09-13,2025,FC Schalke 04,Holstein Kiel,0,1,0
+2025-09-13,2025,Hannover 96,Hertha BSC,0,3,0
+2025-09-13,2025,Karlsruher SC,1. FC Nürnberg,2,1,0
+2025-09-13,2025,SV Darmstadt 98,Eintracht Braunschweig,2,1,0
+2025-09-14,2025,Preußen Münster,Fortuna Düsseldorf,1,2,0
+2025-09-14,2025,SV 07 Elversberg,Dynamo Dresden,2,2,0
+2025-09-14,2025,SpVgg Greuther Fürth,1. FC Kaiserslautern,0,3,0
+2025-09-19,2025,1. FC Kaiserslautern,Preußen Münster,4,1,0
+2025-09-19,2025,DSC Arminia Bielefeld,SpVgg Greuther Fürth,1,3,0
+2025-09-20,2025,1. FC Magdeburg,FC Schalke 04,0,2,0
+2025-09-20,2025,1. FC Nürnberg,VfL Bochum,2,1,0
+2025-09-20,2025,Eintracht Braunschweig,SV 07 Elversberg,1,4,0
+2025-09-20,2025,Hertha BSC,SC Paderborn 07,0,2,0
+2025-09-21,2025,Dynamo Dresden,Hannover 96,2,2,0
+2025-09-21,2025,Fortuna Düsseldorf,SV Darmstadt 98,0,3,0
+2025-09-21,2025,Holstein Kiel,Karlsruher SC,3,0,0
+2025-09-26,2025,FC Schalke 04,SpVgg Greuther Fürth,1,0,0
+2025-09-26,2025,SV Darmstadt 98,Dynamo Dresden,2,0,0
+2025-09-27,2025,Karlsruher SC,1. FC Magdeburg,1,0,0
+2025-09-27,2025,SC Paderborn 07,1. FC Kaiserslautern,2,0,0
+2025-09-27,2025,SV 07 Elversberg,Holstein Kiel,1,0,0
+2025-09-27,2025,VfL Bochum,Fortuna Düsseldorf,0,1,0
+2025-09-28,2025,1. FC Nürnberg,Hertha BSC,0,3,0
+2025-09-28,2025,Hannover 96,DSC Arminia Bielefeld,3,1,0
+2025-09-28,2025,Preußen Münster,Eintracht Braunschweig,3,1,0
+2025-10-03,2025,Eintracht Braunschweig,SC Paderborn 07,1,2,0
+2025-10-03,2025,Fortuna Düsseldorf,1. FC Nürnberg,2,3,0
+2025-10-04,2025,1. FC Kaiserslautern,VfL Bochum,3,2,0
+2025-10-04,2025,Dynamo Dresden,Karlsruher SC,3,3,0
+2025-10-04,2025,Hertha BSC,Preußen Münster,2,1,0
+2025-10-04,2025,Holstein Kiel,SV Darmstadt 98,1,1,0
+2025-10-05,2025,1. FC Magdeburg,SV 07 Elversberg,0,4,0
+2025-10-05,2025,DSC Arminia Bielefeld,FC Schalke 04,1,2,0
+2025-10-05,2025,SpVgg Greuther Fürth,Hannover 96,2,2,0
+2025-10-17,2025,Fortuna Düsseldorf,Eintracht Braunschweig,1,2,0
+2025-10-17,2025,Hannover 96,FC Schalke 04,0,3,0
+2025-10-18,2025,Karlsruher SC,1. FC Kaiserslautern,2,3,0
+2025-10-18,2025,Preußen Münster,Dynamo Dresden,2,2,0
+2025-10-18,2025,SC Paderborn 07,DSC Arminia Bielefeld,4,3,0
+2025-10-18,2025,VfL Bochum,Hertha BSC,3,2,0
+2025-10-19,2025,1. FC Nürnberg,Holstein Kiel,1,1,0
+2025-10-19,2025,SV 07 Elversberg,SpVgg Greuther Fürth,6,0,0
+2025-10-19,2025,SV Darmstadt 98,1. FC Magdeburg,0,0,0
+2025-10-24,2025,FC Schalke 04,SV Darmstadt 98,1,0,0
+2025-10-24,2025,SpVgg Greuther Fürth,Karlsruher SC,1,4,0
+2025-10-25,2025,DSC Arminia Bielefeld,SV 07 Elversberg,2,0,0
+2025-10-25,2025,Dynamo Dresden,SC Paderborn 07,1,2,0
+2025-10-25,2025,Hertha BSC,Fortuna Düsseldorf,1,0,0
+2025-10-25,2025,Holstein Kiel,VfL Bochum,1,1,0
+2025-10-26,2025,1. FC Kaiserslautern,1. FC Nürnberg,1,1,0
+2025-10-26,2025,1. FC Magdeburg,Preußen Münster,2,0,0
+2025-10-26,2025,Eintracht Braunschweig,Hannover 96,0,3,0
+2025-10-31,2025,Preußen Münster,Holstein Kiel,2,1,0
+2025-10-31,2025,SV 07 Elversberg,Hannover 96,2,2,0
+2025-11-01,2025,1. FC Nürnberg,Eintracht Braunschweig,2,1,0
+2025-11-01,2025,Hertha BSC,Dynamo Dresden,2,0,0
+2025-11-01,2025,Karlsruher SC,FC Schalke 04,2,1,0
+2025-11-01,2025,SV Darmstadt 98,DSC Arminia Bielefeld,2,2,0
+2025-11-02,2025,Fortuna Düsseldorf,1. FC Kaiserslautern,1,1,0
+2025-11-02,2025,SC Paderborn 07,SpVgg Greuther Fürth,2,1,0
+2025-11-02,2025,VfL Bochum,1. FC Magdeburg,2,0,0
+2025-11-07,2025,Dynamo Dresden,1. FC Nürnberg,1,2,0
+2025-11-07,2025,SpVgg Greuther Fürth,Preußen Münster,1,0,0
+2025-11-08,2025,1. FC Kaiserslautern,Hertha BSC,0,1,0
+2025-11-08,2025,DSC Arminia Bielefeld,Karlsruher SC,4,0,0
+2025-11-08,2025,FC Schalke 04,SV 07 Elversberg,1,0,0
+2025-11-08,2025,Hannover 96,SV Darmstadt 98,2,3,0
+2025-11-09,2025,1. FC Magdeburg,SC Paderborn 07,0,1,0
+2025-11-09,2025,Eintracht Braunschweig,VfL Bochum,0,2,0
+2025-11-09,2025,Holstein Kiel,Fortuna Düsseldorf,1,0,0
+2025-11-21,2025,Hertha BSC,Eintracht Braunschweig,1,0,0
+2025-11-21,2025,VfL Bochum,Dynamo Dresden,1,2,0
+2025-11-22,2025,Fortuna Düsseldorf,1. FC Magdeburg,2,1,0
+2025-11-22,2025,Preußen Münster,FC Schalke 04,0,0,0
+2025-11-22,2025,SC Paderborn 07,Hannover 96,0,2,0
+2025-11-22,2025,SV Darmstadt 98,SpVgg Greuther Fürth,4,2,0
+2025-11-23,2025,1. FC Kaiserslautern,Holstein Kiel,4,1,0
+2025-11-23,2025,1. FC Nürnberg,DSC Arminia Bielefeld,2,0,0
+2025-11-23,2025,Karlsruher SC,SV 07 Elversberg,2,3,0
+2025-11-28,2025,FC Schalke 04,SC Paderborn 07,2,1,0
+2025-11-28,2025,Hannover 96,Karlsruher SC,3,0,0
+2025-11-29,2025,1. FC Magdeburg,1. FC Nürnberg,3,0,0
+2025-11-29,2025,Eintracht Braunschweig,1. FC Kaiserslautern,2,0,0
+2025-11-29,2025,Holstein Kiel,Hertha BSC,0,1,0
+2025-11-29,2025,SpVgg Greuther Fürth,VfL Bochum,0,3,0
+2025-11-30,2025,DSC Arminia Bielefeld,Preußen Münster,1,2,0
+2025-11-30,2025,Dynamo Dresden,Fortuna Düsseldorf,2,1,0
+2025-11-30,2025,SV 07 Elversberg,SV Darmstadt 98,0,0,0
+2025-12-05,2025,Fortuna Düsseldorf,FC Schalke 04,0,2,0
+2025-12-05,2025,Preußen Münster,Hannover 96,2,2,0
+2025-12-06,2025,1. FC Kaiserslautern,Dynamo Dresden,3,1,0
+2025-12-06,2025,SC Paderborn 07,SV 07 Elversberg,1,2,0
+2025-12-06,2025,SV Darmstadt 98,Karlsruher SC,3,2,0
+2025-12-06,2025,VfL Bochum,DSC Arminia Bielefeld,1,0,0
+2025-12-07,2025,1. FC Nürnberg,SpVgg Greuther Fürth,2,2,0
+2025-12-07,2025,Eintracht Braunschweig,Holstein Kiel,1,1,0
+2025-12-07,2025,Hertha BSC,1. FC Magdeburg,0,2,0
+2025-12-12,2025,Dynamo Dresden,Eintracht Braunschweig,2,3,0
+2025-12-12,2025,SpVgg Greuther Fürth,Hertha BSC,3,3,0
+2025-12-13,2025,1. FC Magdeburg,Holstein Kiel,3,3,0
+2025-12-13,2025,DSC Arminia Bielefeld,1. FC Kaiserslautern,0,0,0
+2025-12-13,2025,Hannover 96,VfL Bochum,0,0,0
+2025-12-13,2025,Karlsruher SC,SC Paderborn 07,0,4,0
+2025-12-14,2025,FC Schalke 04,1. FC Nürnberg,1,0,0
+2025-12-14,2025,SV 07 Elversberg,Fortuna Düsseldorf,1,0,0
+2025-12-14,2025,SV Darmstadt 98,Preußen Münster,1,0,0
+2025-12-19,2025,Hertha BSC,DSC Arminia Bielefeld,1,1,0
+2025-12-19,2025,SC Paderborn 07,SV Darmstadt 98,2,2,0
+2025-12-20,2025,1. FC Kaiserslautern,1. FC Magdeburg,2,3,0
+2025-12-20,2025,Fortuna Düsseldorf,SpVgg Greuther Fürth,2,1,0
+2025-12-20,2025,Holstein Kiel,Dynamo Dresden,2,1,0
+2025-12-20,2025,VfL Bochum,Karlsruher SC,2,2,0
+2025-12-21,2025,1. FC Nürnberg,Hannover 96,2,1,0
+2025-12-21,2025,Eintracht Braunschweig,FC Schalke 04,2,1,0
+2025-12-21,2025,Preußen Münster,SV 07 Elversberg,1,1,0
+2026-01-16,2025,Eintracht Braunschweig,1. FC Magdeburg,0,3,0
+2026-01-16,2025,Fortuna Düsseldorf,DSC Arminia Bielefeld,1,0,0
+2026-01-17,2025,1. FC Nürnberg,SV 07 Elversberg,3,2,0
+2026-01-17,2025,Dynamo Dresden,SpVgg Greuther Fürth,2,0,0
+2026-01-17,2025,Hertha BSC,FC Schalke 04,0,0,0
+2026-01-17,2025,Preußen Münster,Karlsruher SC,0,2,0
+2026-01-18,2025,1. FC Kaiserslautern,Hannover 96,3,1,0
+2026-01-18,2025,Holstein Kiel,SC Paderborn 07,2,0,0
+2026-01-18,2025,VfL Bochum,SV Darmstadt 98,3,3,0
+2026-01-23,2025,DSC Arminia Bielefeld,Holstein Kiel,2,2,0
+2026-01-23,2025,SV Darmstadt 98,1. FC Nürnberg,2,0,0
+2026-01-24,2025,1. FC Magdeburg,Dynamo Dresden,1,2,0
+2026-01-24,2025,Hannover 96,Fortuna Düsseldorf,2,1,0
+2026-01-24,2025,Karlsruher SC,Hertha BSC,2,2,0
+2026-01-24,2025,SpVgg Greuther Fürth,Eintracht Braunschweig,0,0,0
+2026-01-25,2025,FC Schalke 04,1. FC Kaiserslautern,2,2,0
+2026-01-25,2025,SC Paderborn 07,Preußen Münster,2,1,0
+2026-01-25,2025,SV 07 Elversberg,VfL Bochum,1,1,0
+2026-01-30,2025,1. FC Magdeburg,Hannover 96,1,2,0
+2026-01-30,2025,1. FC Nürnberg,Preußen Münster,1,1,0
+2026-01-31,2025,1. FC Kaiserslautern,SV 07 Elversberg,1,3,0
+2026-01-31,2025,Eintracht Braunschweig,Karlsruher SC,1,0,0
+2026-01-31,2025,Holstein Kiel,SpVgg Greuther Fürth,1,2,0
+2026-01-31,2025,VfL Bochum,FC Schalke 04,2,0,0
+2026-02-01,2025,Dynamo Dresden,DSC Arminia Bielefeld,1,1,0
+2026-02-01,2025,Fortuna Düsseldorf,SC Paderborn 07,2,1,0
+2026-02-01,2025,Hertha BSC,SV Darmstadt 98,2,2,0
+2026-02-06,2025,Preußen Münster,VfL Bochum,1,1,0
+2026-02-06,2025,SpVgg Greuther Fürth,1. FC Magdeburg,4,5,0
+2026-02-07,2025,FC Schalke 04,Dynamo Dresden,2,2,0
+2026-02-07,2025,SC Paderborn 07,1. FC Nürnberg,2,1,0
+2026-02-07,2025,SV 07 Elversberg,Hertha BSC,0,3,0
+2026-02-07,2025,SV Darmstadt 98,1. FC Kaiserslautern,4,0,0
+2026-02-08,2025,DSC Arminia Bielefeld,Eintracht Braunschweig,3,2,0
+2026-02-08,2025,Hannover 96,Holstein Kiel,3,1,0
+2026-02-08,2025,Karlsruher SC,Fortuna Düsseldorf,1,1,0
+2026-02-13,2025,1. FC Nürnberg,Karlsruher SC,5,1,0
+2026-02-13,2025,Fortuna Düsseldorf,Preußen Münster,0,0,0
+2026-02-14,2025,1. FC Kaiserslautern,SpVgg Greuther Fürth,1,0,0
+2026-02-14,2025,Dynamo Dresden,SV 07 Elversberg,1,2,0
+2026-02-14,2025,Eintracht Braunschweig,SV Darmstadt 98,2,2,0
+2026-02-14,2025,Hertha BSC,Hannover 96,2,3,0
+2026-02-15,2025,1. FC Magdeburg,DSC Arminia Bielefeld,0,2,0
+2026-02-15,2025,Holstein Kiel,FC Schalke 04,1,2,0
+2026-02-15,2025,VfL Bochum,SC Paderborn 07,0,0,0
+2026-02-20,2025,SpVgg Greuther Fürth,DSC Arminia Bielefeld,2,1,0
+2026-02-20,2025,VfL Bochum,1. FC Nürnberg,1,1,0
+2026-02-21,2025,FC Schalke 04,1. FC Magdeburg,5,3,0
+2026-02-21,2025,Karlsruher SC,Holstein Kiel,3,1,0
+2026-02-21,2025,SV 07 Elversberg,Eintracht Braunschweig,3,1,0
+2026-02-21,2025,SV Darmstadt 98,Fortuna Düsseldorf,2,1,0
+2026-02-22,2025,Hannover 96,Dynamo Dresden,0,0,0
+2026-02-22,2025,Preußen Münster,1. FC Kaiserslautern,2,3,0
+2026-02-22,2025,SC Paderborn 07,Hertha BSC,5,2,0
+2026-02-27,2025,Dynamo Dresden,SV Darmstadt 98,3,1,0
+2026-02-27,2025,Fortuna Düsseldorf,VfL Bochum,2,1,0
+2026-02-28,2025,1. FC Kaiserslautern,SC Paderborn 07,1,2,0
+2026-02-28,2025,DSC Arminia Bielefeld,Hannover 96,0,1,0
+2026-02-28,2025,Holstein Kiel,SV 07 Elversberg,1,1,0
+2026-02-28,2025,SpVgg Greuther Fürth,FC Schalke 04,1,1,0
+2026-03-01,2025,1. FC Magdeburg,Karlsruher SC,1,3,0
+2026-03-01,2025,Eintracht Braunschweig,Preußen Münster,1,2,0
+2026-03-01,2025,Hertha BSC,1. FC Nürnberg,2,1,0
+2026-03-06,2025,FC Schalke 04,DSC Arminia Bielefeld,1,0,0
+2026-03-06,2025,SV 07 Elversberg,1. FC Magdeburg,1,0,0
+2026-03-07,2025,1. FC Nürnberg,Fortuna Düsseldorf,0,1,0
+2026-03-07,2025,SC Paderborn 07,Eintracht Braunschweig,1,1,0
+2026-03-07,2025,SV Darmstadt 98,Holstein Kiel,2,0,0
+2026-03-07,2025,VfL Bochum,1. FC Kaiserslautern,3,2,0
+2026-03-08,2025,Hannover 96,SpVgg Greuther Fürth,1,2,0
+2026-03-08,2025,Karlsruher SC,Dynamo Dresden,3,3,0
+2026-03-08,2025,Preußen Münster,Hertha BSC,1,2,0
+2026-03-13,2025,1. FC Magdeburg,SV Darmstadt 98,1,1,0
+2026-03-13,2025,SpVgg Greuther Fürth,SV 07 Elversberg,2,0,0
+2026-03-14,2025,DSC Arminia Bielefeld,SC Paderborn 07,2,2,0
+2026-03-14,2025,Eintracht Braunschweig,Fortuna Düsseldorf,1,0,0
+2026-03-14,2025,Hertha BSC,VfL Bochum,1,1,0
+2026-03-14,2025,Holstein Kiel,1. FC Nürnberg,2,3,0
+2026-03-15,2025,1. FC Kaiserslautern,Karlsruher SC,3,0,0
+2026-03-15,2025,Dynamo Dresden,Preußen Münster,6,0,0
+2026-03-15,2025,FC Schalke 04,Hannover 96,2,2,0
+2026-03-20,2025,Hannover 96,Eintracht Braunschweig,1,0,0
+2026-03-20,2025,Karlsruher SC,SpVgg Greuther Fürth,3,1,0
+2026-03-21,2025,1. FC Nürnberg,1. FC Kaiserslautern,3,0,0
+2026-03-21,2025,SC Paderborn 07,Dynamo Dresden,2,1,0
+2026-03-21,2025,SV 07 Elversberg,DSC Arminia Bielefeld,3,1,0
+2026-03-21,2025,SV Darmstadt 98,FC Schalke 04,1,1,0
+2026-03-22,2025,Fortuna Düsseldorf,Hertha BSC,2,5,0
+2026-03-22,2025,Preußen Münster,1. FC Magdeburg,1,3,0
+2026-03-22,2025,VfL Bochum,Holstein Kiel,2,3,0
+2026-04-04,2025,1. FC Kaiserslautern,Fortuna Düsseldorf,3,0,0
+2026-04-04,2025,1. FC Magdeburg,VfL Bochum,4,1,0
+2026-04-04,2025,DSC Arminia Bielefeld,SV Darmstadt 98,2,1,0
+2026-04-04,2025,Dynamo Dresden,Hertha BSC,0,1,0
+2026-04-05,2025,Eintracht Braunschweig,1. FC Nürnberg,1,1,0
+2026-04-05,2025,FC Schalke 04,Karlsruher SC,1,0,0
+2026-04-05,2025,Hannover 96,SV 07 Elversberg,1,1,0
+2026-04-05,2025,Holstein Kiel,Preußen Münster,0,0,0
+2026-04-05,2025,SpVgg Greuther Fürth,SC Paderborn 07,0,2,0
+2026-04-10,2025,Fortuna Düsseldorf,Holstein Kiel,1,2,0
+2026-04-10,2025,Karlsruher SC,DSC Arminia Bielefeld,4,1,0
+2026-04-11,2025,1. FC Nürnberg,Dynamo Dresden,0,2,0
+2026-04-11,2025,Hertha BSC,1. FC Kaiserslautern,0,1,0
+2026-04-11,2025,Preußen Münster,SpVgg Greuther Fürth,0,0,0
+2026-04-11,2025,SV Darmstadt 98,Hannover 96,0,2,0
+2026-04-12,2025,SC Paderborn 07,1. FC Magdeburg,4,3,0
+2026-04-12,2025,SV 07 Elversberg,FC Schalke 04,1,2,0
+2026-04-12,2025,VfL Bochum,Eintracht Braunschweig,4,1,0
+2026-04-17,2025,Holstein Kiel,1. FC Kaiserslautern,3,0,0
+2026-04-17,2025,SV 07 Elversberg,Karlsruher SC,3,0,0
+2026-04-18,2025,1. FC Magdeburg,Fortuna Düsseldorf,2,0,0
+2026-04-18,2025,DSC Arminia Bielefeld,1. FC Nürnberg,1,1,0
+2026-04-18,2025,Dynamo Dresden,VfL Bochum,2,0,0
+2026-04-18,2025,Hannover 96,SC Paderborn 07,1,1,0
+2026-04-19,2025,Eintracht Braunschweig,Hertha BSC,1,1,0
+2026-04-19,2025,FC Schalke 04,Preußen Münster,4,1,0
+2026-04-19,2025,SpVgg Greuther Fürth,SV Darmstadt 98,3,2,0
+2026-04-24,2025,1. FC Kaiserslautern,Eintracht Braunschweig,0,2,0
+2026-04-24,2025,Fortuna Düsseldorf,Dynamo Dresden,3,1,0
+2026-04-25,2025,Hertha BSC,Holstein Kiel,0,1,0
+2026-04-25,2025,Karlsruher SC,Hannover 96,1,3,0
+2026-04-25,2025,Preußen Münster,DSC Arminia Bielefeld,2,3,0
+2026-04-25,2025,SV Darmstadt 98,SV 07 Elversberg,3,3,0
+2026-04-26,2025,1. FC Nürnberg,1. FC Magdeburg,1,0,0
+2026-04-26,2025,SC Paderborn 07,FC Schalke 04,2,3,0
+2026-04-26,2025,VfL Bochum,SpVgg Greuther Fürth,2,1,0
+2026-05-02,2025,DSC Arminia Bielefeld,VfL Bochum,1,1,0
+2026-05-02,2025,Dynamo Dresden,1. FC Kaiserslautern,1,0,0
+2026-05-02,2025,FC Schalke 04,Fortuna Düsseldorf,1,0,0
+2026-05-02,2025,Holstein Kiel,Eintracht Braunschweig,2,0,0
+2026-05-03,2025,1. FC Magdeburg,Hertha BSC,1,0,0
+2026-05-03,2025,Hannover 96,Preußen Münster,3,3,0
+2026-05-03,2025,Karlsruher SC,SV Darmstadt 98,2,1,0
+2026-05-03,2025,SV 07 Elversberg,SC Paderborn 07,5,1,0
+2026-05-03,2025,SpVgg Greuther Fürth,1. FC Nürnberg,1,1,0
+2026-05-08,2025,1. FC Kaiserslautern,DSC Arminia Bielefeld,2,0,0
+2026-05-08,2025,SC Paderborn 07,Karlsruher SC,2,2,0
+2026-05-09,2025,1. FC Nürnberg,FC Schalke 04,3,0,0
+2026-05-09,2025,Eintracht Braunschweig,Dynamo Dresden,2,1,0
+2026-05-09,2025,Holstein Kiel,1. FC Magdeburg,1,3,0
+2026-05-09,2025,VfL Bochum,Hannover 96,1,1,0
+2026-05-10,2025,Fortuna Düsseldorf,SV 07 Elversberg,3,1,0
+2026-05-10,2025,Hertha BSC,SpVgg Greuther Fürth,2,1,0
+2026-05-10,2025,Preußen Münster,SV Darmstadt 98,1,1,0
+2026-05-17,2025,1. FC Magdeburg,1. FC Kaiserslautern,0,1,0
+2026-05-17,2025,DSC Arminia Bielefeld,Hertha BSC,6,1,0
+2026-05-17,2025,Dynamo Dresden,Holstein Kiel,2,1,0
+2026-05-17,2025,FC Schalke 04,Eintracht Braunschweig,1,0,0
+2026-05-17,2025,Hannover 96,1. FC Nürnberg,3,3,0
+2026-05-17,2025,Karlsruher SC,VfL Bochum,1,2,0
+2026-05-17,2025,SV 07 Elversberg,Preußen Münster,3,0,0
+2026-05-17,2025,SV Darmstadt 98,SC Paderborn 07,0,2,0
+2026-05-17,2025,SpVgg Greuther Fürth,Fortuna Düsseldorf,3,0,0
+2026-08-07,2026,VfL Bochum,Hertha BSC,0,1,0
+2026-08-08,2026,1. FC Heidenheim 1846,VfL Osnabrück,4,3,0
+2026-08-08,2026,1. FC Magdeburg,Eintracht Braunschweig,1,6,0
+2026-08-08,2026,Karlsruher SC,DSC Arminia Bielefeld,2,1,0
+2026-08-08,2026,SV Darmstadt 98,Holstein Kiel,2,2,0
+2026-08-08,2026,VfL Wolfsburg,1. FC Kaiserslautern,0,0,0
+2026-08-09,2026,1. FC Nürnberg,Dynamo Dresden,3,0,0
+2026-08-09,2026,Energie Cottbus,Hannover 96,3,1,0
+2026-08-09,2026,FC St. Pauli,SpVgg Greuther Fürth,1,1,0
+2026-08-14,2026,Eintracht Braunschweig,VfL Bochum,0,1,0
+2026-08-14,2026,Holstein Kiel,FC St. Pauli,2,2,0
+2026-08-15,2026,1. FC Kaiserslautern,Karlsruher SC,0,0,0
+2026-08-15,2026,Hertha BSC,1. FC Heidenheim 1846,4,1,0
+2026-08-15,2026,SpVgg Greuther Fürth,1. FC Nürnberg,2,4,0
+2026-08-15,2026,VfL Osnabrück,1. FC Magdeburg,0,3,0
+2026-08-16,2026,DSC Arminia Bielefeld,Energie Cottbus,3,0,0
+2026-08-16,2026,Dynamo Dresden,SV Darmstadt 98,1,0,0
+2026-08-16,2026,Hannover 96,VfL Wolfsburg,0,1,0
+2026-08-28,2026,Eintracht Braunschweig,Hertha BSC,3,5,0
+2026-08-28,2026,VfL Bochum,VfL Osnabrück,0,1,0
+2026-08-29,2026,1. FC Heidenheim 1846,Dynamo Dresden,5,3,0
+2026-08-29,2026,1. FC Nürnberg,DSC Arminia Bielefeld,4,1,0
+2026-08-29,2026,Energie Cottbus,SpVgg Greuther Fürth,3,4,0
+2026-08-29,2026,Karlsruher SC,VfL Wolfsburg,2,5,0
+2026-08-30,2026,1. FC Magdeburg,Holstein Kiel,2,0,0
+2026-08-30,2026,FC St. Pauli,1. FC Kaiserslautern,1,2,0
+2026-08-30,2026,SV Darmstadt 98,Hannover 96,0,1,0
+2026-09-04,2026,DSC Arminia Bielefeld,FC St. Pauli,2,2,0
+2026-09-04,2026,Hannover 96,Karlsruher SC,2,2,0
+2026-09-05,2026,1. FC Kaiserslautern,SV Darmstadt 98,3,0,0
+2026-09-05,2026,Dynamo Dresden,VfL Bochum,1,2,0
+2026-09-05,2026,Holstein Kiel,1. FC Nürnberg,2,2,0
+2026-09-05,2026,VfL Wolfsburg,Energie Cottbus,4,4,0
+2026-09-06,2026,Hertha BSC,1. FC Magdeburg,2,1,0
+2026-09-06,2026,SpVgg Greuther Fürth,1. FC Heidenheim 1846,0,1,0
+2026-09-06,2026,VfL Osnabrück,Eintracht Braunschweig,3,1,0
+2026-09-11,2026,1. FC Nürnberg,Hannover 96,2,1,0
+2026-09-11,2026,SV Darmstadt 98,DSC Arminia Bielefeld,2,1,0
+2026-09-12,2026,1. FC Magdeburg,1. FC Kaiserslautern,3,0,0
+2026-09-12,2026,Eintracht Braunschweig,Dynamo Dresden,2,2,0
+2026-09-12,2026,FC St. Pauli,VfL Wolfsburg,1,0,0
+2026-09-12,2026,VfL Bochum,SpVgg Greuther Fürth,1,1,0
+2026-09-13,2026,1. FC Heidenheim 1846,Holstein Kiel,1,0,0
+2026-09-13,2026,Karlsruher SC,Energie Cottbus,0,3,0
+2026-09-13,2026,VfL Osnabrück,Hertha BSC,1,3,0
+2026-09-18,2026,SpVgg Greuther Fürth,1. FC Magdeburg,1,1,0
+2026-09-18,2026,VfL Wolfsburg,SV Darmstadt 98,5,1,0
+2026-09-19,2026,1. FC Kaiserslautern,Eintracht Braunschweig,1,0,0
+2026-09-19,2026,Dynamo Dresden,Hertha BSC,1,2,0
+2026-09-19,2026,Holstein Kiel,VfL Osnabrück,1,1,0
+2026-09-19,2026,Karlsruher SC,1. FC Nürnberg,0,1,0
+2026-09-20,2026,DSC Arminia Bielefeld,1. FC Heidenheim 1846,2,2,0
+2026-09-20,2026,Energie Cottbus,FC St. Pauli,1,1,0
+2026-09-20,2026,Hannover 96,VfL Bochum,2,1,0
+2026-10-09,2026,1. FC Heidenheim 1846,1. FC Kaiserslautern,0,0,0
+2026-10-09,2026,Eintracht Braunschweig,Holstein Kiel,1,0,0
+2026-10-10,2026,1. FC Magdeburg,Hannover 96,3,0,0
+2026-10-10,2026,1. FC Nürnberg,VfL Wolfsburg,4,4,0
+2026-10-10,2026,SV Darmstadt 98,Energie Cottbus,3,1,0
+2026-10-10,2026,VfL Osnabrück,Dynamo Dresden,1,1,0
+2026-10-11,2026,FC St. Pauli,Karlsruher SC,2,0,0
+2026-10-11,2026,Hertha BSC,SpVgg Greuther Fürth,2,1,0
+2026-10-11,2026,VfL Bochum,DSC Arminia Bielefeld,0,1,0
+2026-10-16,2026,Energie Cottbus,1. FC Nürnberg,1,1,0
+2026-10-16,2026,Holstein Kiel,Hertha BSC,0,0,0
+2026-10-17,2026,1. FC Kaiserslautern,VfL Bochum,2,0,0
+2026-10-17,2026,Hannover 96,FC St. Pauli,1,1,0
+2026-10-17,2026,SpVgg Greuther Fürth,Eintracht Braunschweig,2,0,0
+2026-10-17,2026,VfL Wolfsburg,1. FC Heidenheim 1846,3,1,0
+2026-10-18,2026,DSC Arminia Bielefeld,VfL Osnabrück,2,1,0
+2026-10-18,2026,Dynamo Dresden,1. FC Magdeburg,2,0,0
+2026-10-18,2026,Karlsruher SC,SV Darmstadt 98,4,0,0
+2026-10-23,2026,SV Darmstadt 98,FC St. Pauli,0,0,0
+2026-10-23,2026,VfL Bochum,VfL Wolfsburg,1,1,0
+2026-10-24,2026,1. FC Heidenheim 1846,Energie Cottbus,1,1,0
+2026-10-24,2026,1. FC Magdeburg,Karlsruher SC,6,1,0
+2026-10-24,2026,1. FC Nürnberg,1. FC Kaiserslautern,0,1,0
+2026-10-24,2026,Hertha BSC,DSC Arminia Bielefeld,1,0,0
+2026-10-25,2026,Eintracht Braunschweig,Hannover 96,2,0,0
+2026-10-25,2026,Holstein Kiel,Dynamo Dresden,3,0,0
+2026-10-25,2026,VfL Osnabrück,SpVgg Greuther Fürth,3,0,0
+2026-10-30,2026,DSC Arminia Bielefeld,Eintracht Braunschweig,3,1,0
+2026-10-30,2026,Energie Cottbus,VfL Bochum,1,2,0
+2026-10-31,2026,1. FC Kaiserslautern,Hertha BSC,0,3,0
+2026-10-31,2026,Karlsruher SC,1. FC Heidenheim 1846,2,1,0
+2026-10-31,2026,SV Darmstadt 98,1. FC Magdeburg,1,1,0
+2026-10-31,2026,VfL Wolfsburg,VfL Osnabrück,2,0,0
+2026-11-01,2026,FC St. Pauli,1. FC Nürnberg,1,3,0
+2026-11-01,2026,Hannover 96,Dynamo Dresden,2,1,0
+2026-11-01,2026,SpVgg Greuther Fürth,Holstein Kiel,1,0,0
+2026-11-06,2026,Dynamo Dresden,SpVgg Greuther Fürth,3,0,0
+2026-11-06,2026,Eintracht Braunschweig,Energie Cottbus,0,0,0
+2026-11-07,2026,1. FC Nürnberg,SV Darmstadt 98,2,0,0
+2026-11-07,2026,Hertha BSC,VfL Wolfsburg,2,1,0
+2026-11-07,2026,Holstein Kiel,DSC Arminia Bielefeld,1,2,0
+2026-11-07,2026,VfL Osnabrück,1. FC Kaiserslautern,0,1,0
+2026-11-08,2026,1. FC Heidenheim 1846,Hannover 96,2,2,0
+2026-11-08,2026,1. FC Magdeburg,FC St. Pauli,4,1,0
+2026-11-08,2026,VfL Bochum,Karlsruher SC,3,2,0
+2026-11-20,2026,DSC Arminia Bielefeld,1. FC Magdeburg,1,2,0
+2026-11-20,2026,SV Darmstadt 98,1. FC Heidenheim 1846,3,1,0
+2026-11-21,2026,1. FC Nürnberg,Eintracht Braunschweig,1,2,0
+2026-11-21,2026,FC St. Pauli,VfL Bochum,2,0,0
+2026-11-21,2026,Hannover 96,SpVgg Greuther Fürth,2,1,0
+2026-11-21,2026,VfL Wolfsburg,Holstein Kiel,3,0,0
+2026-11-22,2026,1. FC Kaiserslautern,Dynamo Dresden,2,2,0
+2026-11-22,2026,Energie Cottbus,Hertha BSC,0,4,0
+2026-11-22,2026,Karlsruher SC,VfL Osnabrück,0,0,0
+2026-11-27,2026,1. FC Heidenheim 1846,1. FC Nürnberg,3,1,0
+2026-11-27,2026,VfL Bochum,SV Darmstadt 98,2,0,0
+2026-11-28,2026,Dynamo Dresden,FC St. Pauli,2,1,0
+2026-11-28,2026,Hertha BSC,Karlsruher SC,4,0,0
+2026-11-28,2026,Holstein Kiel,1. FC Kaiserslautern,3,0,0
+2026-11-28,2026,VfL Osnabrück,Hannover 96,0,1,0
+2026-11-29,2026,1. FC Magdeburg,Energie Cottbus,2,1,0
+2026-11-29,2026,Eintracht Braunschweig,VfL Wolfsburg,1,1,0
+2026-11-29,2026,SpVgg Greuther Fürth,DSC Arminia Bielefeld,0,0,0
+2026-12-04,2026,DSC Arminia Bielefeld,Dynamo Dresden,0,0,0
+2026-12-04,2026,Energie Cottbus,VfL Osnabrück,2,1,0
+2026-12-05,2026,1. FC Kaiserslautern,SpVgg Greuther Fürth,3,2,0
+2026-12-05,2026,1. FC Nürnberg,VfL Bochum,1,3,0
+2026-12-05,2026,Hannover 96,Hertha BSC,3,3,0
+2026-12-05,2026,Karlsruher SC,Holstein Kiel,0,1,0
+2026-12-06,2026,FC St. Pauli,1. FC Heidenheim 1846,2,1,0
+2026-12-06,2026,SV Darmstadt 98,Eintracht Braunschweig,1,0,0
+2026-12-06,2026,VfL Wolfsburg,1. FC Magdeburg,0,3,0
+2026-12-11,2026,1. FC Magdeburg,1. FC Nürnberg,1,1,0
+2026-12-11,2026,DSC Arminia Bielefeld,1. FC Kaiserslautern,2,2,0
+2026-12-12,2026,Dynamo Dresden,Energie Cottbus,3,0,0
+2026-12-12,2026,Eintracht Braunschweig,Karlsruher SC,4,2,0
+2026-12-12,2026,Hertha BSC,SV Darmstadt 98,1,1,0
+2026-12-12,2026,Holstein Kiel,Hannover 96,4,0,0
+2026-12-13,2026,SpVgg Greuther Fürth,VfL Wolfsburg,0,2,0
+2026-12-13,2026,VfL Bochum,1. FC Heidenheim 1846,4,2,0
+2026-12-13,2026,VfL Osnabrück,FC St. Pauli,0,0,0
+2026-12-18,2026,1. FC Nürnberg,VfL Osnabrück,2,2,0
+2026-12-18,2026,Energie Cottbus,Holstein Kiel,1,0,0
+2026-12-19,2026,FC St. Pauli,Hertha BSC,1,4,0
+2026-12-19,2026,Karlsruher SC,Dynamo Dresden,3,4,0
+2026-12-19,2026,VfL Bochum,1. FC Magdeburg,2,3,0
+2026-12-19,2026,VfL Wolfsburg,DSC Arminia Bielefeld,1,1,0
+2026-12-20,2026,1. FC Heidenheim 1846,Eintracht Braunschweig,3,2,0
+2026-12-20,2026,Hannover 96,1. FC Kaiserslautern,3,1,0
+2026-12-20,2026,SV Darmstadt 98,SpVgg Greuther Fürth,2,0,0
+2027-01-15,2026,DSC Arminia Bielefeld,Hannover 96,,,0
+2027-01-15,2026,SpVgg Greuther Fürth,Karlsruher SC,,,0
+2027-01-16,2026,1. FC Magdeburg,1. FC Heidenheim 1846,,,0
+2027-01-16,2026,Eintracht Braunschweig,FC St. Pauli,,,0
+2027-01-16,2026,Hertha BSC,1. FC Nürnberg,,,0
+2027-01-16,2026,Holstein Kiel,VfL Bochum,,,0
+2027-01-17,2026,1. FC Kaiserslautern,Energie Cottbus,,,0
+2027-01-17,2026,Dynamo Dresden,VfL Wolfsburg,,,0
+2027-01-17,2026,VfL Osnabrück,SV Darmstadt 98,,,0
+2027-01-22,2026,Dynamo Dresden,1. FC Nürnberg,,,0
+2027-01-22,2026,Eintracht Braunschweig,1. FC Magdeburg,,,0
+2027-01-23,2026,1. FC Kaiserslautern,VfL Wolfsburg,,,0
+2027-01-23,2026,Hannover 96,Energie Cottbus,,,0
+2027-01-23,2026,Hertha BSC,VfL Bochum,,,0
+2027-01-23,2026,VfL Osnabrück,1. FC Heidenheim 1846,,,0
+2027-01-24,2026,DSC Arminia Bielefeld,Karlsruher SC,,,0
+2027-01-24,2026,Holstein Kiel,SV Darmstadt 98,,,0
+2027-01-24,2026,SpVgg Greuther Fürth,FC St. Pauli,,,0
+2027-01-29,2026,1. FC Magdeburg,VfL Osnabrück,,,0
+2027-01-29,2026,SV Darmstadt 98,Dynamo Dresden,,,0
+2027-01-30,2026,1. FC Nürnberg,SpVgg Greuther Fürth,,,0
+2027-01-30,2026,Energie Cottbus,DSC Arminia Bielefeld,,,0
+2027-01-30,2026,FC St. Pauli,Holstein Kiel,,,0
+2027-01-30,2026,VfL Bochum,Eintracht Braunschweig,,,0
+2027-01-31,2026,1. FC Heidenheim 1846,Hertha BSC,,,0
+2027-01-31,2026,Karlsruher SC,1. FC Kaiserslautern,,,0
+2027-01-31,2026,VfL Wolfsburg,Hannover 96,,,0
+2027-02-05,2026,Hannover 96,SV Darmstadt 98,,,0
+2027-02-05,2026,Holstein Kiel,1. FC Magdeburg,,,0
+2027-02-06,2026,1. FC Kaiserslautern,FC St. Pauli,,,0
+2027-02-06,2026,DSC Arminia Bielefeld,1. FC Nürnberg,,,0
+2027-02-06,2026,Hertha BSC,Eintracht Braunschweig,,,0
+2027-02-06,2026,VfL Wolfsburg,Karlsruher SC,,,0
+2027-02-07,2026,Dynamo Dresden,1. FC Heidenheim 1846,,,0
+2027-02-07,2026,SpVgg Greuther Fürth,Energie Cottbus,,,0
+2027-02-07,2026,VfL Osnabrück,VfL Bochum,,,0
+2027-02-12,2026,1. FC Heidenheim 1846,SpVgg Greuther Fürth,,,0
+2027-02-12,2026,Karlsruher SC,Hannover 96,,,0
+2027-02-13,2026,1. FC Magdeburg,Hertha BSC,,,0
+2027-02-13,2026,1. FC Nürnberg,Holstein Kiel,,,0
+2027-02-13,2026,Energie Cottbus,VfL Wolfsburg,,,0
+2027-02-13,2026,FC St. Pauli,DSC Arminia Bielefeld,,,0
+2027-02-14,2026,Eintracht Braunschweig,VfL Osnabrück,,,0
+2027-02-14,2026,SV Darmstadt 98,1. FC Kaiserslautern,,,0
+2027-02-14,2026,VfL Bochum,Dynamo Dresden,,,0
+2027-02-19,2026,Hertha BSC,VfL Osnabrück,,,0
+2027-02-19,2026,VfL Wolfsburg,FC St. Pauli,,,0
+2027-02-20,2026,Dynamo Dresden,Eintracht Braunschweig,,,0
+2027-02-20,2026,Energie Cottbus,Karlsruher SC,,,0
+2027-02-20,2026,Hannover 96,1. FC Nürnberg,,,0
+2027-02-20,2026,SpVgg Greuther Fürth,VfL Bochum,,,0
+2027-02-21,2026,1. FC Kaiserslautern,1. FC Magdeburg,,,0
+2027-02-21,2026,DSC Arminia Bielefeld,SV Darmstadt 98,,,0
+2027-02-21,2026,Holstein Kiel,1. FC Heidenheim 1846,,,0
+2027-02-28,2026,1. FC Heidenheim 1846,DSC Arminia Bielefeld,,,0
+2027-02-28,2026,1. FC Magdeburg,SpVgg Greuther Fürth,,,0
+2027-02-28,2026,1. FC Nürnberg,Karlsruher SC,,,0
+2027-02-28,2026,Eintracht Braunschweig,1. FC Kaiserslautern,,,0
+2027-02-28,2026,FC St. Pauli,Energie Cottbus,,,0
+2027-02-28,2026,Hertha BSC,Dynamo Dresden,,,0
+2027-02-28,2026,SV Darmstadt 98,VfL Wolfsburg,,,0
+2027-02-28,2026,VfL Bochum,Hannover 96,,,0
+2027-02-28,2026,VfL Osnabrück,Holstein Kiel,,,0
+2027-03-03,2026,1. FC Kaiserslautern,1. FC Heidenheim 1846,,,0
+2027-03-03,2026,DSC Arminia Bielefeld,VfL Bochum,,,0
+2027-03-03,2026,Dynamo Dresden,VfL Osnabrück,,,0
+2027-03-03,2026,Energie Cottbus,SV Darmstadt 98,,,0
+2027-03-03,2026,Hannover 96,1. FC Magdeburg,,,0
+2027-03-03,2026,Holstein Kiel,Eintracht Braunschweig,,,0
+2027-03-03,2026,Karlsruher SC,FC St. Pauli,,,0
+2027-03-03,2026,SpVgg Greuther Fürth,Hertha BSC,,,0
+2027-03-03,2026,VfL Wolfsburg,1. FC Nürnberg,,,0
+2027-03-07,2026,1. FC Heidenheim 1846,VfL Wolfsburg,,,0
+2027-03-07,2026,1. FC Magdeburg,Dynamo Dresden,,,0
+2027-03-07,2026,1. FC Nürnberg,Energie Cottbus,,,0
+2027-03-07,2026,Eintracht Braunschweig,SpVgg Greuther Fürth,,,0
+2027-03-07,2026,FC St. Pauli,Hannover 96,,,0
+2027-03-07,2026,Hertha BSC,Holstein Kiel,,,0
+2027-03-07,2026,SV Darmstadt 98,Karlsruher SC,,,0
+2027-03-07,2026,VfL Bochum,1. FC Kaiserslautern,,,0
+2027-03-07,2026,VfL Osnabrück,DSC Arminia Bielefeld,,,0
+2027-03-14,2026,1. FC Kaiserslautern,1. FC Nürnberg,,,0
+2027-03-14,2026,DSC Arminia Bielefeld,Hertha BSC,,,0
+2027-03-14,2026,Dynamo Dresden,Holstein Kiel,,,0
+2027-03-14,2026,Energie Cottbus,1. FC Heidenheim 1846,,,0
+2027-03-14,2026,FC St. Pauli,SV Darmstadt 98,,,0
+2027-03-14,2026,Hannover 96,Eintracht Braunschweig,,,0
+2027-03-14,2026,Karlsruher SC,1. FC Magdeburg,,,0
+2027-03-14,2026,SpVgg Greuther Fürth,VfL Osnabrück,,,0
+2027-03-14,2026,VfL Wolfsburg,VfL Bochum,,,0
+2027-03-21,2026,1. FC Heidenheim 1846,Karlsruher SC,,,0
+2027-03-21,2026,1. FC Magdeburg,SV Darmstadt 98,,,0
+2027-03-21,2026,1. FC Nürnberg,FC St. Pauli,,,0
+2027-03-21,2026,Dynamo Dresden,Hannover 96,,,0
+2027-03-21,2026,Eintracht Braunschweig,DSC Arminia Bielefeld,,,0
+2027-03-21,2026,Hertha BSC,1. FC Kaiserslautern,,,0
+2027-03-21,2026,Holstein Kiel,SpVgg Greuther Fürth,,,0
+2027-03-21,2026,VfL Bochum,Energie Cottbus,,,0
+2027-03-21,2026,VfL Osnabrück,VfL Wolfsburg,,,0
+2027-04-04,2026,1. FC Kaiserslautern,VfL Osnabrück,,,0
+2027-04-04,2026,DSC Arminia Bielefeld,Holstein Kiel,,,0
+2027-04-04,2026,Energie Cottbus,Eintracht Braunschweig,,,0
+2027-04-04,2026,FC St. Pauli,1. FC Magdeburg,,,0
+2027-04-04,2026,Hannover 96,1. FC Heidenheim 1846,,,0
+2027-04-04,2026,Karlsruher SC,VfL Bochum,,,0
+2027-04-04,2026,SV Darmstadt 98,1. FC Nürnberg,,,0
+2027-04-04,2026,SpVgg Greuther Fürth,Dynamo Dresden,,,0
+2027-04-04,2026,VfL Wolfsburg,Hertha BSC,,,0
+2027-04-11,2026,1. FC Heidenheim 1846,SV Darmstadt 98,,,0
+2027-04-11,2026,1. FC Magdeburg,DSC Arminia Bielefeld,,,0
+2027-04-11,2026,Dynamo Dresden,1. FC Kaiserslautern,,,0
+2027-04-11,2026,Eintracht Braunschweig,1. FC Nürnberg,,,0
+2027-04-11,2026,Hertha BSC,Energie Cottbus,,,0
+2027-04-11,2026,Holstein Kiel,VfL Wolfsburg,,,0
+2027-04-11,2026,SpVgg Greuther Fürth,Hannover 96,,,0
+2027-04-11,2026,VfL Bochum,FC St. Pauli,,,0
+2027-04-11,2026,VfL Osnabrück,Karlsruher SC,,,0
+2027-04-18,2026,1. FC Kaiserslautern,Holstein Kiel,,,0
+2027-04-18,2026,1. FC Nürnberg,1. FC Heidenheim 1846,,,0
+2027-04-18,2026,DSC Arminia Bielefeld,SpVgg Greuther Fürth,,,0
+2027-04-18,2026,Energie Cottbus,1. FC Magdeburg,,,0
+2027-04-18,2026,FC St. Pauli,Dynamo Dresden,,,0
+2027-04-18,2026,Hannover 96,VfL Osnabrück,,,0
+2027-04-18,2026,Karlsruher SC,Hertha BSC,,,0
+2027-04-18,2026,SV Darmstadt 98,VfL Bochum,,,0
+2027-04-18,2026,VfL Wolfsburg,Eintracht Braunschweig,,,0
+2027-04-25,2026,1. FC Heidenheim 1846,FC St. Pauli,,,0
+2027-04-25,2026,1. FC Magdeburg,VfL Wolfsburg,,,0
+2027-04-25,2026,Dynamo Dresden,DSC Arminia Bielefeld,,,0
+2027-04-25,2026,Eintracht Braunschweig,SV Darmstadt 98,,,0
+2027-04-25,2026,Hertha BSC,Hannover 96,,,0
+2027-04-25,2026,Holstein Kiel,Karlsruher SC,,,0
+2027-04-25,2026,SpVgg Greuther Fürth,1. FC Kaiserslautern,,,0
+2027-04-25,2026,VfL Bochum,1. FC Nürnberg,,,0
+2027-04-25,2026,VfL Osnabrück,Energie Cottbus,,,0
+2027-05-09,2026,1. FC Heidenheim 1846,VfL Bochum,,,0
+2027-05-09,2026,1. FC Kaiserslautern,DSC Arminia Bielefeld,,,0
+2027-05-09,2026,1. FC Nürnberg,1. FC Magdeburg,,,0
+2027-05-09,2026,Energie Cottbus,Dynamo Dresden,,,0
+2027-05-09,2026,FC St. Pauli,VfL Osnabrück,,,0
+2027-05-09,2026,Hannover 96,Holstein Kiel,,,0
+2027-05-09,2026,Karlsruher SC,Eintracht Braunschweig,,,0
+2027-05-09,2026,SV Darmstadt 98,Hertha BSC,,,0
+2027-05-09,2026,VfL Wolfsburg,SpVgg Greuther Fürth,,,0
+2027-05-16,2026,1. FC Kaiserslautern,Hannover 96,,,0
+2027-05-16,2026,1. FC Magdeburg,VfL Bochum,,,0
+2027-05-16,2026,DSC Arminia Bielefeld,VfL Wolfsburg,,,0
+2027-05-16,2026,Dynamo Dresden,Karlsruher SC,,,0
+2027-05-16,2026,Eintracht Braunschweig,1. FC Heidenheim 1846,,,0
+2027-05-16,2026,Hertha BSC,FC St. Pauli,,,0
+2027-05-16,2026,Holstein Kiel,Energie Cottbus,,,0
+2027-05-16,2026,SpVgg Greuther Fürth,SV Darmstadt 98,,,0
+2027-05-16,2026,VfL Osnabrück,1. FC Nürnberg,,,0
+2027-05-23,2026,1. FC Heidenheim 1846,1. FC Magdeburg,,,0
+2027-05-23,2026,1. FC Nürnberg,Hertha BSC,,,0
+2027-05-23,2026,Energie Cottbus,1. FC Kaiserslautern,,,0
+2027-05-23,2026,FC St. Pauli,Eintracht Braunschweig,,,0
+2027-05-23,2026,Hannover 96,DSC Arminia Bielefeld,,,0
+2027-05-23,2026,Karlsruher SC,SpVgg Greuther Fürth,,,0
+2027-05-23,2026,SV Darmstadt 98,VfL Osnabrück,,,0
+2027-05-23,2026,VfL Bochum,Holstein Kiel,,,0
+2027-05-23,2026,VfL Wolfsburg,Dynamo Dresden,,,0

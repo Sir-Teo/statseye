@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<title>StatsEye · Forecast accuracy</title>
+<meta name="description" content="Compare Quick and Blend across 433 historical league-seasons. See how StatsEye performed against Elo and closing prices.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="demo/kit.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body class="viz-root evidence">
+<a class="skip" href="#main">Go to the content</a>
+<header class="mast">
+<div class="wrap">
+<a class="word" href="index.html" aria-label="StatsEye home"><img src="icon.svg" width="25" height="25" alt="">StatsEye</a>
+<nav aria-label="Pages">
+<a href="index.html">Explorer</a>
+<a href="index.html#begin">Install</a>
+<a href="demo/index.html" class="action"><span>Open </span>demo <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 15 15 5M5 5h10v10"/></svg></a>
+</nav>
+</div>
+</header>
+<main class="wrap" id="main" tabindex="-1">
+<div class="intro">
+<h1>Forecast accuracy</h1>
+<p>We replayed 433 seasons across 30 competitions, using only results from earlier dates.</p>
+</div>
+<section class="study" aria-labelledby="good">
+<div>
+<h2 id="good">Where Blend helped most</h2>
+<p>With just 2–19 results in the league, Blend reduced probability error by <strong>2.71%</strong> relative to Quick. After 100 results the two were close.</p>
+<p>Quick had a small advantage after large swings in form. For new teams, the evidence is still too limited to recommend Debut.</p>
+</div>
+<div>
+<div class="scroll" tabindex="0" role="region" aria-label="Half Brier scores by league history">
+<table class="counted">
+<thead><tr><th scope="col">Prior results</th><th scope="col">Games</th><th scope="col">Quick</th><th scope="col">Blend</th></tr></thead>
+<tbody>
+<tr><th scope="row">2–19</th><td>7,284</td><td>0.288232</td><td><b>0.280419</b></td></tr>
+<tr><th scope="row">20–99</th><td>34,053</td><td>0.276085</td><td><b>0.274266</b></td></tr>
+<tr><th scope="row">100+</th><td>202,693</td><td><b>0.251499</b></td><td>0.251520</td></tr>
+</tbody>
+</table>
+</div>
+<p class="caption">Lower half Brier scores mean more accurate probabilities. Each season starts with a fresh history.</p>
+</div>
+</section>
+<details class="more">
+<summary>How often title chances came true</summary>
+<div class="contents">
+<p id="seasons-held">We replayed 50 soccer seasons from 2018 to 2025, each from four dates. Teams given about a 16% chance of the title won it <strong>17.5%</strong> of the time. At about 62%, they won it <strong>67.6%</strong> of the time.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Title chances told and how often they happened">
+<table class="counted">
+<thead><tr><th scope="col">Chance</th><th scope="col">Cases</th><th scope="col">Told</th><th scope="col">Happened</th></tr></thead>
+<tbody>
+<tr><th scope="row">2% to 10%</th><td>397</td><td>4.7%</td><td><b>4.3%</b></td></tr>
+<tr><th scope="row">10% to 25%</th><td>189</td><td>16.0%</td><td><b>17.5%</b></td></tr>
+<tr><th scope="row">25% to 50%</th><td>107</td><td>36.1%</td><td><b>33.6%</b></td></tr>
+<tr><th scope="row">50% to 75%</th><td>68</td><td>61.6%</td><td><b>67.6%</b></td></tr>
+<tr><th scope="row">75% to 90%</th><td>34</td><td>82.6%</td><td><b>88.2%</b></td></tr>
+<tr><th scope="row">90% to 99%</th><td>26</td><td>95.7%</td><td><b>96.2%</b></td></tr>
+</tbody>
+</table>
+</div>
+<p>Play-off chances in the NFL did too. In 22 seasons, teams given about a 17% chance to get in did so 18.3% of the time, and at about 62%, 59.5% of the time. The average error was 0.0560 against 0.0938 for going by who would be in on that day (half Brier score). Who wins the Super Bowl is much harder to tell: those chances were only a little better than the same for every team, and teams given more than 25% won it less often than told.</p>
+<p>The range given for a team’s final points should hold 80% of the time. It held <strong>84.1%</strong> of the time.</p>
+<p>Eight leagues in six countries, with up to seven seasons of results behind each forecast. Forecasts of one season from different dates are alike, so the higher rows rest on few seasons.</p>
+</div>
+</details>
+
+<details class="more">
+<summary>How we compared the models</summary>
+<div class="contents">
+<p>Quick is the default forecast. Blend combines it with Adaptive, which updates team strength after each date. We scored 244,030 of 246,598 regular-season games. Forecasting started after two results including at least one win. Games on the same date shared a cutoff.</p>
+<p>Across 53,342 games after a large change in form, Quick scored 0.245419 and Blend 0.245639. We compared each team’s last five appearances with its previous ten. A swing of 40 percentage points in either direction qualified.</p>
+<p>In 217 first appearances, Debut picked 102 winners and Blend picked 106. Debut’s slightly lower average error was within the range of uncertainty.</p>
+<p>These checks overlap. The histories informed development, so performance on future games remains an open question.</p>
+</div>
+</details>
+
+<details class="more">
+<summary>Season standings and champions</summary>
+<div class="contents">
+<p id="seasons">Across 93 seasons in 13 leagues, we tested five points in each season. This table shows how often StatsEye beat both simple forecasts at three of those points. One treated teams as equal and the other projected each team’s results so far.</p>
+<div class="scroll" tabindex="0" role="region" aria-labelledby="seasons">
+<table class="counted">
+<thead><tr><th scope="col">Season played</th><th scope="col">10%</th><th scope="col">50%</th><th scope="col">90%</th></tr></thead>
+<tbody>
+<tr><th scope="row">Points at the end</th><td>87 of 91</td><td>82 of 91</td><td>67 of 91</td></tr>
+<tr><th scope="row">Top quarter of the table</th><td>74 of 91</td><td>46 of 91</td><td>48 of 86</td></tr>
+<tr><th scope="row">Winners of the next games</th><td>76 of 91</td><td>77 of 91</td><td>65 of 91</td></tr>
+<tr><th scope="row">First place</th><td>34 of 91</td><td>34 of 91</td><td>31 of 76</td></tr>
+<tr><th scope="row">Last place</th><td>36 of 91</td><td>25 of 91</td><td>27 of 77</td></tr>
+</tbody>
+</table>
+</div>
+<p>The table covers 91 seasons in six sports. We excluded handball’s two seasons. Final points were easier to predict than champions. Late in the season, the advantage for first and last place was unclear. Probabilities for last place and for top-quarter finishes in basketball were too confident.</p>
+</div>
+</details>
+
+<details class="more">
+<summary>Comparison with closing prices</summary>
+<div class="contents">
+<p>The closing price is the last market price before play. The percentages show how much of the log-loss gap between an equal-strength forecast and the market StatsEye closed. No study here has demonstrated a betting advantage.</p>
+<h3 id="alone">Past scores alone</h3>
+<p>The model chose its own settings without player names or market prices. Two percentages indicate separate periods.</p>
+<div class="scroll" tabindex="0" role="region" aria-labelledby="alone">
+<table class="way">
+<thead><tr><th scope="col">Sport</th><th scope="col">Past games</th><th scope="col">Gap closed</th><th class="railed" scope="col"><span>0%</span><span>closing price</span></th></tr></thead>
+<tbody>
+<tr><th scope="row">NBA<small>2017 to 2021, and 2011 to 2017</small></th><td>100 to 2,500</td><td>72%, 84%</td><td class="railed"><i style="--at:72%"></i><i style="--at:84%"></i></td></tr>
+<tr><th scope="row">Ice hockey<small>NHL, 2013 to 2022</small></th><td>up to 6,000</td><td>81%</td><td class="railed"><i style="--at:81%"></i></td></tr>
+<tr><th scope="row">College football<small>2015 to 2019</small></th><td>100 to 2,500</td><td>77%</td><td class="railed"><i style="--at:77%"></i></td></tr>
+<tr><th scope="row">NFL<small>2017 to 2026</small></th><td>up to 6,000</td><td>68%</td><td class="railed"><i style="--at:68%"></i></td></tr>
+<tr><th scope="row">Men&rsquo;s tennis<small>2001 to 2024</small></th><td>100 to 2,500</td><td>58%</td><td class="railed"><i style="--at:58%"></i></td></tr>
+<tr><th scope="row">Women&rsquo;s tennis<small>2025 and 2026, and 2007 to 2024</small></th><td>100 to 2,500</td><td>50%, 61%</td><td class="railed"><i style="--at:50%"></i><i style="--at:61%"></i></td></tr>
+<tr><th scope="row">Baseball<small>MLB, 2014 to 2021</small></th><td>up to 6,000</td><td>53%</td><td class="railed"><i style="--at:53%"></i></td></tr>
+</tbody>
+</table>
+</div>
+<p>For “100 to 2,500” we averaged runs with 100, 400, 1,000 and 2,500 past results. Adding starting lineups and player histories raised baseball to 78%, the NHL to 86% and the NFL to 77%.</p>
+<h3 id="way">Sport-specific settings and past prices</h3>
+<p>We reserved these games during tuning and scored each forecast once, 30 minutes before play.</p>
+<div class="scroll" tabindex="0" role="region" aria-labelledby="way">
+<table class="way">
+<thead><tr><th scope="col">Sport</th><th scope="col">Games</th><th scope="col">Gap closed</th><th class="railed" scope="col"><span>0%</span><span>closing price</span></th></tr></thead>
+<tbody>
+<tr><th scope="row">Soccer<small>Italy and Spain</small></th><td>3,800</td><td>94%</td><td class="railed"><i style="--at:94%"></i></td></tr>
+<tr><th scope="row">NBA<small>2017&ndash;18 to 2020&ndash;21, and part of 2026&ndash;27</small></th><td>4,954</td><td>93%</td><td class="railed"><i style="--at:93%"></i></td></tr>
+<tr><th scope="row">NFL<small>2001 to 2011, and part of 2026</small></th><td>3,002</td><td>91%</td><td class="railed"><i style="--at:91%"></i></td></tr>
+<tr><th scope="row">Tennis<small>women&rsquo;s tour</small></th><td>3,800</td><td>78%</td><td class="railed"><i style="--at:78%"></i></td></tr>
+</tbody>
+</table>
+</div>
+<p>In a later set of 1,806 tennis matches, the model closed 68% of the gap. Adjusting for underconfident market prices reduced the soccer figure by one percentage point and the NFL figure by two to three points.</p>
+</div>
+</details>
+
+<details class="more">
+<summary>Elo, races and other benchmarks</summary>
+<div class="contents">
+<h3>Elo ratings</h3>
+<p>StatsEye beat a tuned Elo rating in seven of eight groups across 105,380 forecasts. A data entry error affected college ice hockey and has since been fixed. We found no clear advantage in 2,615 T20 cricket games using only winners, or against FiveThirtyEight’s published Elo in 26,000 NBA games.</p>
+<h3>Race winners</h3>
+<p>StatsEye outperformed Elo across 28,100 forecasts in alpine skiing, stock cars and horse racing. In 12,000 French racing forecasts, it needed rider and trainer names to improve on Elo.</p>
+<h3>Market prices</h3>
+<p>Blending forecasts with closing prices showed no clear advantage in tennis (37,865 games), soccer (15,023), baseball (12,072), the NBA (7,412), hockey (5,153), the NFL (4,266) or college football (4,061).</p>
+<h3>NBA player lines</h3>
+<p>Across 2,270 prices from 57 games, StatsEye scored 0.256 against the market’s 0.247 on the Brier score. Lower is better.</p>
+</div>
+</details>
+
+<details class="more">
+<summary>What the NBA reliability labels mean</summary>
+<div class="contents">
+<p>Across 2,760 forecasts of season wins, the 85% intervals covered the final total 81% of the time. Coverage fell to 76% in the worst season. The four seasons from 2022–23 to 2025–26 informed model changes, so these labels describe past behavior.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="NBA reliability labels">
+<table class="words">
+<thead><tr><th scope="col">Label</th><th scope="col">Forecast</th></tr></thead>
+<tbody>
+<tr><th scope="row">Reliable so far</th><td>Game winners and home margins. Final win totals with at least 61 games left or at most 20.</td></tr>
+<tr><th scope="row">Useful, but too sure</th><td>Final win totals with 21 to 60 games left.</td></tr>
+<tr><th scope="row">No better than a plain guess</th><td>Playoff qualification and final position with at most 60 games left. Playoff matchups.</td></tr>
+<tr><th scope="row">Cannot be told yet</th><td>Champions. Four seasons give only four winners.</td></tr>
+<tr><th scope="row">Never measured</th><td>Roster changes, rescheduled or cancelled games and individual players.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</details>
+</main>
+<footer class="foot wrap">
+<a href="index.html">← Forecast explorer</a>
+<span>Historical results · No tracking</span>
+</footer>
+</body>
+</html>
