@@ -323,7 +323,7 @@ def test_a_real_league_is_one_tap_away_and_needs_no_learning(served, browser):
     (here, _), _ = served
     page = browser.new_page()
     page.goto(here + "app/index.html")
-    page.get_by_role("list", name="American football leagues").get_by_role("button", name="NFL").click()
+    page.get_by_role("list", name="Soccer leagues").get_by_role("button", name="Premier League").click()
     page.get_by_role("tab", name="Games to come", selected=True).wait_for()
     page.get_by_text("Home wins").first.wait_for()
     jobs = page.evaluate("""async () => {
@@ -333,9 +333,15 @@ def test_a_real_league_is_one_tap_away_and_needs_no_learning(served, browser):
     assert "who" not in jobs  # A file that was not learned before is learned only when asked.
     page.get_by_role("tab", name="Rest of the season").click()
     page.get_by_text("played out 10,000 times").wait_for(timeout=10_000)
-    assert page.evaluate("location.hash") == "#nfl"
+    assert page.evaluate("location.hash") == "#pl"
     page.reload()
     page.get_by_text("Home wins").first.wait_for()
+
+    # These sides play more than 17 games, as the NFL's do once the play-offs are in, and there is no table then.
+    page.goto(here + "app/index.html?nfl#nfl")
+    page.get_by_text("Home wins").first.wait_for()
+    assert page.get_by_role("tab", name="Two sides").count() == 1
+    assert page.get_by_role("tab", name="Rest of the season").count() == 0
 
 
 @BROWSER
