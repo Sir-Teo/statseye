@@ -37,6 +37,23 @@ Some title chances moved much with this, and only single games had been scored. 
 It held on each of the two days. Most games of these seasons were scored before, one by one, so this is no wholly new test. Seasons that were
 stopped, or of which the source lacks games, are left out. The [whole output](season.txt) has both days.
 
+## What is told of a season happens as often as told
+
+On 23 seasons from 2014 to 2017 a wider doubt was tried and was worse by every measure, so nothing was changed. By a [plan](trust-plan.md) the same was then
+told once of 50 whole seasons from 2018 to 2025, each from 1 August, 1 November, 1 January and 1 March:
+
+| Chance to end first | Forecasts | Told | Happened |
+|---|---:|---:|---:|
+| 2% to 10% | 397 | 4.7% | 4.3% |
+| 10% to 25% | 189 | 16.0% | 17.5% |
+| 25% to 50% | 107 | 36.1% | 33.6% |
+| 50% to 75% | 68 | 61.6% | 67.6% |
+| 75% to 90% | 34 | 82.6% | 88.2% |
+| 90% to 99% | 26 | 95.7% | 96.2% |
+
+The 80% range of a side's points held for 84.1%, so it is a little wide. The first four and the last three are as close ([whole output](trust.txt)). Four forecasts
+of one season are not four tests. Most of these seasons were scored above too, from two of the dates. Only soccer was looked at.
+
 ## The NFL: no gain
 
 The same was asked of the NFL, with a [plan](nfl-plan.md) of its own. What looked better on the develop half was not on the test half:

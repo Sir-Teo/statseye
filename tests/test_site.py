@@ -1428,10 +1428,21 @@ def test_the_explorer_and_readme_report_the_release_replay():
     assert improvement in evidence and improvement in study
 
 
+def test_the_seasons_on_the_evidence_page_are_those_of_the_study():
+    told = (ROOT / "research/history/trust.txt").read_text("utf-8").split("first four")[0]
+    page = (ROOT / "site/evidence.html").read_text("utf-8")
+    some = re.findall(r"(\d+%) to (\d+%): told ([\d.]+%), happened ([\d.]+%) of (\d+)", told)
+    assert len(some) == 6
+    for low, high, said, came, many in some:
+        assert f'{low} to {high}</th><td>{many}</td><td>{said}</td><td><b>{came}</b>' in page
+    seasons, _, held = re.match(r"(\d+) seasons, (\d+) forecasts.*for ([\d.]+%)", told).groups()
+    assert f"replayed {seasons} soccer seasons" in page and f"It held <strong>{held}</strong>" in page
+
+
 def test_the_first_page_has_the_numbers_of_the_evidence():
     alone, tuned = {}, {}
     for name, cells, _ in rows("evidence.html"):
-        if len(cells) == 3 and cells[1].endswith("%"):
+        if len(cells) == 3 and cells[1].endswith("%") and "%" not in name:
             name = "Women\u2019s tennis" if name == "Tennis" else name
             (tuned if re.fullmatch(r"\d,\d{3}", cells[0]) else alone)[name] = cells[1]
     shown = rows("index.html")

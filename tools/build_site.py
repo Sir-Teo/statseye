@@ -89,7 +89,7 @@ APP = """<section class="hero" aria-labelledby="hero-title">
 <p id="board-said" role="status"></p>
 <div id="board-teams"></div>
 <div id="board-list"></div>
-<p class="fine">Each percentage is the chance of that result. In soccer and ice hockey it is for regular time. Title races are played out 10,000 times from the latest results.</p>
+<p class="fine">Each percentage is the chance of that result. In soccer and ice hockey it is for regular time. Title races are played out 10,000 times from the latest results. In 50 past soccer seasons, <a href="evidence.html#seasons-held">title chances came true about as often as told</a>.</p>
 </section>
 """
 """The way from the first page to the program in the browser, and the place of all forecasts."""
