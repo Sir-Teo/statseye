@@ -159,9 +159,12 @@ def nfl_games(text: str, since: int) -> list[Game]:
     return sorted(out, key=lambda g: g[2:6])
 
 
-def open_games(seasons: dict[int, list[dict]]) -> list[Game]:
+def open_games(seasons: dict[int, list[dict]], once: bool = False) -> list[Game]:
     """The games of OpenLigaDB, scored after normal time. A side has the name of its newest season. Where
-    the scores entered for a game contradict each other it has none."""
+    the scores entered for a game contradict each other it has none.
+
+    ``once`` is for a cup in which each tie is a single game. Extra time then means that it was level, and where
+    the source has the final score in the place of that after 90 minutes, this is put right."""
     names = {m[t]["teamId"]: m[t]["teamName"].strip()
              for y in sorted(seasons) for m in seasons[y] for t in ("team1", "team2")}  # fmt: skip
     out = []
@@ -173,6 +176,10 @@ def open_games(seasons: dict[int, list[dict]]) -> list[Game]:
                     for r in m["matchResults"] if r["pointsTeam1"] is not None and r["pointsTeam2"] is not None]  # fmt: skip
             ends = {t[2:] for t in told if t[0] == "After90Minutes"}
             end = ends.pop() if m["matchIsFinished"] and len(ends) == 1 else ("", "")
+            if once and end != ("", "") and {t[0] for t in told} & {"AfterExtraTime", "AfterPenalties"}:
+                # The side that lost in extra time had at most as many as it ended with.
+                least = min(x for t in told if t[0] in ("After90Minutes", "AfterExtraTime") for x in t[2:])
+                end = end if end[0] == end[1] else (least, least)
             stages = tuple(dict.fromkeys(t[1:] for t in sorted(told) if t[0] == "HalfTime"))
             stages = tuple((a, b) for _, a, b in stages)
             if end == ("", "") or len({t[1] for t in told if t[0] == "HalfTime"}) != len(stages):

@@ -1,0 +1,18 @@
+all: 252 games
+  own   0.26327 0.90387 0.59921
+  band  0.26327 0.90387 0.59921
+  home  0.24765 0.86021 0.63889
+a club from below the third division: 87 games
+  own   0.18555 0.68686 0.79310
+  band  0.18555 0.68686 0.79310
+  home  0.18264 0.67402 0.77011
+no such club: 165 games
+  own   0.30425 1.01830 0.49697
+  band  0.30425 1.01830 0.49697
+  home  0.28192 0.95839 0.56970
+  home less own, half Brier -0.01562 [-0.03258, +0.00022]
+  home less own, log loss -0.04366 [-0.09007, +0.00074]
+  band less own, half Brier +0.00000 [+0.00000, +0.00000]
+  band less own, log loss +0.00000 [+0.00000, +0.00000]
+  home less band, half Brier -0.01562 [-0.03258, +0.00022]
+  home less band, log loss -0.04366 [-0.09007, +0.00074]
