@@ -52,6 +52,8 @@ class End:
     wider: Wider
     worth: float = 1.0
     """With results chosen, how many seasons the ones told are worth, as a share of those played out."""
+    off: np.ndarray | None = field(default=None, repr=False)
+    """How far each side's strength was from the one told, seasons by teams."""
 
     def points(self, team: str, share: float = 0.8) -> tuple[float, float, float]:
         """The mean of a team's points at the end, and the range that holds this share of them."""
@@ -162,11 +164,11 @@ def play_out(past: Iterable[Played], coming: Iterable[Contest], found: Fitted, *
         worth = float(1 / (times * (share**2).sum()))
         # Each season as often as the results chosen are likely in it, with one draw for all.
         kept = np.minimum(np.searchsorted(np.cumsum(share), (np.arange(times) + rng.random()) / times), times - 1)
-        totals, sums = totals[kept], sums[kept]
+        totals, sums, off = totals[kept], sums[kept], off[kept]
     order = np.lexsort((rng.random(totals.shape), -sums, -totals), axis=1)
     places = np.empty_like(order)
     np.put_along_axis(places, order, np.arange(1, len(teams) + 1)[None], axis=1)
-    return End(teams, dict(zip(teams, now.tolist(), strict=True)), left, totals, places, wider, worth)
+    return End(teams, dict(zip(teams, now.tolist(), strict=True)), left, totals, places, wider, worth, off)
 
 
 _AT = np.linspace(-8, 8, 3201)
@@ -197,6 +199,89 @@ def seeded(names: Sequence[str]) -> list[str | None]:
     while len(order) < len(names):
         order = [x for i in order for x in (i, 2 * len(order) - 1 - i)]
     return [names[i] if i < len(names) else None for i in order]
+
+
+def _pairs(model, sides: Sequence[Mapping], at: float, season, about: str, neutral: bool, settle, draws: bool,
+           extra: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Of each two sides, the first at home: the margin to expect, how close is level, and the chance of the first
+    to go through once it is level."""
+    n = len(sides)
+    middles, levels, after = np.zeros((n, n)), np.zeros((n, n)), np.full((n, n), 0.5)
+    for a in range(n):
+        for b in range(a + 1 if neutral else 0, n):
+            if a == b:
+                continue
+            c = Contest("cup", at, season, sides[a], sides[b], neutral, where=about)
+            told = model.forecast(c)
+            told = settle(c, told) if settle else told
+            middles[a, b], levels[a, b] = told.mean, told.level if draws else 0.0
+            if extra:
+                won, level, _ = chances(told, 0, 1 - extra)
+                after[a, b] = won + level / 2
+            if neutral:
+                middles[b, a], levels[b, a], after[b, a] = -middles[a, b], levels[a, b], 1 - after[a, b]
+    return middles, levels, after
+
+
+ROUNDS = "last 16", "quarter-final", "semi-final", "final", "cup"
+
+
+def europe_out(past: Iterable[Played], coming: Iterable[Contest], found: Fitted, *, wider: Wider | None = None,
+               times: int = 10_000, seed: int = 1, settle: Callable[[Contest, Forecast], Forecast] | None = None) -> dict[str, list[float]]:
+    """Play a European cup of 36 sides out from its league phase: everybody's chance to reach the last 16, the
+    quarter-final, the semi-final and the final, and to win the cup.
+
+    The first eight are in the last 16. Places 9 to 24 play for the rest, 9 and 10 with 23 and 24 and so on. Who of
+    each two meets whom is drawn each time, and from there the bracket is fixed as UEFA has it: 1 and 2 can meet in
+    the final only. Ties have two games, of which the better placed side has the second at home, and the final has
+    one on neutral ground. A level tie is played on for half an hour, and then decided by lot."""
+    past, coming = list(past), list(coming)
+    end = play_out(past, coming, found, points=(3, 1, 0), wider=wider, times=times, seed=seed, settle=settle)
+    n, all_of, rng = len(end.teams), np.arange(times), np.random.default_rng(seed + 1)
+    if n != 36:
+        raise ValueError("a league phase has 36 sides")
+    last, model = max(coming, key=lambda c: c.at), found.model()
+    model.move(last.at + DAY, last.season)
+    own = [c for c in (*(g.contest for g in past), *coming) if (c.season, c.where) == (last.season, last.where)]
+    parts = {_name(side): side for c in own for side in (c.home, c.away)}
+    luck, draws = end.wider.luck(model.luck), found.settings.draws or settle is not None
+    home, ground = (_pairs(model, [parts[t] for t in end.teams], last.at + DAY, last.season, last.where, neutral, settle,
+                           draws, 1 / 3) for neutral in (False, True))  # fmt: skip
+    off, places = end.off, end.places
+    by_place = np.argsort(places, axis=1)  # The side on each place.
+
+    def play(a, b, middle, near, after):
+        level = np.abs(middle) <= near
+        return np.where(np.where(level, rng.random(times) < after, middle > 0), a, b)
+
+    def tie(a, b):
+        """Two games. The better placed has the second at home."""
+        better = places[all_of, a] < places[all_of, b]
+        a, b = np.where(better, a, b), np.where(better, b, a)
+        gap = 2 * (off[all_of, a] - off[all_of, b]) + home[0][a, b] - home[0][b, a] + luck * 2**0.5 * rng.standard_normal(times)
+        return play(a, b, gap, home[1][a, b], home[2][a, b])
+
+    def two(first):
+        """The sides on two places beside each other, in an order that is drawn."""
+        turn = rng.random(times) < 0.5
+        one, other = by_place[:, first - 1], by_place[:, first]
+        return np.where(turn, one, other), np.where(turn, other, one)
+
+    halves = [[], []]
+    for top, middle, low in ((1, 15, 17), (7, 9, 23), (3, 13, 19), (5, 11, 21)):
+        for half, seed_, better, worse in zip(halves, two(top), two(middle), two(low), strict=True):
+            half.append((seed_, tie(better, worse)))
+    reached = [[x for half in halves for pair in half for x in pair]]
+    here = [[tie(a, b) for a, b in half] for half in halves]
+    reached.append([x for half in here for x in half])
+    here = [[tie(half[0], half[1]), tie(half[2], half[3])] for half in here]
+    reached.append([x for half in here for x in half])
+    a, b = (tie(*half) for half in here)
+    reached.append([a, b])
+    middle = ground[0][a, b] + off[all_of, a] - off[all_of, b] + luck * rng.standard_normal(times)
+    reached.append([play(a, b, middle, ground[1][a, b], ground[2][a, b])])
+    counts = [np.bincount(np.concatenate(some), minlength=n) / times for some in reached]
+    return {t: [float(c[i]) for c in counts] for i, t in enumerate(end.teams)}
 
 
 def still_in(past: Iterable[Played], coming: Sequence[Contest]) -> list[str | None] | None:
@@ -250,30 +335,18 @@ def knock_out(past: Iterable[Played], found: Fitted, draw: Sequence[str | None],
     _, cov = model.joint([parts[t] for t in names])
     root = np.linalg.cholesky(cov + 1e-9 * np.eye(n) * max(1e-9, np.trace(cov)))
     off = wider.times * rng.standard_normal((times, n)) @ root.T
-    luck, mean, wide = wider.luck(model.luck), np.zeros((n, n)), np.zeros((n, n))
-    at_home = np.zeros((n, n)), np.zeros((n, n))
-    on_neutral, on_home = np.full((n, n), 0.5), np.full((n, n), 0.5)  # Who goes through after a level game.
-    for a in range(n):
-        for b in range(n):
-            for (middles, levels), neutral in (((mean, wide), True), (at_home, False)):
-                if a == b or (neutral and b < a) or not (neutral or drawn):
-                    continue
-                c = Contest("cup", last.at + DAY, last.season, parts[names[a]], parts[names[b]], neutral, where=about)
-                told = model.forecast(c)
-                told = settle(c, told) if settle else told
-                middles[a, b], levels[a, b] = told.mean, told.level if s.draws or settle else 0.0
-                if extra:
-                    won, level, _ = chances(told, 0, 1 - extra)
-                    (on_neutral if neutral else on_home)[a, b] = won + level / 2
-                if neutral:
-                    on_neutral[b, a] = 1 - on_neutral[a, b]
-                    middles[b, a], levels[b, a] = -middles[a, b], levels[a, b]
+    luck, draws = wider.luck(model.luck), s.draws or settle is not None
+    def pairs(neutral):
+        return _pairs(model, [parts[t] for t in names], last.at + DAY, last.season, about, neutral, settle, draws, extra)
+
+    on_neutral = pairs(True)
+    at_home = pairs(False) if drawn else on_neutral
     place = {t: i for i, t in enumerate(names)}
     here, all_of = np.array([[-1 if t is None else place[t] for t in draw]] * times), np.arange(times)
     through: dict[str, list[float]] = {t: [] for t in names}
     while here.shape[1] > 1:
         on = []
-        middles, levels, after = (*at_home, on_home) if drawn and here.shape[1] > 2 else (mean, wide, on_neutral)
+        middles, levels, after = at_home if here.shape[1] > 2 else on_neutral
         for i, j in pairwise(range(0, here.shape[1] + 1, 2)):
             a, b = here[:, i], here[:, j - 1]
             margin = middles[a, b] + off[all_of, a] - off[all_of, b] + luck * rng.standard_normal(times)
@@ -289,4 +362,4 @@ def knock_out(past: Iterable[Played], found: Fitted, draw: Sequence[str | None],
     return through
 
 
-__all__ = ["End", "knock_out", "play_out", "seeded", "still_in"]
+__all__ = ["ROUNDS", "End", "europe_out", "knock_out", "play_out", "seeded", "still_in"]
