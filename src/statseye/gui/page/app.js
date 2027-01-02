@@ -3048,7 +3048,7 @@
       own.querySelector("input").value = open.points;
     };
     const known = RULES.some(([v]) => v === open.points);
-    const tools = el("div", { class: "tools" },
+    const tools = open.real && some.length < 2 && known ? "" : el("div", { class: "tools" },   /* The rule of a real league is known. */
       chooser("Points", recorded ? RULES : [...RULES, ["own", "Another rule"]], known ? open.points : "own", (v) => { if (v === "own") { typed(); own.hidden = false; own.querySelector("input").focus(); } else { own.hidden = true; open.points = v; ask(); } }),
       own, some.length > 1 ? chooser("Competition", some.map((c) => [c, c]), open.league, (v) => { open.league = v; ask(); }) : null);
     own.hidden = known;
@@ -3073,18 +3073,28 @@
       const chances = shown.map((k) => [el("th", { scope: "col", class: "cell" }, heat ? ordinal(k) : k === 1 ? "First" : "Last"), (s) => cells(k, s)]);
       /* On a narrow page the chances come before what fits beside them no more. */
       const order = matchMedia("(max-width:860px)").matches ? [cols[2], ...chances, cols[0], cols[1], cols[3]] : [...cols, ...chances];
+      /* A phone has no room for ten places and more, so it starts with what most ask for. */
+      const inShort = n >= 10 && matchMedia("(max-width:600px)").matches;
+      const sum = (title, from, to) => [el("th", { scope: "col", class: "cell" }, title), (s) => { const p = s.places.slice(from, to).reduce((x, y) => x + y, 0); return el("td", { class: `cell ${shade(p)}` }, p < 1e-9 ? "\u00b7" : p < 0.005 ? "<1" : p > 0.995 && p < 1 - 1e-9 ? ">99" : String(Math.round(p * 100))); }];
+      const few = [["Points", cols[2][1]], sum("1st", 0, 1), sum("Top 4", 0, 4), sum("Last 3", n - 3, n)];
+      const table = el("div", {});
+      const putTable = (whole) => table.replaceChildren(
+        inShort ? el("div", { class: "ways gap", role: "group", "aria-label": "Which places" }, [[false, "In short"], [true, "Every place"]].map(([on, name]) =>
+          el("button", { type: "button", "aria-pressed": String(on === whole), onclick: () => { open.whole = on; putTable(on); table.querySelector("[aria-pressed=true]").focus(); } }, name))) : "",
+        scroll("The table at the end, with the chance of each place in percent", el("table", { class: whole ? n > 14 ? "heat many" : "heat" : "heat brief" },
+          head(left("Side"), (whole ? order : few).map(([title]) => title)),
+          el("tbody", {}, t.teams.map((s) => el("tr", {}, el("th", { scope: "row", class: "name" }, s.name), (whole ? order : few).map(([, put]) => put(s))))))));
+      putTable(!inShort || !!open.whole);
       box.replaceChildren(
         t.chosen ? el("p", { class: "eyebrow" }, `If ${many(t.chosen, "result")} ${t.chosen === 1 ? "goes" : "go"} your way`) : "",
         el("h2", {}, lead), shift,
         t.worth * t.played < 400 ? el("p", { class: "rough gap" }, "These results together are very unlikely, so the chances below are rough.") : "",
         t.postponed ? el("p", { class: "rough gap" }, t.postponed) : "",
-        el("p", { class: "small gap" }, "Season forecast using results through " + day(t.through) + "."),
+        open.real ? "" : el("p", { class: "small gap" }, "Season forecast using results through " + day(t.through) + "."),
         el("p", { class: "gap" }, `${seasonNamed(t.season, f.until)}${t.about ? `, ${t.about}` : ""}: ${many(t.coming, "game")} to come, played out ${t.played.toLocaleString("en")} times.`,
           apart && f.unnamed ? ` ${many(f.unnamed, "game")} to come ${f.unnamed === 1 ? "names" : "name"} no competition and ${f.unnamed === 1 ? "is" : "are"} left out.` : ""),
         el("div", { class: "gap" }),
-        scroll("The table at the end, with the chance of each place in percent", el("table", { class: n > 14 ? "heat many" : "heat" },
-          head(left("Side"), order.map(([title]) => title)),
-          el("tbody", {}, t.teams.map((s) => el("tr", {}, el("th", { scope: "row", class: "name" }, s.name), order.map(([, put]) => put(s))))))),
+        table,
         el("p", { class: "small gap" }, `The coloured cells are the chance of each place in percent. A dot means that it came in none of the ${t.played.toLocaleString("en")}, not that it cannot.`),
         el("section", { class: "alone" }, el("h2", {}, "Where this may not hold"), el("ul", { class: "notes" },
           t.apart ? el("li", { class: "ink" }, `${t.apart}.`) : null,

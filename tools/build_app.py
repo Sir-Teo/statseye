@@ -32,7 +32,7 @@ from urllib.request import Request, urlopen
 from statseye.gui.routes import start
 from statseye.gui.samples import SAMPLES, csv_of
 from statseye.gui.server import page_files
-from tools import track
+from tools import board, track
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB, PACKAGE = ROOT / "web", ROOT / "src/statseye"
@@ -128,10 +128,12 @@ def write(folder: Path, cache: Path = CACHE, leagues: Path | None = None,
         names = f"{league['id']}.csv", *(f"{league['id']}-{what}.bin" for what in league["learned"])
         files |= {f"leagues/{name}": (leagues / name).read_bytes() for name in names}
     if some:
-        now = json.dumps(track.told(record), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+        known = track.told(record)
+        now = json.dumps(known, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
         files["leagues/track.json"] = now.encode()
-        # The first page of the site names them too.
-        files["leagues/leagues.json"] = json.dumps(some, ensure_ascii=False).encode()
+        # The first page of the site shows all of it.
+        files["leagues/forecasts.json"] = json.dumps({"made": known["last"], "leagues": board.board(leagues)}, ensure_ascii=False,
+                                                     separators=(",", ":"), allow_nan=False).encode()  # fmt: skip
     files |= {f"runtime/{k}": v for k, v in runtime(cache).items()}
     (folder / "runtime").mkdir(parents=True, exist_ok=True)
     if some:

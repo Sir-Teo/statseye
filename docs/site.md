@@ -27,7 +27,7 @@ STATSEYE_BROWSER=chromium uv run --locked --with playwright==1.62.0 pytest -q te
 
 ## Add the app
 
-`--app` adds StatsEye itself as a page, and puts the next real games on top of the first page, above the invented examples. Visitors pick a real league or type in their own scores, with no file and nothing to install. A CSV or cells from a spreadsheet work too.
+`--app` adds StatsEye itself as a page, and puts every forecast of every league on the first page, above the invented examples: all games to come, and the season or cup as it stands. They can be read by league or by day, of one sport or one team. Visitors pick a real league or type in their own scores, with no file and nothing to install. A CSV or cells from a spreadsheet work too.
 
 ```sh
 python -m tools.leagues --into "$preview/leagues"

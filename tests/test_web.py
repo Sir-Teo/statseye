@@ -19,7 +19,7 @@ import pytest
 
 pytest.importorskip("numpy")
 
-from statseye.gui import samples, within
+from statseye.gui import answer, samples, within
 from statseye.gui.desk import Opened
 from statseye.gui.read import read
 from statseye.gui.work import WORK
@@ -292,6 +292,12 @@ def test_strengths_and_the_list_fit_a_phone(served, browser, width):
     page.locator(".sides tbody tr").first.wait_for()
     assert page.evaluate("[...document.querySelectorAll('.sides')].every(t => t.parentElement.scrollWidth <= t.parentElement.clientWidth)")
     assert page.locator(".record").first.is_visible()
+    page.get_by_role("tab", name="Rest of the season").click()
+    page.locator(".heat.brief tbody tr").first.wait_for(timeout=20_000)
+    assert page.evaluate("(t => t.scrollWidth <= t.clientWidth)(document.querySelector('.heat.brief').parentElement)")
+    rows = page.locator(".heat.brief tbody tr").count()
+    page.get_by_role("button", name="Every place").click()
+    assert page.locator(".heat thead th.cell").count() == rows
 
 
 @BROWSER
@@ -516,21 +522,48 @@ def test_the_record_is_shown_and_somebody_plays_against_it(served, browser, widt
     assert not errors
 
 
-@pytest.mark.parametrize("width", [390, 1280])
-def test_the_next_real_games_lead_the_site_and_the_program(served, browser, width):
+@pytest.mark.parametrize("width", [320, 390, 1280])
+def test_the_first_page_tells_all_leagues_and_all_forecasts(served, site, browser, width):
     (here, _), _ = served
-    page = browser.new_page(viewport={"width": width, "height": 900})
+    told = json.loads((site / "app/leagues/forecasts.json").read_text("utf-8"))["leagues"]
+    assert [x["id"] for x in told] == ["bl1", "pl", "nfl"]
+    for league in told:
+        rows = list(csv.DictReader(io.StringIO((site / f"app/leagues/{league['id']}.csv").read_text("utf-8"))))
+        held = answer.who(rows).coming()["games"]
+        assert sorted((g["date"], g["home"], g["away"]) for g in held) == sorted((g[0][:10], g[1], g[2]) for g in league["games"])
+        assert sorted(g["win"] for g in held) == pytest.approx(sorted(g[3] for g in league["games"]), abs=1e-4)
+    games, season = told[0]["games"], told[0]["season"]
+    assert sum(t[3] for t in season) == pytest.approx(1, abs=0.01)
+    page, errors = browser.new_page(viewport={"width": width, "height": 900}), []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.clock.set_fixed_time(f"{games[0][0][:10]}T00:00:00Z")
     page.goto(here)
-    games = page.locator("#next li")
-    games.first.wait_for()
-    assert games.count() == 3  # Two at most of each league, and none that has a result.
-    said = games.first.inner_text()
-    assert "Premier League" in said and "Home 1" in said and "50%" in said and "Draw 30%" in said
-    assert "A draw is very unlikely" in games.nth(2).inner_text() and "Lions" in games.nth(2).inner_text()
-    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    games.first.get_by_role("link").click()
+    cards = page.locator("#board-list section.league")
+    cards.first.wait_for()
+    assert cards.count() == 3 and "Bundesliga" in cards.first.inner_text() and "Finishes first" in cards.first.inner_text()
+    rows = cards.first.locator(".coming tbody tr:not(.day)")
+    assert rows.count() == 5 and games[0][1] in rows.first.inner_text()
+    fits = "document.documentElement.scrollWidth <= innerWidth"
+    assert page.evaluate(fits)
+    cards.first.get_by_role("button", name=f"All {len(games)} games").click()
+    assert rows.count() == len(games)
+    cards.first.get_by_role("button", name="Whole table").click()
+    assert cards.first.locator(".standings tbody tr").count() == len(season)
+    assert page.evaluate(fits)
+    assert page.evaluate("(t => t.offsetWidth <= t.parentElement.clientWidth)(document.querySelector('.standings'))")
+
+    page.get_by_role("button", name="American football").click()
+    assert cards.count() == 1 and "NFL" in cards.first.inner_text()
+    page.get_by_role("button", name="By day").click()
+    assert page.locator(".date").count() and page.evaluate(fits)
+    page.get_by_role("button", name="By league").click()
+    page.get_by_label("Find a team").fill("no such team")
+    page.get_by_text("No game to come has such a name.").wait_for()
+    page.get_by_label("Find a team").fill(games[0][1])
+    assert rows.count() and all(games[0][1] in x for x in rows.all_inner_texts())
+    page.get_by_role("link", name="Explore NFL").click()
     page.get_by_role("tab", name="Games to come").wait_for()
-    assert page.locator("h1").inner_text() == "Premier League"
+    assert page.locator("h1").inner_text() == "NFL" and not errors
 
     page.get_by_role("button", name="All leagues").click()
     page.locator(".soon li").first.wait_for()

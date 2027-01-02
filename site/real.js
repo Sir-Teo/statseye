@@ -1,33 +1,116 @@
-/* The real games on the first page. They are those of the program itself, with the forecasts that were locked
-   for its track record, and only those that have not begun when the page is read. */
+/* All leagues and all their forecasts on the first page. They are those of the program itself, written when the
+   site was built. A game that has begun when the page is read is left out. */
 (async function () {
   "use strict";
-  const box = document.getElementById("next"), list = document.getElementById("next-games");
+  const at = (id) => document.getElementById(id);
   const make = (name, attrs, ...inside) => {
     const node = document.createElement(name);
-    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
-    node.append(...inside);
+    for (const [k, v] of Object.entries(attrs || {})) if (k === "onclick") node.addEventListener("click", v); else if (v !== null) node.setAttribute(k, v);
+    node.append(...inside.flat(Infinity).filter((x) => x !== null && x !== ""));
     return node;
   };
-  const pct = (p) => (p < 0.005 ? "<1%" : p > 0.995 ? ">99%" : `${Math.round(p * 100)}%`);
-  const when = (g) => (g.start ? new Date(g.start) : new Date(`${g.date}T12:00:00`));
-  const said = (g) => when(g).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", ...(g.start ? { hour: "2-digit", minute: "2-digit" } : {}) });
-  const read = async (path) => { const back = await fetch(path); if (!back.ok) throw new Error(path); return back.json(); };
-  let told, leagues;
-  try { [told, leagues] = await Promise.all([read("app/leagues/track.json"), read("app/leagues/leagues.json")]); } catch { return; }
-  const title = Object.fromEntries(leagues.map((l) => [l.id, l.title]));
-  const ahead = told.waiting.filter((g) => title[g.league] && when(g) > Date.now()).sort((a, b) => when(a) - when(b));
-  /* The next ones, of several leagues. */
-  const many = {}, some = ahead.filter((g) => (many[g.league] = (many[g.league] || 0) + 1) <= 2).slice(0, 6);
-  if (!some.length) return;
-  list.replaceChildren(...some.map((g) => {
-    const bar = make("span", { class: "split", "aria-hidden": "true" });
-    ["home", "even", "away"].forEach((k, i) => { const part = make("i", { class: k }); part.style.flex = `${g.chances[i]} 0 0`; if (g.chances[i] >= 0.005) bar.append(part); });
-    const side = (name, p) => make("span", { class: p === Math.max(...g.chances) ? "side likely" : "side" }, make("b", {}, name), make("strong", {}, pct(p)));
-    return make("li", {}, make("a", { href: `app/index.html#${encodeURIComponent(g.league)}` },
-      make("small", {}, `${title[g.league]} · ${said(g)}`), side(g.home, g.chances[0]), side(g.away, g.chances[2]), bar,
-      make("small", {}, g.chances[1] > 0.02 ? `Draw ${pct(g.chances[1])}` : "A draw is very unlikely")));
-  }));
-  document.getElementById("next-more").textContent = `${ahead.length.toLocaleString("en")} games of ${new Set(ahead.map((g) => g.league)).size} leagues are forecast. Each forecast is published before the game begins, and scored after it.`;
-  box.hidden = false;
+  const pct = (p) => (p > 0 && p < 0.005 ? "<1%" : p > 0.995 && p < 1 ? ">99%" : `${Math.round(p * 100)}%`);
+  const plain = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ß/g, "ss").toLowerCase();
+  const many = (n, one) => `${n.toLocaleString("en")} ${one}${n === 1 ? "" : "s"}`;
+  let told;
+  try { const back = await fetch("app/leagues/forecasts.json"); if (!back.ok) return; told = await back.json(); } catch { return; }
+
+  const now = Date.now();
+  const leagues = told.leagues.map((l) => Object.assign(l, { level: l.games.some((g) => g[4] > 0.02), games: l.games.map(([when, home, away, win, draw, lose, onward]) => {
+    const timed = when.length > 10, time = new Date(timed ? when : `${when}T23:59:00`);
+    return { league: l, time, timed, home, away, chances: [win, draw, lose], onward, seek: plain(`${home} ${away}`), day: time.toLocaleDateString("en-CA") };
+  }).filter((g) => g.time > now).sort((a, b) => a.time - b.time) }));
+  const total = leagues.reduce((n, l) => n + l.games.length, 0);
+  const day = (g, long) => {
+    const ahead = Math.round((new Date(`${g.day}T12:00:00`) - new Date(`${new Date().toLocaleDateString("en-CA")}T12:00:00`)) / 864e5);
+    const date = g.time.toLocaleDateString("en-GB", { weekday: long ? "long" : "short", day: "numeric", month: long ? "long" : "short", ...(g.time.getFullYear() !== new Date().getFullYear() ? { year: "numeric" } : {}) });
+    return ahead === 0 ? `Today, ${date}` : ahead === 1 ? `Tomorrow, ${date}` : date;
+  };
+
+  /* Games ------------------------------------------------------------------------------------- */
+  const row = (g) => {
+    const best = Math.max(...g.chances), cell = (p) => make("td", { class: p === best ? "best" : null }, pct(p));
+    return make("tr", {}, make("td", { class: "at" }, g.timed ? g.time.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : ""),
+      make("th", { scope: "row" }, make("span", { class: g.chances[0] === best ? "best" : null }, g.home), make("span", { class: "versus" }, " against "), make("span", { class: g.chances[2] === best ? "best" : null }, g.away),
+        g.onward === undefined ? null : make("small", {}, `Goes through: ${g.onward >= 0.5 ? g.home : g.away} ${pct(Math.max(g.onward, 1 - g.onward))}`)),
+      cell(g.chances[0]), g.league.level ? cell(g.chances[1]) : make("td", { class: "none" }, "–"), cell(g.chances[2]));
+  };
+  const games = (some, label, headed) => {
+    const body = [];
+    let last = "";
+    for (const g of some) {
+      if (headed && g.day !== last) body.push(make("tr", { class: "day" }, make("th", { colspan: "5", scope: "colgroup" }, day(g))));
+      last = g.day;
+      body.push(row(g));
+    }
+    return make("table", { class: "coming", "aria-label": label }, make("thead", {}, make("tr", {}, make("td", {}), make("td", {}), ...["Home", "Draw", "Away"].map((t) => make("th", { scope: "col" }, t)))), make("tbody", {}, body));
+  };
+
+  /* One league -------------------------------------------------------------------------------- */
+  const race = (l) => {
+    const some = l.season ? l.season.map((t) => [t[0], t[3]]).sort((a, b) => b[1] - a[1]) : l.cup;
+    if (!some) return null;
+    return [make("h4", {}, l.cup ? "Wins the cup" : "Finishes first"), make("ol", { class: "race-of" }, some.slice(0, 3).map(([name, p]) => {
+      const fill = make("i", {});
+      fill.style.width = `${p * 100}%`;
+      return make("li", {}, make("span", {}, name), make("span", { class: "rail", "aria-hidden": "true" }, fill), make("b", {}, pct(p)));
+    }))];
+  };
+  const table = (l) => {
+    const wide = l.season[0].length > 4, heads = ["", "Side", "Now", "End", "1st", ...(wide ? ["Top 4", "Last 3"] : [])];
+    return make("table", { class: "standings", "aria-label": `${l.title}, the table at the end` }, make("thead", {}, make("tr", {}, heads.map((t) => make("th", { scope: "col" }, t)))),
+      make("tbody", {}, l.season.map((t, i) => make("tr", {}, make("td", {}, String(i + 1)), make("th", { scope: "row" }, t[0]), make("td", {}, String(t[1])), make("td", { class: "best" }, t[2].toFixed(1)),
+        t.slice(3).map((p) => { const c = make("td", { class: p >= 0.5 ? "best" : p === 0 ? "none" : null }, p === 0 ? "·" : pct(p)); c.style.background = `rgba(61,155,255,${(0.5 * p).toFixed(3)})`; return c; })))));
+  };
+  const opened = new Set();
+  const more = (key, label, put) => {
+    const inside = make("div", {}), button = make("button", { type: "button", class: "unfold" });
+    const draw = () => {
+      const on = opened.has(key);
+      button.textContent = on ? "Show less" : label;
+      button.setAttribute("aria-expanded", String(on));
+      inside.replaceChildren(...[put(on)].filter(Boolean));
+    };
+    button.addEventListener("click", () => { if (opened.has(key)) opened.delete(key); else opened.add(key); draw(); });
+    draw();
+    return [inside, button];
+  };
+  const FIRST = 5;
+  const card = (l, some) => make("section", { class: "league", id: `league-${l.id}`, "aria-labelledby": `name-${l.id}` },
+    make("header", {}, make("div", {}, make("h3", { id: `name-${l.id}` }, l.title), make("small", {}, `${l.sport} · results through ${new Date(`${l.through}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`)),
+      make("a", { href: `app/index.html#${encodeURIComponent(l.id)}`, "aria-label": `Explore ${l.title}` }, "Explore")),
+    seek ? null : race(l), seek || !l.season ? null : more(`table ${l.id}`, "Whole table", (on) => (on ? table(l) : null)),
+    some.length ? [make("h4", {}, seek ? many(some.length, "game") : "Next games"),
+      some.length > FIRST ? more(`games ${l.id}`, `All ${some.length} games`, (on) => games(on ? some : some.slice(0, FIRST), `${l.title}, games to come`, true)) : games(some, `${l.title}, games to come`, true)]
+      : make("p", { class: "none" }, "No game is set at the moment."));
+
+  /* The page ---------------------------------------------------------------------------------- */
+  let sport = "", seek = "", way = "league", days = 7;
+  const list = at("board-list"), said = at("board-said");
+  const draw = () => {
+    const here = leagues.filter((l) => !sport || l.sport === sport).map((l) => [l, l.games.filter((g) => !seek || g.seek.includes(seek))]).filter(([, some]) => some.length || !seek);
+    const n = here.reduce((sum, [, some]) => sum + some.length, 0);
+    said.hidden = !seek && !sport;
+    said.textContent = here.length ? `${many(n, "game")} in ${many(here.length, "league")}` : "No game to come has such a name.";
+    at("board-jump").replaceChildren(...(way === "league" && here.length > 1 ? here.map(([l]) => make("a", { href: `#league-${l.id}` }, l.title)) : []));
+    list.className = way;
+    if (way === "league") return list.replaceChildren(...here.map(([l, some]) => card(l, some)));
+    const all = here.flatMap(([, some]) => some).sort((a, b) => a.time - b.time), dates = [...new Set(all.map((g) => g.day))];
+    list.replaceChildren(...dates.slice(0, days).map((d) => {
+      const today = all.filter((g) => g.day === d), of = [...new Set(today.map((g) => g.league))];
+      return make("section", { class: "date" }, make("h3", {}, day(today[0], true)), make("div", { class: "parts" }, of.map((l) => make("div", { class: "league" },
+        make("header", {}, make("h4", {}, make("a", { href: `app/index.html#${encodeURIComponent(l.id)}` }, l.title))), games(today.filter((g) => g.league === l), `${l.title}, ${day(today[0])}`, false)))));
+    }), dates.length > days ? make("button", { type: "button", class: "unfold", onclick: () => { days += 14; draw(); } }, `Show later days (${dates.length - days} more)`) : "");
+  };
+  const choose = (box, some, get, set) => {
+    const put = () => box.replaceChildren(...some.map(([value, name, count]) => make("button", { type: "button", "aria-pressed": String(get() === value), onclick: () => { set(value); put(); box.querySelector("[aria-pressed=true]").focus(); draw(); } }, name, count ? make("small", {}, ` ${count}`) : "")));
+    put();
+  };
+  const sports = [...new Set(leagues.map((l) => l.sport))];
+  choose(at("board-sports"), [["", "All", leagues.length], ...sports.map((s) => [s, s, leagues.filter((l) => l.sport === s).length])], () => sport, (v) => { sport = v; });
+  choose(at("board-ways"), [["league", "By league"], ["day", "By day"]], () => way, (v) => { way = v; days = 7; });
+  at("board-seek").addEventListener("input", (e) => { seek = plain(e.target.value.trim()); draw(); });
+  at("board-made").textContent = `${many(total, "game")} and ${many(leagues.filter((l) => l.season || l.cup).length, "title race")} in ${many(leagues.length, "league")}. Updated ${new Date(told.made).toLocaleString("en-GB", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}, in your time.`;
+  draw();
+  at("forecasts").hidden = false;
 })();

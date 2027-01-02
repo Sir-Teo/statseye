@@ -52,16 +52,24 @@ BACK = """<footer class="mast" style="border:0;padding-bottom:40px">
 """The way back from the demo, which the program's own page does not need."""
 APP = """<section class="hero" aria-labelledby="hero-title">
 <h1 id="hero-title">Who wins next?</h1>
-<p>Win chances for the coming games, a season played out 10,000 times, and live odds as a game goes on. Free, and nothing to install.</p>
+<p>Every league, every game to come and every title race, forecast on one page.</p>
 <p class="ways"><a class="button" href="app/index.html">Open StatsEye</a> <a href="app/index.html#picks">Play against it</a> <a href="app/index.html#record">See its track record</a></p>
-<div id="next" hidden>
-<h2>Coming next</h2>
-<ul id="next-games"></ul>
-<p class="small" id="next-more"></p>
+</section>
+<section id="forecasts" aria-labelledby="forecasts-title" hidden>
+<h2 id="forecasts-title">All forecasts</h2>
+<p id="board-made"></p>
+<div class="controls">
+<div class="chips" id="board-sports" role="group" aria-label="Sport"></div>
+<div class="chips" id="board-ways" role="group" aria-label="Order"></div>
+<input type="search" id="board-seek" placeholder="Find a team" aria-label="Find a team" autocomplete="off">
 </div>
+<nav id="board-jump" aria-label="Leagues"></nav>
+<p id="board-said" role="status"></p>
+<div id="board-list"></div>
+<p class="fine">Each percentage is the chance of that result. In soccer and ice hockey it is for regular time. Title races are played out 10,000 times from the latest results.</p>
 </section>
 """
-"""The way from the first page to the program in the browser."""
+"""The way from the first page to the program in the browser, and the place of all forecasts."""
 EXPLORER = """<h1>Forecast explorer</h1>
 <p>See how past results shape the chances of winning.</p>"""
 BELOW = """<h2>See how it works</h2>

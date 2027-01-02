@@ -718,3 +718,4 @@ linear-gradient(rgba(120,170,220,.045) 1px,transparent 1px) 0 0/100% 32px,linear
 .fixtures>.tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}.fixtures>.tools>:not(.field){grid-column:1/-1}}
 @media(min-width:380px) and (max-width:860px){.tabs[role=tablist]{grid-template-columns:repeat(3,minmax(0,1fr));gap:0 6px}.tabs [role=tab]{font-size:13px;letter-spacing:-.01em}.tabs [role=tab] small{display:none}
 .tabs [role=tab]:last-child:nth-child(odd){grid-column:auto}.tabs [role=tab]:last-child:nth-child(3n+1){grid-column:1/-1}}
+.heat.brief td.cell{width:54px}.heat.brief tbody th{max-width:none;width:auto;height:40px}
