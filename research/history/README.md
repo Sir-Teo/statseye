@@ -20,8 +20,22 @@ On the test half the log loss fell from 1.00360 to 1.00056. **The rule in the pl
   games instead of 51.0%. What got better is how likely each result is told to be.
 - The two second divisions in the test gained nothing: 2. Bundesliga +0.0001 and Championship +0.0004, neither told apart from zero.
 - The 3. Liga was not in the test. Its season of 2022 has only 140 of 380 games at the source.
-- More than seven were not tried. Chances of a title were not scored. The other leagues of the site have no older seasons at their sources, and the
+- More than seven were not tried. The other leagues of the site have no older seasons at their sources, and the
   cups are learned from three seasons as before.
+
+## Whole seasons: better too
+
+Some title chances moved much with this, and only single games had been scored. So 48 whole seasons of the eight leagues, from 2018 to
+2025, were played out from 1 November and from 1 January, by a [plan](season-plan.md) made before any was scored. They were scored once:
+
+| 96 forecasts of 48 seasons | Three | Seven | Seven less three (95%) |
+|---|---:|---:|---|
+| **Final places, ranked probability score** | 0.07776 | **0.07629** | **−0.0015 (−0.0025 to −0.0005)** |
+| Title, half Brier score | 0.22499 | 0.21416 | −0.0108 (−0.0210 to −0.0014) |
+| Final points of a side, mean error | 5.62 | 5.51 | −0.11 (−0.19 to −0.04) |
+
+It held on each of the two days. Most games of these seasons were scored before, one by one, so this is no wholly new test. Seasons that were
+stopped, or of which the source lacks games, are left out. The [whole output](season.txt) has both days.
 
 ## The NFL: no gain
 

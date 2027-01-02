@@ -1,0 +1,12 @@
+both days: 96 forecasts of 48 seasons
+  places, ranked probability score: three 0.07776, seven 0.07629, -0.00147 [-0.00246, -0.00052]
+  title, half Brier: three 0.22499, seven 0.21416, -0.01083 [-0.02095, -0.00141]
+  points, mean error: three 5.62270, seven 5.51125, -0.11145 [-0.18992, -0.03566]
+1 November: 48 forecasts of 48 seasons
+  places, ranked probability score: three 0.08578, seven 0.08396, -0.00182 [-0.00317, -0.00053]
+  title, half Brier: three 0.24278, seven 0.23328, -0.00950 [-0.01929, -0.00029]
+  points, mean error: three 6.22188, seven 6.08980, -0.13208 [-0.23620, -0.03075]
+1 January: 48 forecasts of 48 seasons
+  places, ranked probability score: three 0.06974, seven 0.06862, -0.00112 [-0.00201, -0.00026]
+  title, half Brier: three 0.20720, seven 0.19505, -0.01215 [-0.02503, -0.00065]
+  points, mean error: three 5.02352, seven 4.93269, -0.09082 [-0.16120, -0.02443]
