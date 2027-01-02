@@ -191,7 +191,7 @@ def test_sources_are_read_and_joined():
     by = {g.id: g for g in rows}
     assert by["1"][6:] == (2, 1, 0, ((1, 0),), "") and by["1"].away == "T2"
     assert by["2"].home_score == "" and by["4"].home_score == ""  # Two ends, and none yet.
-    assert by["3"][6:] == (2, 1, 0, ())
+    assert by["3"][6:] == (2, 1, 0, (), "")
     told = {"matches": [dict(date="2025-08-16", team1="Aston Villa FC", team2="Arsenal FC", score={"ft": [1, 2], "ht": [0, 1]}),
                         dict(date="2025-08-17", team1="Burnley FC", team2="Aston Villa FC", score=[0, 0])]}  # fmt: skip
     older = leagues.football_games(told, 2025)
