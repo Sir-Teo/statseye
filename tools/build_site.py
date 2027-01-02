@@ -59,7 +59,7 @@ NO_INSTALL = (
     '<p>You can <a href="app/index.html">use StatsEye in your browser</a> with nothing to install. '
     "The installed version also has the season explorer and works offline.</p>"
 )
-KINDS = {".html", ".css", ".js", ".svg", ".png", ".csv"}
+KINDS = {".html", ".css", ".js", ".svg", ".png", ".csv", ".json"}
 NAMESPACES = "http://www.w3.org/2000/svg", "http://www.w3.org/1999/xlink"
 
 # Words of real basketball that no invented league has.

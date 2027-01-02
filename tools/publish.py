@@ -3,9 +3,11 @@
     python -m tools.publish            # build, look over and push to gh-pages
     python -m tools.publish --dry-run  # the same without the push
 
-There is no schedule and no workflow: somebody runs this after a change. It fetches today's scores, builds
-the whole site, which ends with an error where something is wrong or private in it, and replaces the
-branch ``gh-pages`` by one commit that holds nothing but the site. So old builds do not pile up. GitHub
+There is no schedule and no workflow: somebody runs this after a change. It fetches today's scores, locks
+the forecasts of the games to come and pushes the lock to the main branch, where everybody can see that it
+was there before they began. See :mod:`tools.track`. Then it builds the whole site, which ends with an error
+where something is wrong or private in it, and replaces the branch ``gh-pages`` by one commit that holds
+nothing but the site. So old builds do not pile up. A dry run locks nothing. GitHub
 shows that branch where Settings, Pages, Source is "Deploy from a branch", gh-pages, / (root).
 """
 
@@ -13,9 +15,10 @@ import argparse
 import os
 import subprocess
 import tempfile
+from datetime import UTC, datetime
 from pathlib import Path
 
-from . import build_site, leagues
+from . import build_site, leagues, track
 
 ROOT = Path(__file__).resolve().parents[1]
 BRANCH = "gh-pages"
@@ -48,6 +51,16 @@ def commit(site: Path, head: str) -> str:
     return git("commit-tree", tree, "-m", f"The site as of {head[:12]}")
 
 
+def locked(real: Path) -> str:
+    """Lock the forecasts and push them. Gives the commit that holds them."""
+    name = track.add(real, f"{datetime.now(UTC):{track.WHEN}}")
+    git("add", "--", str(track.FOLDER))
+    git("commit", "--quiet", "-m", f"Lock the forecasts of {name}", "--", str(track.FOLDER))
+    git("push", "--quiet", "origin", "HEAD:main")
+    print(f"Locked {name}")
+    return git("rev-parse", "HEAD")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -59,6 +72,8 @@ def main(argv: list[str] | None = None) -> int:
     with tempfile.TemporaryDirectory() as temp:
         real, site = Path(temp) / "leagues", Path(temp) / "site"
         leagues.main(["--into", str(real)])
+        if not args.dry_run:
+            head = locked(real)
         if build_site.main(["--into", str(site), "--address", ADDRESS, "--source", SOURCE,
                             "--app", "--leagues", str(real)]):  # fmt: skip
             raise SystemExit("The site has faults and was not put up")

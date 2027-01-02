@@ -2,21 +2,30 @@
 
     python -m tools.leagues --into FOLDER
 
-It writes one CSV for each league below, with this season and the two before it, in the form that
-StatsEye reads. They are as new as the moment they were fetched. Only sources whose licence lets
-anybody pass the scores on are here. The NHL's is not among them, and the NBA season of 2026-27 is
-reserved by ``research/decisions.md``.
+It writes one CSV for each league below, with this season and the two before it where there are any, in
+the form that StatsEye reads. ``leagues.json`` tells of them all, and ``games.json`` holds the identity,
+the start and the scores on the way of each late game, for ``tools.record``. They are as new as the
+moment they were fetched. A league whose source has fallen behind is left out until it catches up.
+
+Only sources whose licence lets anybody pass the scores on are here. The NHL's is not among them, and the
+NBA season of 2026-27 is reserved by ``research/decisions.md``.
 """
 
 import argparse
 import csv
 import io
 import json
+import re
+import unicodedata
+from collections import Counter
 from collections.abc import Iterable
-from datetime import UTC, date, datetime
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
+from typing import NamedTuple
+from zoneinfo import ZoneInfo
 
-from research.freeze.matchday import GERMANY, NFL, _get, german_games, season_of
+from research.freeze.matchday import GERMANY, NFL, _get, season_of
 from statseye.gui.read import read
 from statseye.gui.within import learned
 
@@ -25,12 +34,74 @@ LEARNED = "who", "rest", "cup"
 """The work that every visitor would otherwise wait for: the strengths, the rest of the season and a cup."""
 SEASONS = 3
 """More of them take longer in a browser and hardly change what is forecast."""
-GERMAN = {"source": "OpenLigaDB", "license": "ODbL 1.0", "points": "3-1-0"}
+RECENT = 60
+"""Days of finished games that ``games.json`` tells of, so that a lock can go so long without a score."""
+OPEN = {"source": "OpenLigaDB", "license": "ODbL 1.0"}
+ENGLISH = {"source": "openfootball", "license": "CC0"}
+SOCCER, HOCKEY = {"sport": "Soccer", "points": "3-1-0"}, {"sport": "Ice hockey", "points": "3-1-0"}
 LEAGUES = {
-    "bl1": {"title": "Bundesliga", **GERMAN},
-    "bl2": {"title": "2. Bundesliga", **GERMAN},
-    "nfl": {"title": "NFL", "source": "nflverse", "license": "CC BY 4.0", "points": "2-1-0"},
-}
+    "bl1": {"title": "Bundesliga", **OPEN, **SOCCER},
+    "pl": {"title": "Premier League", **OPEN, **SOCCER},
+    "es1": {"title": "La Liga", **ENGLISH, **SOCCER},
+    "it1": {"title": "Serie A", **ENGLISH, **SOCCER},
+    "fr1": {"title": "Ligue 1", **ENGLISH, **SOCCER},
+    "ucl": {"title": "Champions League", **OPEN, **SOCCER, "table": False},
+    "uel": {"title": "Europa League", **OPEN, **SOCCER, "table": False},
+    "ere": {"title": "Eredivisie", **OPEN, **SOCCER},
+    "pt1": {"title": "Primeira Liga", **ENGLISH, **SOCCER},
+    "ffb1": {"title": "Frauen-Bundesliga", **OPEN, **SOCCER},
+    "bl2": {"title": "2. Bundesliga", **OPEN, **SOCCER},
+    "en2": {"title": "Championship", **ENGLISH, **SOCCER},
+    "bl3": {"title": "3. Liga", **OPEN, **SOCCER},
+    "rln": {"title": "Regionalliga Nord", **OPEN, **SOCCER},
+    "rlno": {"title": "Regionalliga Nordost", **OPEN, **SOCCER},
+    "ol1": {"title": "Oberliga Niederrhein", **OPEN, **SOCCER},
+    "world": {"title": "National teams", "source": "martj42/international_results", "license": "CC0",
+              **SOCCER, "table": False},
+    "nfl": {"title": "NFL", "source": "nflverse", "license": "CC BY 4.0", "sport": "American football",
+            "points": "2-1-0"},
+    "del": {"title": "DEL", **OPEN, **HOCKEY, "note":
+            "Scores are those after 60 minutes. The table leaves out the extra point for a win after that."},
+}  # fmt: skip
+"""``table`` is false where no season with one table is being played."""
+ASKED = {
+    **{k: {y: k for y in (2024, 2025, 2026)} for k in ("bl1", "bl2", "bl3", "del")},
+    "ffb1": {2024: "fbl1", 2025: "fbl1", 2026: "ffb1"},
+    "ucl": {2024: "ucl24", 2025: "ucl", 2026: "ucl"}, "uel": {2024: "uel24", 2026: "uel2026"},
+    "pl": {2026: "pl"}, "ere": {2026: "ere"}, "rln": {2026: "rln"}, "rlno": {2026: "rlno"},
+    "ol1": {2026: "OL1"},
+}  # fmt: skip
+"""What OpenLigaDB calls each season. Its users enter them by hand, so there is no rule to it. Where a
+year is missing here, the name of the last one is tried."""
+FOOTBALL = "https://raw.githubusercontent.com/openfootball/football.json/master/{}/{}.json"
+CODES = {"pl": "en.1", "ere": "nl.1", "es1": "es.1", "it1": "it.1", "fr1": "fr.1", "pt1": "pt.1", "en2": "en.2"}
+WORLD = "https://raw.githubusercontent.com/martj42/international_results/master/results.csv"
+CLUBS = dict(
+    part.split("=")
+    for part in (
+        "AC Mailand=AC Milan|AEK Athen=AEK Athens|Ajax Amsterdam=Ajax|AFC Ajax=Ajax|AFC Bournemouth=Bournemouth|"
+        "AS Rom=Roma|Atalanta Bergamo=Atalanta|Atletico Madrid=Atlético Madrid|BSC Young Boys=Young Boys|"
+        "Benfica Lissabon=Benfica|SL Benfica=Benfica|Besiktas Istanbul=Beşiktaş|Celtic Glasgow=Celtic|"
+        "Como 1907=Como|Crystal Palace FC=Crystal Palace|Dynamo Kiew=Dynamo Kyiv|Chelsea FC=Chelsea|"
+        "FC Arsenal=Arsenal|FC Barcelona=Barcelona|FC Bologna=Bologna|FC Brügge=Club Brugge|FC Girona=Girona|"
+        "FC Kopenhagen=Copenhagen|FC Liverpool=Liverpool|FC Porto=Porto|FC Red Bull Salzburg=RB Salzburg|"
+        "FC Twente Enschede=Twente|FC Villareal=Villarreal|Villarreal CF=Villarreal|FCSB Bukarest=FCSB|"
+        "FK Bodö/Glimt=Bodø/Glimt|Fenerbahçe SK=Fenerbahçe|Ferencváros Budapest=Ferencváros|"
+        "Feyenoord Rotterdam=Feyenoord|Galatasaray Istanbul=Galatasaray|Glasgow Rangers=Rangers|"
+        "Hapoel Beer Scheva=Hapoel Be'er Sheva|Inter Mailand=Inter Milan|Jagiellonia Bialystok=Jagiellonia|"
+        "Juventus Turin=Juventus|Lazio Rom=Lazio|Lille OSC=Lille|OSC Lille=Lille|Manchester United FC=Manchester United|"
+        "Newcastle United FC=Newcastle United|OFI Kreta=OFI Crete|OGC Nizza=Nice|Olympiakos Piräus=Olympiacos|"
+        "Olympique Lyon=Lyon|Olympique Marseille=Marseille|Omonia Nikosia=Omonia|PAOK Saloniki=PAOK|"
+        "Paris Saint-Germain=Paris Saint-Germain|Paris St. Germain=Paris Saint-Germain|RC Lens=Lens|"
+        "RSC Anderlecht=Anderlecht|Rigas Futbola Skola=RFS|Roter Stern Belgrad=Red Star Belgrade|"
+        "SK Puntigamer Sturm Graz=Sturm Graz|SSC Napoli=Napoli|SSC Neapel=Napoli|Schachtjor Donezk=Shakhtar Donetsk|"
+        "Slavia Prag=Slavia Prague|Sparta Prag=Sparta Prague|Sporting Braga=Braga|Stade Brest=Brest|"
+        "Stade Rennes=Rennes|Sunderland AFC=Sunderland|Tottenham Hotspur FC=Tottenham Hotspur|"
+        "Viktoria Pilsen=Viktoria Plzeň|Everton FC=Everton|Fulham FC=Fulham|Brentford F.C.=Brentford"
+    ).split("|")
+)
+"""One name for each club of other countries, which OpenLigaDB has under several and in German."""
+ABROAD = "pl", "ucl", "uel"
 TEAMS = dict(
     part.split(" ", 1)
     for part in (
@@ -46,54 +117,194 @@ TEAMS = dict(
 )
 
 
-def nfl_games(text: str, since: int) -> list[tuple]:
-    """One row for each game from the season ``since`` on, with the teams' full names."""
-    return sorted(
-        (r["gameday"], int(r["season"]), TEAMS[r["home_team"]], TEAMS[r["away_team"]],
-         r["home_score"], r["away_score"], int(r["location"] == "Neutral"))
-        for r in csv.DictReader(io.StringIO(text)) if int(r["season"]) >= since
-    )  # fmt: skip
 
 
-def written(rows: Iterable[tuple]) -> str:
+class Game(NamedTuple):
+    id: str
+    """What the source calls it, which stays when it is moved."""
+    start: str
+    """In UTC, as 2027-01-08T19:30:00Z, or nothing where only the day is known."""
+    date: str
+    season: int
+    home: str
+    away: str
+    home_score: int | str
+    away_score: int | str
+    neutral: int = 0
+    stages: tuple[tuple[int, int], ...] = ()
+    """The score at half-time, or after each period but the last."""
+
+
+def nfl_games(text: str, since: int) -> list[Game]:
+    """Each game from the season ``since`` on, with the teams' full names."""
+    out = []
+    for r in csv.DictReader(io.StringIO(text)):
+        if int(r["season"]) < since:
+            continue
+        start = ""
+        if at := r.get("gametime"):
+            there = datetime.fromisoformat(f"{r['gameday']}T{at}").replace(tzinfo=ZoneInfo("America/New_York"))
+            start = f"{there.astimezone(UTC):%Y-%m-%dT%H:%M:%SZ}"
+        out.append(Game(r["game_id"], start, r["gameday"], int(r["season"]), TEAMS[r["home_team"]],
+                        TEAMS[r["away_team"]], r["home_score"], r["away_score"],
+                        int(r["location"] == "Neutral")))  # fmt: skip
+    return sorted(out, key=lambda g: g[2:6])
+
+
+def open_games(seasons: dict[int, list[dict]]) -> list[Game]:
+    """The games of OpenLigaDB, scored after normal time. A side has the name of its newest season. Where
+    the scores entered for a game contradict each other it has none."""
+    names = {m[t]["teamId"]: m[t]["teamName"].strip()
+             for y in sorted(seasons) for m in seasons[y] for t in ("team1", "team2")}  # fmt: skip
+    out = []
+    for year, matches in seasons.items():
+        for m in matches:
+            if not m["matchDateTime"]:
+                continue
+            told = [(r["resultTypeKind"], r["resultOrderID"], r["pointsTeam1"], r["pointsTeam2"])
+                    for r in m["matchResults"] if r["pointsTeam1"] is not None and r["pointsTeam2"] is not None]  # fmt: skip
+            ends = {t[2:] for t in told if t[0] == "After90Minutes"}
+            end = ends.pop() if m["matchIsFinished"] and len(ends) == 1 else ("", "")
+            stages = tuple(dict.fromkeys(t[1:] for t in sorted(told) if t[0] == "HalfTime"))
+            stages = tuple((a, b) for _, a, b in stages)
+            if end == ("", "") or len({t[1] for t in told if t[0] == "HalfTime"}) != len(stages):
+                stages = ()
+            home, away = (names[m[t]["teamId"]] for t in ("team1", "team2"))
+            if home != away:
+                out.append(Game(str(m["matchID"]), m.get("matchDateTimeUTC") or "", m["matchDateTime"][:10],
+                                year, home, away, *end, 0, stages))  # fmt: skip
+    return sorted(out, key=lambda g: g[2:6])
+
+
+def football_games(told: dict, year: int, league: str) -> list[Game]:
+    """The games of one season of football.json."""
+    out = []
+    for m in told["matches"]:
+        score = m.get("score") or {}
+        score = score if isinstance(score, dict) else {"ft": score}
+        end, half = score.get("ft") or ("", ""), score.get("ht")
+        out.append(Game(f"{year} {m['team1']} {m['team2']}", "", m["date"], year, m["team1"], m["team2"],
+                        *end, 0, (tuple(half),) if half and end != ("", "") else ()))  # fmt: skip
+    return out
+
+
+def world_games(text: str, since: date) -> list[Game]:
+    return [
+        Game(f"{r['date']} {r['home_team']} {r['away_team']}", "", r["date"], int(r["date"][:4]), r["home_team"],
+             r["away_team"], int(r["home_score"]), int(r["away_score"]), int(r["neutral"] == "TRUE"))
+        for r in csv.DictReader(io.StringIO(text))
+        if r["date"] >= f"{since}" and r["home_score"].isdigit() and r["away_score"].isdigit()
+    ]  # fmt: skip
+
+
+def _words(name: str) -> frozenset[str]:
+    plain = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
+    return frozenset(re.findall(r"[a-z]+", plain.replace(".", ""))) - set("fc afc sc sv cf bv cv rotterdam sbv rkc ca".split())
+
+
+def same(older: Iterable[str], newer: Iterable[str]) -> dict[str, str]:
+    """Which older name is which newer one, where one holds all words of the other and no second does."""
+    out, newer = {}, list(newer)
+    for name in older:
+        fits = [n for n in newer if _words(n) and _words(name) and
+                (_words(n) <= _words(name) or _words(name) <= _words(n))]  # fmt: skip
+        if len(fits) == 1:
+            out[name] = fits[0]
+    twice = {n for n, k in Counter(out.values()).items() if k > 1}
+    return {a: b for a, b in out.items() if b not in twice}
+
+
+def joined(older: list[Game], newer: list[Game]) -> list[Game]:
+    """Two sources of one league under the names of the newer."""
+    names = same(*({n for g in some for n in g[4:6]} for some in (older, newer)))
+    return [g._replace(home=names.get(g.home, g.home), away=names.get(g.away, g.away)) for g in older] + newer
+
+
+def tidy(games: list[Game], today: date) -> tuple[list[Game], int] | None:
+    """The games without those that should be over and have no score, and how many these are. Nothing where
+    they are so many that the source has stopped."""
+    over = [g for g in games if g.home_score == "" and g.date < f"{today}"]
+    season = [g for g in games if g.home_score != "" and g.season == max(x.season for x in games)]
+    if len(over) > max(3, len(season) / 8):
+        return None
+    once = {(g.date, g.home, g.away): g for g in games if g not in set(over)}
+    return sorted(once.values(), key=lambda g: g[2:6]), len(over)
+
+
+def written(games: Iterable[Game]) -> str:
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\n")
     writer.writerow(FIELDS)
-    writer.writerows(rows)
+    writer.writerows(g[2:9] for g in games)
     return out.getvalue()
 
 
-def fetch(today: date) -> dict[str, str]:
-    """The CSV of each league."""
-    years = range(season_of(today) - SEASONS + 1, season_of(today) + 1)
-    out = {
-        league: written(
-            sorted(r for y in years for r in german_games(json.loads(_get(f"{GERMANY}{league}/{y}")), y))
-        )
-        for league in ("bl1", "bl2")
-    }
-    return out | {"nfl": written(nfl_games(_get(NFL).decode("utf-8-sig"), years[0]))}
+def _league(league: str, today: date) -> list[Game]:
+    now = season_of(today)
+    years = range(now - SEASONS + 1, now + 1)
+    if league == "nfl":
+        return nfl_games(_get(NFL).decode("utf-8-sig"), years[0])
+    if league == "world":
+        return world_games(_get(WORLD).decode("utf-8"), today - timedelta(days=365 * SEASONS))
+    asked, code = ASKED.get(league, {}), CODES.get(league)
+    last = asked.get(max(asked)) if asked else None
+    known = {y: asked.get(y, last if y > max(asked) else None) for y in years} if asked else {}
+    newer = open_games({y: json.loads(_get(f"{GERMANY}{name}/{y}")) for y, name in known.items() if name})
+    if league in ABROAD:
+        newer = [g._replace(home=CLUBS.get(g.home, g.home), away=CLUBS.get(g.away, g.away)) for g in newer]
+    if not code:
+        return newer
+    older = [g for y in years if not known.get(y)
+             for g in football_games(json.loads(_get(FOOTBALL.format(f"{y}-{(y + 1) % 100:02}", code))), y, league)]  # fmt: skip
+    return joined(older, newer) if newer else older
 
 
-def told(files: dict[str, str]) -> list[dict]:
+def fetch(today: date) -> dict[str, tuple[list[Game], int]]:
+    """The games of each league that is up to date, and how many were left out as they have no score."""
+    with ThreadPoolExecutor(6) as pool:
+        got = dict(zip(LEAGUES, pool.map(lambda k: tidy(_league(k, today), today), LEAGUES), strict=True))
+    for league in (k for k, v in got.items() if v is None):
+        print(f"{LEAGUES[league]['title']} is left out: its source has fallen behind")
+    return {k: v for k, v in got.items() if v}
+
+
+def told(files: dict[str, str], lost: dict[str, int] | None = None) -> list[dict]:
     """What the page shows of each league before it is opened."""
     out = []
     for league, text in files.items():
         rows = list(csv.DictReader(io.StringIO(text)))
         over = [r["date"] for r in rows if r["home_score"] != ""]
-        ahead = len(over) < len(rows)
-        out.append({"id": league, **LEAGUES[league], "through": max(over),
+        ahead = len(over) < len(rows) and LEAGUES[league].get("table", True)
+        out.append({"id": league, **LEAGUES[league], "through": max(over), "lost": (lost or {}).get(league, 0),
                     "learned": [w for w in LEARNED if ahead or w != "rest"]})  # fmt: skip
     return out
 
 
+def _learn(league: str, title: str, what: str, text: str) -> tuple[str, bytes]:
+    return f"{league}-{what}.bin", learned(what, read(text.encode(), title))
+
+
 def known(files: dict[str, str]) -> dict[str, bytes]:
     """What was learned of each league, so that its forecasts are there at once."""
-    return {
-        f"{league['id']}-{what}.bin": learned(what, read(files[league["id"]].encode(), league["title"]))
-        for league in told(files)
-        for what in league["learned"]
-    }
+    work = [(x["id"], x["title"], what, files[x["id"]]) for x in told(files) for what in x["learned"]]
+    with ProcessPoolExecutor(4) as pool:
+        return dict(pool.map(_learn, *zip(*work, strict=True)))
+
+
+def save(folder: Path, got: dict[str, tuple[list[Game], int]], today: date) -> list[dict]:
+    """Write the files of the leagues, and what was learned of each. Gives what the page shows of them."""
+    folder.mkdir(parents=True, exist_ok=True)
+    files = {k: written(games) for k, (games, _) in got.items()}
+    for league, text in files.items():
+        (folder / f"{league}.csv").write_text(text, encoding="utf-8", newline="")
+    for name, raw in known(files).items():
+        (folder / name).write_bytes(raw)
+    some = told(files, {k: n for k, (_, n) in got.items()})
+    since = f"{today - timedelta(days=RECENT)}"
+    late = {k: [g for g in games if g.date >= since] for k, (games, _) in got.items()}
+    for name, what in (("leagues", some), ("games", late)):
+        (folder / f"{name}.json").write_text(json.dumps(what, ensure_ascii=False), encoding="utf-8")
+    return some
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -101,13 +312,10 @@ def main(argv: list[str] | None = None) -> int:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument("--into", type=Path, required=True, metavar="FOLDER")
-    folder = parser.parse_args(argv).into
-    folder.mkdir(parents=True, exist_ok=True)
-    files = fetch(datetime.now(UTC).date())
-    for league, text in files.items():
-        (folder / f"{league}.csv").write_text(text, encoding="utf-8", newline="")
-    for league in told(files):
-        print(f"{league['title']}, results through {league['through']}")
+    today = datetime.now(UTC).date()
+    for league in save(parser.parse_args(argv).into, fetch(today), today):
+        print(f"{league['title']}, results through {league['through']}"
+              + (f", {league['lost']} games without a score left out" if league["lost"] else ""))  # fmt: skip
     return 0
 
 

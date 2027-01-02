@@ -1,5 +1,6 @@
 """StatsEye inside a browser page: the same answers, and nothing leaves the browser."""
 
+import csv
 import io
 import json
 import os
@@ -7,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import zipfile
+from datetime import date
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
@@ -149,12 +151,17 @@ class _Elsewhere(_Quiet):
         self.end_headers()
 
 
+def invented():
+    rows = csv.DictReader(io.StringIO(samples.csv_of("season")))
+    return [leagues.Game(f"g{n}", "", r["date"], int(r["season"][:4]), r["home"], r["away"], r["home_score"], r["away_score"])
+            for n, r in enumerate(rows)]  # fmt: skip
+
+
 @pytest.fixture(scope="module")
 def site(tmp_path_factory):
     """With invented scores in the place of the real leagues, so that nothing is fetched."""
     real = tmp_path_factory.mktemp("leagues")
-    for name in leagues.LEAGUES:
-        (real / f"{name}.csv").write_text(samples.csv_of("season"), encoding="utf-8", newline="")
+    leagues.save(real, {name: (invented(), 0) for name in ("bl1", "pl", "nfl")}, date(2026, 12, 14))
     folder = tmp_path_factory.mktemp("site") / "site"
     build_site.build(folder, app=True, real=real)
     return folder
@@ -286,11 +293,11 @@ def test_what_was_learned_before_gives_the_answers_of_learning_it_now():
 
 
 def test_real_leagues_are_read_in_the_form_of_the_page():
-    head = "gameday,season,home_team,away_team,home_score,away_score,location\n"
-    text = head + "2026-09-14,2026,KC,LA,20,17,Home\n2027-01-10,2026,GB,SF,,,Neutral\n2020-09-14,2020,KC,LA,1,2,Home\n"
+    head = "game_id,gameday,season,home_team,away_team,home_score,away_score,location\n"
+    text = head + "a,2026-09-14,2026,KC,LA,20,17,Home\nb,2027-01-10,2026,GB,SF,,,Neutral\nc,2020-09-14,2020,KC,LA,1,2,Home\n"
     rows = leagues.nfl_games(text, 2024)
-    assert rows[0] == ("2026-09-14", 2026, "Kansas City Chiefs", "Los Angeles Rams", "20", "17", 0)
-    assert rows[1][-3:] == ("", "", 1) and len(rows) == 2 and len(leagues.TEAMS) == 32
+    assert rows[0][2:9] == ("2026-09-14", 2026, "Kansas City Chiefs", "Los Angeles Rams", "20", "17", 0)
+    assert rows[1][6:9] == ("", "", 1) and len(rows) == 2 and len(leagues.TEAMS) == 32
     (told,) = leagues.told({"nfl": leagues.written(rows)})
     assert told["through"] == "2026-09-14" and told["learned"] == ["who", "rest", "cup"]
 

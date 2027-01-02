@@ -12,7 +12,8 @@ receive it. The page's own policy lets it reach only the place it was loaded fro
     recorded.js                                web/engine.js, with what was known when it was built
     worker.js                                  web/worker.js
     program-HASH.zip                           src/statseye without what the page never uses
-    leagues/                                   the real leagues of ``--leagues``, see tools/leagues.py
+    leagues/                                   the real leagues of ``--leagues``, see tools/leagues.py,
+                                               and the track record, see tools/track.py
     runtime/                                   Pyodide with NumPy, each file as pinned below
 
 The runtime is downloaded once, into ``.data/pyodide-VERSION``, and is refused unless its bytes are
@@ -31,7 +32,7 @@ from urllib.request import Request, urlopen
 from statseye.gui.routes import start
 from statseye.gui.samples import SAMPLES, csv_of
 from statseye.gui.server import page_files
-from tools import leagues as real
+from tools import track
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB, PACKAGE = ROOT / "web", ROOT / "src/statseye"
@@ -101,16 +102,17 @@ def program() -> bytes:
     return out.getvalue()
 
 
-def write(folder: Path, cache: Path = CACHE, leagues: Path | None = None) -> dict[str, int]:
+def write(folder: Path, cache: Path = CACHE, leagues: Path | None = None,
+          record: Path = track.FOLDER) -> dict[str, int]:  # fmt: skip
     """Write the page with the program in it. Gives each file with its size. ``leagues`` is a folder
-    that :mod:`tools.leagues` wrote."""
+    that :mod:`tools.leagues` wrote, and ``record`` what :mod:`tools.track` keeps."""
     folder = Path(folder)
     if folder.exists() and any(folder.iterdir()):
         raise SystemExit(f"{folder} is not empty")
     packed = program()
     name = PROGRAM.format(hashlib.sha256(packed).hexdigest()[:12])
-    some = {k: (leagues / f"{k}.csv").read_text("utf-8") for k in real.LEAGUES} if leagues else {}
-    known = start() | ({"leagues": real.told(some)} if some else {})
+    some = json.loads((leagues / "leagues.json").read_text("utf-8")) if leagues else []
+    known = start() | ({"leagues": some} if some else {})
     built = json.dumps({"start": known, "app": {"program": name, "numpy": NUMPY}},
                        separators=(",", ":"), allow_nan=False)  # fmt: skip
     page = page_files()
@@ -122,8 +124,12 @@ def write(folder: Path, cache: Path = CACHE, leagues: Path | None = None) -> dic
         "worker.js": (WEB / "worker.js").read_text("utf-8"),
     }  # fmt: skip
     files = {k: v.encode() for k, v in texts.items()} | {name: packed}
-    files |= {f"leagues/{k}.csv": v.encode() for k, v in some.items()}
-    files |= {f"leagues/{k}": v for k, v in real.known(some).items()}
+    for league in some:
+        names = f"{league['id']}.csv", *(f"{league['id']}-{what}.bin" for what in league["learned"])
+        files |= {f"leagues/{name}": (leagues / name).read_bytes() for name in names}
+    if some:
+        now = json.dumps(track.told(record), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+        files["leagues/track.json"] = now.encode()
     files |= {f"runtime/{k}": v for k, v in runtime(cache).items()}
     (folder / "runtime").mkdir(parents=True, exist_ok=True)
     if some:
