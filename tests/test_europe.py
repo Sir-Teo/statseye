@@ -141,3 +141,31 @@ def test_a_score_that_the_source_has_wrong_is_put_right_once():
     assert righted(g)[6:] == (*now, 0, ())
     for other in (g._replace(home_score=7), g._replace(date="2024-10-03")):
         assert righted(other) == other
+
+
+def test_goals_that_are_more_than_the_score_put_it_right():
+    from tools.leagues import counted
+
+    def m(*goals):
+        return {"goals": [{"scoreTeam1": x, "scoreTeam2": y} for x, y in goals]}
+
+    assert counted(m((0, 1), (0, 2), (0, 3)), (0, 0)) == (0, 3)
+    assert counted(m((1, 0), (1, 1)), (1, 2)) == (1, 2)  # A goal is missing from the list.
+    assert counted(m((1, 0), (2, 0), (3, 0)), (1, 1)) == (1, 1)  # They contradict each other.
+    assert counted(m((2, 0), (3, 0)), (1, 0)) == (1, 0)  # The list has a gap.
+    assert counted(m(), (2, 1)) == counted({}, (2, 1)) == (2, 1)
+
+
+def test_two_sources_are_held_against_each_other_by_their_own_names():
+    from tools.compare import paired
+    from tools.leagues import Game
+
+    sides, theirs = ["Ay", "Be", "Ce", "De"], {"Ay": "FC A", "Be": "B 04", "Ce": "C City", "De": "SV D"}
+    rounds = [(0, 1, 2, 3), (2, 0, 3, 1), (0, 3, 1, 2), (1, 0, 3, 2), (0, 2, 1, 3), (3, 0, 2, 1)]
+    ours = [Game("1", "", f"2026-01-0{d + 1}", 2025, sides[r[i]], sides[r[i + 1]], d, i, 0, ())
+            for d, r in enumerate(rounds) for i in (0, 2)]  # fmt: skip
+    other = [(g.date, theirs[g.home], theirs[g.away], (g.home_score, g.away_score)) for g in ours]
+    other[3] = (*other[3][:3], (9, 9))
+    pairs = paired(ours, other)
+    assert len(pairs) == 12
+    assert [g for g, s in pairs if (g.home_score, g.away_score) != s] == [ours[3]]

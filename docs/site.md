@@ -43,6 +43,10 @@ python -m tools.build_site --into "$preview/statseye" --app --leagues "$preview/
 | [International results](https://github.com/martj42/international_results) | CC0 | National teams |
 | [nflverse](https://github.com/nflverse/nflverse-data) | CC BY 4.0 | NFL |
 
+OpenLigaDB is kept by volunteers, and a few of its scores are wrong. `python -m tools.compare` holds the leagues that
+openfootball has too against it. Scores known to be wrong are put right in `tools/leagues.py`, and one that lists more
+goals than it counts is counted again. The leagues that openfootball does not have have no such second look.
+
 The Champions League and the Europa League are learned from together with the national leagues of their clubs, as [this test](../research/europe/README.md) supports. `tools/europe.py` says in which country each club plays. A new club stops the build until it is added there. The DFB-Pokal is learned from with the [first three divisions](../research/pokal/README.md) in the same way.
 
 A league whose source has fallen behind is left out and comes back by itself. The NHL is left out because its terms are unclear, and the NBA because this season is [kept for a study](../research/decisions.md).

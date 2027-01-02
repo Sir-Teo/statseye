@@ -19,7 +19,7 @@ import math
 import re
 import unicodedata
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
@@ -114,6 +114,7 @@ CUPS = "ucl", "uel"
 ATHLETIC = 1135, "Athletic Bilbao"
 """The number that Athletic Club had at OpenLigaDB until the season of 2025. It has been Ajax since."""
 WRONG = {
+    ("2025-05-18", "Eintracht Braunschweig", "1. FC Nürnberg"): ((0, 4), (1, 4)),
     ("2024-10-02", "Sturm Graz", "Club Brugge"): ((2, 1), (0, 1)),
     ("2025-03-04", "Real Madrid", "Atlético Madrid"): ((1, 0), (2, 1)),
     ("2026-01-20", "FK Kairat", "Club Brugge"): ((0, 0), (1, 4)),
@@ -128,8 +129,9 @@ WRONG = {
     ("2025-04-17", "Lazio", "Bodø/Glimt"): ((5, 4), (2, 0)),
     ("2025-04-17", "Manchester United", "Lyon"): ((5, 4), (2, 2)),
 }
-"""Scores of the European cups that OpenLigaDB had wrong on 2 January 2027, and those after 90 minutes by openfootball
-(CC0), with which all others of the seasons 2024 and 2025 agree. One that is put right at the source is left alone."""
+"""Scores that OpenLigaDB had wrong on 2 January 2027, and those after 90 minutes by openfootball
+(CC0), with which all others of the seasons 2024 and 2025 agree that it has of these cups, the first two
+divisions, the Premier League and the Eredivisie. One that is put right at the source is left alone."""
 POKAL = "bl1", "bl2", "bl3"
 """The leagues that the German Cup is told from, see ``research/pokal``."""
 ABROAD = "pl", *CUPS
@@ -182,12 +184,26 @@ def nfl_games(text: str, since: int) -> list[Game]:
     return sorted(out, key=lambda g: g[2:6])
 
 
-def open_games(seasons: dict[int, list[dict]], once: bool = False) -> list[Game]:
+def counted(m: dict, end: tuple[int, int]) -> tuple[int, int]:
+    """The final score, or that of the goals that the source lists where they are more than it.
+
+    Goals are often missing from the list, so fewer of them say nothing. But nobody enters goals that never were:
+    in the four games of league seasons since 2024 that had more, another source agreed with the goals."""
+    goals = [(g["scoreTeam1"], g["scoreTeam2"]) for g in m.get("goals") or []]
+    if not goals or any(x is None for g in goals for x in g):
+        return end
+    last = max(x for x, _ in goals), max(y for _, y in goals)
+    full = len(set(goals)) == sum(last)  # Each goal stands in it, once.
+    return last if full and last[0] >= end[0] and last[1] >= end[1] else end
+
+
+def open_games(seasons: dict[int, list[dict]], once: bool = False, ties: Callable[[dict], bool] = lambda m: False) -> list[Game]:
     """The games of OpenLigaDB, scored after normal time. A side has the name of its newest season. Where
     the scores entered for a game contradict each other it has none.
 
     ``once`` is for a cup in which each tie is a single game. Extra time then means that it was level, and where
-    the source has the final score in the place of that after 90 minutes, this is put right."""
+    the source has the final score in the place of that after 90 minutes, this is put right. ``ties`` says of a game
+    whether it could have gone on after 90 minutes, so that its goals may be more than its score."""
     names = {m[t]["teamId"]: m[t]["teamName"].strip()
              for y in sorted(seasons) for m in seasons[y] for t in ("team1", "team2")}  # fmt: skip
     out = []
@@ -203,6 +219,8 @@ def open_games(seasons: dict[int, list[dict]], once: bool = False) -> list[Game]
                 # The side that lost in extra time had at most as many as it ended with.
                 least = min(x for t in told if t[0] in ("After90Minutes", "AfterExtraTime") for x in t[2:])
                 end = end if end[0] == end[1] else (least, least)
+            elif end != ("", "") and not ties(m):
+                end = counted(m, end)
             stages = tuple(dict.fromkeys(t[1:] for t in sorted(told) if t[0] == "HalfTime"))
             stages = tuple((a, b) for _, a, b in stages)
             if end == ("", "") or len({t[1] for t in told if t[0] == "HalfTime"}) != len(stages):
@@ -302,11 +320,11 @@ def _league(league: str, today: date) -> list[Game]:
             for side in ("team1", "team2"):
                 if m[side]["teamId"] == ATHLETIC[0]:
                     m[side]["teamName"] = ATHLETIC[1]
-    newer = open_games(seasons, LEAGUES[league].get("once", False))
+    newer = open_games(seasons, LEAGUES[league].get("once", False),
+                       lambda m: league in ("dfb", "del") or (league in CUPS and "02-05" <= m["matchDateTime"][5:10] < "08-01"))
     if league in ABROAD:
         newer = [g._replace(home=CLUBS.get(g.home, g.home), away=CLUBS.get(g.away, g.away)) for g in newer]
-    if league in CUPS:
-        newer = [righted(g) for g in newer]
+    newer = [righted(g) for g in newer]
     if league in (*CUPS, "dfb"):  # Only finals are played so late, and always on neutral ground.
         newer = [g._replace(neutral=1) if "05-15" <= g.date[5:] <= "06-30" else g for g in newer]
     if not code:
